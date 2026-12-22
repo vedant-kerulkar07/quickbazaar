@@ -1,0 +1,2 @@
+
+export const BASE_DELIVERY_EARNING = 30.00;
