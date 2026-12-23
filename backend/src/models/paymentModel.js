@@ -1,58 +1,121 @@
 
 import pool from "../config/database.js";
 
-// ======================================
-// GET CUSTOMER ORDER FOR PAYMENT
-// ======================================
-export const getOrderForPayment = async (orderId, customerId) => {
-    const [rows] = await pool.execute(
-        `SELECT
-            id,
-            customer_id,
-            order_number,
-            total_amount,
-            payment_method,
-            payment_status,
-            order_status
-         FROM orders
-         WHERE id = ? AND customer_id = ?
-         LIMIT 1`,
-        [orderId, customerId]
-    );
-
-    return rows[0] || null;
-};
-
-// ======================================
-// CREATE PAYMENT RECORD
-// ======================================
-export const createPaymentRecord = async ({
+// Serialize payment-order creation on the parent order row so retries reuse
+// the same pending Razorpay order instead of creating parallel payment rows.
+export const createOrGetPendingPayment = async ({
     orderId,
     customerId,
-    razorpayOrderId,
-    amount,
-    currency = "INR"
+    createRazorpayOrder
 }) => {
-    const [result] = await pool.execute(
-        `INSERT INTO payments (
-            order_id,
-            customer_id,
-            razorpay_order_id,
-            amount,
-            currency,
-            payment_status,
-            payment_method
-        ) VALUES (?, ?, ?, ?, ?, 'created', 'razorpay')`,
-        [
-            orderId,
-            customerId,
-            razorpayOrderId,
-            amount,
-            currency
-        ]
-    );
+    const connection = await pool.getConnection();
 
-    return result.insertId;
+    try {
+        await connection.beginTransaction();
+
+        const [orders] = await connection.execute(
+            `SELECT
+                id,
+                customer_id,
+                order_number,
+                total_amount,
+                payment_method,
+                payment_status,
+                order_status
+             FROM orders
+             WHERE id = ? AND customer_id = ?
+             LIMIT 1
+             FOR UPDATE`,
+            [orderId, customerId]
+        );
+
+        const order = orders[0];
+        if (!order) {
+            throw new Error("ORDER_NOT_FOUND");
+        }
+        if (order.payment_status === "paid") {
+            throw new Error("ORDER_ALREADY_PAID");
+        }
+        if (order.order_status === "cancelled") {
+            throw new Error("ORDER_CANCELLED");
+        }
+        if (order.payment_method !== "online") {
+            throw new Error("INVALID_PAYMENT_METHOD");
+        }
+
+        const amountInPaise = Math.round(Number(order.total_amount) * 100);
+        if (!Number.isSafeInteger(amountInPaise) || amountInPaise <= 0) {
+            throw new Error("INVALID_PAYMENT_AMOUNT");
+        }
+
+        const [pendingPayments] = await connection.execute(
+            `SELECT
+                razorpay_order_id,
+                amount,
+                currency
+             FROM payments
+             WHERE order_id = ?
+               AND customer_id = ?
+               AND payment_status = 'created'
+             ORDER BY id DESC
+             LIMIT 1`,
+            [order.id, customerId]
+        );
+
+        let razorpayOrder;
+        if (pendingPayments.length > 0) {
+            const payment = pendingPayments[0];
+            if (
+                Math.round(Number(payment.amount) * 100) !== amountInPaise ||
+                payment.currency !== "INR"
+            ) {
+                throw new Error("PENDING_PAYMENT_AMOUNT_MISMATCH");
+            }
+
+            razorpayOrder = {
+                id: payment.razorpay_order_id,
+                amount: amountInPaise,
+                currency: payment.currency
+            };
+        } else {
+            razorpayOrder = await createRazorpayOrder({
+                amount: amountInPaise,
+                currency: "INR",
+                receipt: `order_${order.id}`
+            });
+
+            await connection.execute(
+                `INSERT INTO payments (
+                    order_id,
+                    customer_id,
+                    razorpay_order_id,
+                    amount,
+                    currency,
+                    payment_status,
+                    payment_method
+                ) VALUES (?, ?, ?, ?, ?, 'created', 'razorpay')`,
+                [
+                    order.id,
+                    customerId,
+                    razorpayOrder.id,
+                    order.total_amount,
+                    "INR"
+                ]
+            );
+        }
+
+        await connection.commit();
+        return {
+            razorpayOrder,
+            orderId: order.id,
+            orderNumber: order.order_number
+        };
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
 };
 
 // ======================================

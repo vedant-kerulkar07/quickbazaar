@@ -13,11 +13,21 @@ import { CategoryService } from
 
 import { Category } from
   '../../models/category.model';
+import { EmptyStateComponent } from
+  '../../../shared/components/empty-state/empty-state';
+import { ErrorStateComponent } from
+  '../../../shared/components/error-state/error-state';
+import { LoadingStateComponent } from
+  '../../../shared/components/loading-state/loading-state';
 
 @Component({
   selector: 'app-category-section',
   standalone: true,
-  imports: [],
+  imports: [
+    EmptyStateComponent,
+    ErrorStateComponent,
+    LoadingStateComponent,
+  ],
   templateUrl: './category-section.html',
   styleUrl: './category-section.css',
 })
@@ -66,5 +76,18 @@ export class CategorySectionComponent implements OnInit {
       '/customer/category',
       category.slug,
     ]);
+  }
+
+  categoryIcon(categoryName: string): 'produce' | 'dairy' | 'snacks' | 'beverages' | 'care' | 'household' | 'bakery' | 'staples' | 'generic' {
+    const name = categoryName.toLowerCase();
+    if (/fruit|vegetable|produce|grocery/.test(name)) return 'produce';
+    if (/dairy|milk|breakfast|egg/.test(name)) return 'dairy';
+    if (/snack|chip|popcorn|biscuit/.test(name)) return 'snacks';
+    if (/beverage|drink|juice|water/.test(name)) return 'beverages';
+    if (/personal|care|beauty|cosmetic/.test(name)) return 'care';
+    if (/house|clean|home/.test(name)) return 'household';
+    if (/bakery|bread|cake/.test(name)) return 'bakery';
+    if (/staple|rice|grain|pulse|flour/.test(name)) return 'staples';
+    return 'generic';
   }
 }

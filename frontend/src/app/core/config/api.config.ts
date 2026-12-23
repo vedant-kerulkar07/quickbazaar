@@ -1,5 +1,8 @@
 export const API_CONFIG = {
   baseUrl: 'http://localhost:5000/api',
+  mapTileUrl: (globalThis as typeof globalThis & {
+    QUICKBAZAAR_MAP_TILE_URL?: string;
+  }).QUICKBAZAAR_MAP_TILE_URL || '',
 
   endpoints: {
     auth: {

@@ -1,22 +1,147 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
 
-import { ProductDetails } from './product-details';
+import { AuthUser } from '../../../../auth/models/auth.model';
+import { AuthService } from '../../../../auth/services/auth.service';
+import { CustomerCartService } from '../../../cart/services/customer-cart.service';
+import { ProductDetailsResponse } from '../../models/product.model';
+import { ProductService } from '../../services/product.service';
+import { ProductDetailsComponent } from './product-details';
 
-describe('ProductDetails', () => {
-  let component: ProductDetails;
-  let fixture: ComponentFixture<ProductDetails>;
+describe('ProductDetailsComponent', () => {
+  let component: ProductDetailsComponent;
+  let fixture: ComponentFixture<ProductDetailsComponent>;
+  let routeParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let authUser: ReturnType<typeof signal<AuthUser | null>>;
+  let requestedProductIds: number[];
+  let addedProducts: Array<{ productId: number; quantity: number }>;
+
+  const productResponse: ProductDetailsResponse = {
+    success: true,
+    message: 'Product details fetched',
+    data: {
+      product_id: 42,
+      shop_id: 5,
+      shop_name: 'Neighbourhood Market',
+      shop_slug: 'neighbourhood-market',
+      category_id: 3,
+      category_name: 'Pantry',
+      product_name: 'Everyday Rice',
+      slug: 'everyday-rice',
+      description: 'Rice for everyday meals.',
+      price: 100,
+      discount_price: 90,
+      selling_price: 90,
+      stock_quantity: 8,
+      unit: '1 kg',
+      product_image: '/uploads/rice.jpg',
+      created_at: '2026-01-01T00:00:00.000Z',
+      city: 'Pune',
+      state: 'Maharashtra',
+      images: [
+        {
+          id: 1,
+          image_url: '/uploads/rice-primary.jpg',
+          is_primary: true,
+          sort_order: 0,
+        },
+        {
+          id: 2,
+          image_url: '/uploads/rice-secondary.jpg',
+          is_primary: false,
+          sort_order: 1,
+        },
+      ],
+    },
+  };
 
   beforeEach(async () => {
+    routeParams = new BehaviorSubject(convertToParamMap({ id: '42' }));
+    authUser = signal<AuthUser | null>(null);
+    requestedProductIds = [];
+    addedProducts = [];
+
     await TestBed.configureTestingModule({
-      imports: [ProductDetails],
+      imports: [ProductDetailsComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: routeParams.asObservable(),
+            snapshot: { paramMap: routeParams.value },
+          },
+        },
+        {
+          provide: ProductService,
+          useValue: {
+            getProductById: (productId: number) => {
+              requestedProductIds.push(productId);
+              return of(productResponse);
+            },
+          },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            user: authUser.asReadonly(),
+            getCurrentUser: () => authUser(),
+          },
+        },
+        {
+          provide: CustomerCartService,
+          useValue: {
+            addProduct: (productId: number, quantity: number) => {
+              addedProducts.push({ productId, quantity });
+              return of({ success: true, message: 'Added to cart' });
+            },
+          },
+        },
+      ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ProductDetails);
+    fixture = TestBed.createComponent(ProductDetailsComponent);
     component = fixture.componentInstance;
-    await fixture.whenStable();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('loads the route product and selects its primary image', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(requestedProductIds).toEqual([42]);
+    expect(component.product()?.product_name).toBe('Everyday Rice');
+    expect(component.selectedImage()).toBe('/uploads/rice-primary.jpg');
+    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent)
+      .toContain('Everyday Rice');
+  });
+
+  it('rejects invalid route IDs without requesting a product', async () => {
+    routeParams.next(convertToParamMap({ id: 'not-a-number' }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(requestedProductIds).toEqual([]);
+    expect(component.errorMessage()).toBe('Invalid product.');
+  });
+
+  it('adds the selected quantity to the cart for an authenticated customer', async () => {
+    authUser.set({
+      user_id: 7,
+      full_name: 'Test Customer',
+      email: 'customer@example.test',
+      phone: '1234567890',
+      role: 'customer',
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    component.setQuantity(3);
+    component.addToCart();
+    await fixture.whenStable();
+
+    expect(addedProducts).toEqual([{ productId: 42, quantity: 3 }]);
+    expect(component.cartSuccess()).toBe('Added to cart');
   });
 });

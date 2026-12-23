@@ -10,18 +10,18 @@ import {
 } from 'rxjs';
 
 import {
+  AuthMessageResponse,
   AuthUser,
+  ChangePasswordRequest,
   LoginRequest,
   LoginResponse,
+  PasswordResetRequest,
+  ProfileApiResponse,
+  ProfileUpdateRequest,
   RegisterRequest,
   RegisterResponse,
 } from '../models/auth.model';
-
-interface ProfileResponse {
-  success: boolean;
-  message: string;
-  user: AuthUser;
-}
+import { API_CONFIG } from '../../../core/config/api.config';
 
 export interface EmailVerificationResponse {
   success: boolean;
@@ -34,7 +34,7 @@ export interface EmailVerificationResponse {
 export class AuthService {
   private readonly http = inject(HttpClient);
 
-  private readonly apiUrl = 'http://localhost:5000/api/auth';
+  private readonly apiUrl = `${API_CONFIG.baseUrl}/auth`;
 
   private readonly currentUser = signal<AuthUser | null>(null);
   private readonly loading = signal(true);
@@ -89,6 +89,54 @@ export class AuthService {
     );
   }
 
+  getProfile(): Observable<ProfileApiResponse> {
+    return this.http.get<ProfileApiResponse>(`${this.apiUrl}/profile`);
+  }
+
+  updateProfile(
+    data: ProfileUpdateRequest
+  ): Observable<ProfileApiResponse> {
+    return this.http
+      .put<ProfileApiResponse>(`${this.apiUrl}/profile`, data)
+      .pipe(
+        tap((response) => {
+          if (response.success) {
+            this.currentUser.set(response.user);
+          }
+        })
+      );
+  }
+
+  changePassword(
+    data: ChangePasswordRequest
+  ): Observable<AuthMessageResponse> {
+    return this.http
+      .put<AuthMessageResponse>(`${this.apiUrl}/change-password`, data)
+      .pipe(
+        tap((response) => {
+          if (response.success) {
+            this.clearSession();
+          }
+        })
+      );
+  }
+
+  forgotPassword(email: string): Observable<AuthMessageResponse> {
+    return this.http.post<AuthMessageResponse>(
+      `${this.apiUrl}/forgot-password`,
+      { email: email.trim().toLowerCase() }
+    );
+  }
+
+  resetPassword(
+    data: PasswordResetRequest
+  ): Observable<AuthMessageResponse> {
+    return this.http.post<AuthMessageResponse>(
+      `${this.apiUrl}/reset-password`,
+      data
+    );
+  }
+
   setupDeliveryPartnerPassword(
     token: string,
     password: string,
@@ -118,7 +166,7 @@ export class AuthService {
     this.loading.set(true);
 
     return this.http
-      .get<ProfileResponse>(`${this.apiUrl}/profile`)
+      .get<ProfileApiResponse>(`${this.apiUrl}/profile`)
       .pipe(
         map((response) => response.user),
         tap((user) => {

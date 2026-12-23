@@ -11,7 +11,6 @@ import { finalize } from 'rxjs';
 
 import { ProductService } from
   '../../services/product.service';
-import { getApiAssetUrl } from '../../../../../core/config/api.config';
 
 import {
   Product,
@@ -24,11 +23,25 @@ import { CategoryService } from
 
 import { Category } from
   '../../../home/models/category.model';
+import { EmptyStateComponent } from
+  '../../../shared/components/empty-state/empty-state';
+import { ErrorStateComponent } from
+  '../../../shared/components/error-state/error-state';
+import { LoadingStateComponent } from
+  '../../../shared/components/loading-state/loading-state';
+import { ProductGridComponent } from
+  '../../../shared/components/product-grid/product-grid';
 
 @Component({
   selector: 'app-category-products',
   standalone: true,
-  imports: [RouterLink],
+  imports: [
+    RouterLink,
+    EmptyStateComponent,
+    ErrorStateComponent,
+    LoadingStateComponent,
+    ProductGridComponent,
+  ],
   templateUrl: './category-products.html',
   styleUrl: './category-products.css',
 })
@@ -39,6 +52,8 @@ export class CategoryProductsComponent implements OnInit {
 
   readonly category = signal<Category | null>(null);
   readonly categories = signal<Category[]>([]);
+  readonly categoriesLoading = signal(true);
+  readonly categoriesError = signal('');
   readonly products = signal<Product[]>([]);
 
   readonly pagination = signal<ProductPagination | null>(null);
@@ -78,17 +93,30 @@ export class CategoryProductsComponent implements OnInit {
     });
   }
 
-  private loadCategories(): void {
-    this.categoryService.getCategories(1, 50).subscribe({
-      next: (response) => {
-        if (response.success) {
-          this.categories.set(response.data);
-        }
-      },
-      error: (error) => {
-        console.error('Unable to load categories:', error);
-      },
-    });
+  loadCategories(): void {
+    this.categoriesLoading.set(true);
+    this.categoriesError.set('');
+
+    this.categoryService
+      .getCategories(1, 50)
+      .pipe(finalize(() => this.categoriesLoading.set(false)))
+      .subscribe({
+        next: (response) => {
+          if (response.success) {
+            this.categories.set(response.data);
+          } else {
+            this.categoriesError.set(
+              response.message || 'Unable to load categories.'
+            );
+          }
+        },
+        error: (error) => {
+          this.categoriesError.set(
+            error.error?.message ||
+              'Unable to load categories. Please try again.'
+          );
+        },
+      });
   }
 
   private loadCategory(slug: string): void {
@@ -137,10 +165,7 @@ export class CategoryProductsComponent implements OnInit {
       .subscribe({
         next: (response) => {
           if (response.success) {
-            this.products.set(response.data.map((product) => ({
-              ...product,
-              product_image: getApiAssetUrl(product.product_image),
-            })));
+            this.products.set(response.data);
             this.pagination.set(response.pagination);
           } else {
             this.products.set([]);
@@ -239,5 +264,25 @@ export class CategoryProductsComponent implements OnInit {
 
   nextPage(): void {
     this.goToPage(this.currentPage() + 1);
+  }
+
+  retryLoad(): void {
+    const slug = this.route.snapshot.paramMap.get('slug');
+
+    if (slug) {
+      this.loadCategory(slug);
+    }
+  }
+
+  updateSearch(event: Event): void {
+    this.searchTerm.set(
+      (event.target as HTMLInputElement).value
+    );
+  }
+
+  updateSort(event: Event): void {
+    this.onSortChange(
+      (event.target as HTMLSelectElement).value
+    );
   }
 }

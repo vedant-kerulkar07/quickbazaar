@@ -3,8 +3,7 @@ import crypto from "crypto";
 import razorpay from "../config/razorpay.js";
 
 import {
-    getOrderForPayment,
-    createPaymentRecord,
+    createOrGetPendingPayment,
     getPaymentByRazorpayOrderId,
     completeRazorpayPayment
 } from "../models/paymentModel.js";
@@ -31,59 +30,21 @@ export const createRazorpayPaymentService = async ({
         throw new Error("INVALID_ORDER_OR_CUSTOMER_ID");
     }
 
-    const order = await getOrderForPayment(
-        Number(orderId),
-        Number(customerId)
-    );
-
-    if (!order) {
-        throw new Error("ORDER_NOT_FOUND");
-    }
-
-    if (order.payment_status === "paid") {
-        throw new Error("ORDER_ALREADY_PAID");
-    }
-
-    if (order.order_status === "cancelled") {
-        throw new Error("ORDER_CANCELLED");
-    }
-
-    if (order.payment_method !== "online") {
-        throw new Error("INVALID_PAYMENT_METHOD");
-    }
-
-    const amountInPaise = Math.round(
-        Number(order.total_amount) * 100
-    );
-
-    if (
-        !Number.isSafeInteger(amountInPaise) ||
-        amountInPaise <= 0
-    ) {
-        throw new Error("INVALID_PAYMENT_AMOUNT");
-    }
-
-    const razorpayOrder = await razorpay.orders.create({
-        amount: amountInPaise,
-        currency: "INR",
-        receipt: `order_${order.id}`
-    });
-
-    await createPaymentRecord({
-        orderId: order.id,
+    const paymentOrder = await createOrGetPendingPayment({
+        orderId: Number(orderId),
         customerId: Number(customerId),
-        razorpayOrderId: razorpayOrder.id,
-        amount: order.total_amount,
-        currency: "INR"
+        createRazorpayOrder: (options) => razorpay.orders.create(options)
     });
+
+    const { razorpayOrder } = paymentOrder;
 
     return {
         razorpayOrderId: razorpayOrder.id,
         amount: razorpayOrder.amount,
         currency: razorpayOrder.currency,
         keyId: process.env.RAZORPAY_KEY_ID,
-        orderId: order.id,
-        orderNumber: order.order_number
+        orderId: paymentOrder.orderId,
+        orderNumber: paymentOrder.orderNumber
     };
 };
 

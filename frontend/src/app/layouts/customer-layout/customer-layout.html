@@ -1,11 +1,26 @@
-<div class="flex min-h-screen flex-col bg-[#F7F8F5]">
+<div class="customer-app flex min-h-screen flex-col">
+  <a
+    href="#main-content"
+    class="sr-only z-[60] rounded-lg bg-[var(--qb-primary)] px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+  >
+    Skip to content
+  </a>
 
-  <!-- Customer Header -->
   <app-customer-header />
 
-  <!-- Customer Page Content -->
-  <main class="min-w-0 flex-1">
+  <main
+    id="main-content"
+    tabindex="-1"
+    class="min-w-0 flex-1 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0"
+  >
     <router-outlet />
   </main>
+
+  <footer class="hidden border-t border-[var(--qb-border)] bg-[var(--qb-surface)] lg:block">
+    <div class="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-5 text-sm text-[var(--qb-muted)]">
+      <span class="font-semibold text-[var(--qb-primary)]">QuickBazaar</span>
+      <span>Everyday essentials, closer to home.</span>
+    </div>
+  </footer>
 
 </div>

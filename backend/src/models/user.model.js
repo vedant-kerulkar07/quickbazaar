@@ -156,14 +156,34 @@ export const createPasswordResetToken = async (
     tokenHash,
     expiresAt
 ) => {
-    const [result] = await pool.execute(
-        `INSERT INTO password_reset_tokens
-        (user_id, token_hash, expires_at)
-        VALUES (?, ?, ?)`,
-        [userId, tokenHash, expiresAt]
-    );
+    const connection = await pool.getConnection();
 
-    return result.insertId;
+    try {
+        await connection.beginTransaction();
+
+        await connection.execute(
+            `UPDATE password_reset_tokens
+             SET used_at = NOW()
+             WHERE user_id = ?
+               AND used_at IS NULL`,
+            [userId]
+        );
+
+        const [result] = await connection.execute(
+            `INSERT INTO password_reset_tokens
+            (user_id, token_hash, expires_at)
+            VALUES (?, ?, ?)`,
+            [userId, tokenHash, expiresAt]
+        );
+
+        await connection.commit();
+        return result.insertId;
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
 };
 
 

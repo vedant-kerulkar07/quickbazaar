@@ -23,6 +23,14 @@ export const getCustomerDeliveryTracking = async (
             dp.vehicle_type,
             dp.vehicle_number,
 
+            o.delivery_address_line,
+            o.delivery_landmark,
+            o.delivery_city,
+            o.delivery_state,
+            o.delivery_postal_code,
+            o.delivery_latitude,
+            o.delivery_longitude,
+
             dp.current_latitude,
             dp.current_longitude,
             dp.location_updated_at,

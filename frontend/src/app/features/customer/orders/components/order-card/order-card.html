@@ -1,0 +1,52 @@
+<article class="rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-4 transition hover:border-[var(--qb-primary)]/30 sm:p-5">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-base font-bold text-[var(--qb-ink)]">
+          Order {{ order.order_number }}
+        </h2>
+        <app-customer-order-status [status]="order.order_status" />
+      </div>
+      <p class="mt-2 text-sm text-[var(--qb-muted)]">
+        Placed {{ order.created_at | date:'medium' }}
+      </p>
+    </div>
+    <a
+      [routerLink]="['/customer/orders', order.order_id]"
+      class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-primary)] transition hover:bg-[var(--qb-surface-muted)]"
+    >
+      View details
+    </a>
+  </div>
+
+  <div class="mt-4 grid gap-3 border-t border-[var(--qb-border)] pt-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div>
+      <p class="text-xs text-[var(--qb-muted)]">Order total</p>
+      <p class="mt-1 font-bold text-[var(--qb-ink)]">
+        {{ order.total_amount | currency:'INR':'symbol':'1.0-2' }}
+      </p>
+    </div>
+    <div>
+      <p class="text-xs text-[var(--qb-muted)]">Payment method</p>
+      <p class="mt-1 text-sm font-semibold capitalize text-[var(--qb-ink)]">
+        {{ order.payment_method || 'Not provided' }}
+      </p>
+    </div>
+    <div>
+      <p class="text-xs text-[var(--qb-muted)]">Payment status</p>
+      @if (order.payment_status) {
+        <div class="mt-1">
+          <app-customer-order-status [status]="order.payment_status" />
+        </div>
+      } @else {
+        <p class="mt-1 text-sm text-[var(--qb-muted)]">Not provided</p>
+      }
+    </div>
+    <div>
+      <p class="text-xs text-[var(--qb-muted)]">Shops</p>
+      <p class="mt-1 text-sm font-semibold text-[var(--qb-ink)]">
+        {{ order.total_shop_orders }}
+      </p>
+    </div>
+  </div>
+</article>

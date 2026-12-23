@@ -35,3 +35,29 @@ export interface RegisterResponse {
   message: string;
   user: AuthUser;
 }
+
+export interface AuthMessageResponse {
+  success: boolean;
+  message: string;
+}
+
+export interface ProfileApiResponse extends AuthMessageResponse {
+  user: AuthUser;
+}
+
+export interface ProfileUpdateRequest {
+  full_name: string;
+  email: string;
+  phone: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface PasswordResetRequest {
+  token: string;
+  newPassword: string;
+  confirmPassword: string;
+}

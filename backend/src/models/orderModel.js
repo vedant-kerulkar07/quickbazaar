@@ -19,15 +19,22 @@ export const createCustomerOrder = async (
     customerId,
     addressId,
     paymentMethod = "cod",
-    notes = null
+    notes = null,
+    validateShopAvailability
 ) => {
+    if (typeof validateShopAvailability !== "function") {
+        throw new Error("SHOP_AVAILABILITY_VALIDATOR_REQUIRED");
+    }
+
     const connection = await pool.getConnection();
 
     try {
         await connection.beginTransaction();
 
         // ======================================
-        // LOCK CUSTOMER CART
+        // Consuming the locked cart and its items in this transaction makes
+        // repeat checkout requests observe an empty cart instead of duplicating
+        // the order.
         // ======================================
         const [cartRows] = await connection.execute(
             `SELECT id
@@ -90,7 +97,8 @@ export const createCustomerOrder = async (
                 p.status AS product_status,
 
                 s.shop_name,
-                s.status AS shop_status
+                s.status AS shop_status,
+                s.accepting_orders AS shop_accepting_orders
 
              FROM cart_items ci
 
@@ -112,6 +120,10 @@ export const createCustomerOrder = async (
             throw new Error("CART_EMPTY");
         }
 
+        await validateShopAvailability([
+            ...new Set(cartItems.map((item) => Number(item.shop_id)))
+        ]);
+
         // ======================================
         // VALIDATE PRODUCTS AND STOCK
         // ======================================
@@ -122,7 +134,8 @@ export const createCustomerOrder = async (
         for (const item of cartItems) {
             if (
                 item.product_status !== "active" ||
-                item.shop_status !== "active"
+                item.shop_status !== "active" ||
+                !Boolean(item.shop_accepting_orders)
             ) {
                 throw new Error("PRODUCT_UNAVAILABLE");
             }
@@ -342,7 +355,7 @@ export const createCustomerOrder = async (
                 // ======================================
                 // REDUCE PRODUCT STOCK
                 // ======================================
-                await connection.execute(
+                const [stockUpdate] = await connection.execute(
                     `UPDATE products
                      SET
                         stock_quantity = stock_quantity - ?,
@@ -360,6 +373,10 @@ export const createCustomerOrder = async (
                         item.quantity
                     ]
                 );
+
+                if (stockUpdate.affectedRows !== 1) {
+                    throw new Error("INSUFFICIENT_STOCK");
+                }
             }
 
             createdShopOrders.push({

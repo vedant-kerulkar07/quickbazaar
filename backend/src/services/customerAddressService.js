@@ -29,6 +29,10 @@ const isPositiveInteger = (value) => {
 // VALIDATE ADDRESS DATA
 // ======================================
 const validateAddressData = (data) => {
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw createError("Invalid address data");
+    }
+
     const {
         full_name,
         phone,
@@ -40,12 +44,23 @@ const validateAddressData = (data) => {
     } = data;
 
     if (
-        !full_name ||
-        !phone ||
-        !address_line ||
-        !city ||
-        !state ||
-        !postal_code
+        typeof full_name !== "string" ||
+        typeof phone !== "string" ||
+        typeof address_line !== "string" ||
+        typeof city !== "string" ||
+        typeof state !== "string" ||
+        typeof postal_code !== "string"
+    ) {
+        throw createError("Invalid address data");
+    }
+
+    if (
+        !full_name.trim() ||
+        !phone.trim() ||
+        !address_line.trim() ||
+        !city.trim() ||
+        !state.trim() ||
+        !postal_code.trim()
     ) {
         throw createError(
             "Full name, phone, address, city, state and postal code are required"
@@ -61,10 +76,18 @@ const validateAddressData = (data) => {
     }
 
     if (
-        address_type &&
+        address_type !== undefined &&
         !["home", "work", "other"].includes(address_type)
     ) {
         throw createError("Invalid address type");
+    }
+
+    if (
+        data.landmark !== undefined &&
+        data.landmark !== null &&
+        typeof data.landmark !== "string"
+    ) {
+        throw createError("Invalid landmark");
     }
 
     if (address_line.trim().length > 255) {
@@ -207,6 +230,10 @@ export const updateCustomerAddressService = async (
         throw createError("Invalid address ID");
     }
 
+    if (!addressData || typeof addressData !== "object" || Array.isArray(addressData)) {
+        throw createError("Invalid address data");
+    }
+
     const existingAddress = await getCustomerAddressById(
         customerId,
         addressId
@@ -216,12 +243,17 @@ export const updateCustomerAddressService = async (
         throw createError("Address not found", 404);
     }
 
-    validateAddressData(addressData);
+    const mergedAddress = {
+        ...existingAddress,
+        ...addressData
+    };
+
+    validateAddressData(mergedAddress);
 
     const updated = await updateCustomerAddress(
         customerId,
         addressId,
-        addressData
+        mergedAddress
     );
 
     if (!updated) {

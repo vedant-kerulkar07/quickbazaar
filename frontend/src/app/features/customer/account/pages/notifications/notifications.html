@@ -1,0 +1,82 @@
+<div class="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6 sm:py-8">
+  <header class="mb-7">
+    <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">
+      Account activity
+    </p>
+    <h1 class="mt-2 text-2xl font-bold tracking-tight text-[var(--qb-ink)] sm:text-3xl">
+      Recent updates
+    </h1>
+    <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
+      Order, payment, refund and delivery status snapshots from your account. These are not persistent read/unread notifications.
+    </p>
+  </header>
+
+  @if (isLoading()) {
+    <app-loading-state message="Loading recent updates..." />
+  } @else if (errorMessage()) {
+    <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 py-8 sm:px-8">
+      <app-error-state [message]="errorMessage()" (retry)="loadNotifications()" />
+    </section>
+  } @else if (items().length === 0) {
+    <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-5 py-10 text-center sm:py-14">
+      <app-empty-state
+        title="No recent status updates"
+        message="Updates returned by the customer activity service will appear here."
+      />
+    </section>
+  } @else {
+    <section class="space-y-3" aria-label="Recent customer updates">
+      @for (item of items(); track item.id) {
+        <article class="rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-4 sm:p-5">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="font-bold text-[var(--qb-ink)]">{{ item.title }}</h2>
+                <span class="rounded-full bg-[var(--qb-surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--qb-muted)]">
+                  {{ typeLabel(item.type) }}
+                </span>
+              </div>
+              <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">{{ item.message }}</p>
+              <p class="mt-2 text-xs text-[var(--qb-muted)]">{{ item.occurred_at | date:'medium' }}</p>
+            </div>
+            <div class="flex shrink-0 gap-2">
+              @if (item.type === 'order_update' && item.resource_id > 0) {
+                <a
+                  [routerLink]="['/customer/orders', item.resource_id]"
+                  class="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--qb-border)] px-3 text-xs font-semibold text-[var(--qb-primary)] hover:bg-[var(--qb-surface-muted)]"
+                >
+                  View order
+                </a>
+              } @else if (item.type === 'refund_update' && item.resource_id > 0) {
+                <a
+                  [routerLink]="['/customer/refunds', item.resource_id]"
+                  class="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--qb-border)] px-3 text-xs font-semibold text-[var(--qb-primary)] hover:bg-[var(--qb-surface-muted)]"
+                >
+                  View refund
+                </a>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </section>
+
+    @if (pagination(); as currentPage) {
+      @if (totalPages() > 1) {
+        <nav class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-4" aria-label="Recent update pages">
+          <p class="text-sm text-[var(--qb-muted)]">
+            Page {{ currentPage.page }} of {{ totalPages() }} · {{ currentPage.total }} updates
+          </p>
+          <div class="flex gap-2">
+            <button type="button" (click)="previousPage()" [disabled]="page() <= 1 || isLoading()" class="min-h-11 rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-ink)] disabled:opacity-50">
+              Previous
+            </button>
+            <button type="button" (click)="nextPage()" [disabled]="page() >= totalPages() || isLoading()" class="min-h-11 rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-ink)] disabled:opacity-50">
+              Next
+            </button>
+          </div>
+        </nav>
+      }
+    }
+  }
+</div>

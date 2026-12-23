@@ -1,0 +1,317 @@
+<div class="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6 sm:py-10">
+  @if (isLoading()) {
+    <app-loading-state message="Confirming your order..." />
+  } @else if (errorMessage()) {
+    <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 py-8 sm:px-8">
+      <app-error-state [message]="errorMessage()" (retry)="loadOrder()" />
+    </section>
+  } @else if (order(); as currentOrder) {
+    <header class="overflow-hidden rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)]">
+      <div class="flex flex-col gap-5 bg-[var(--qb-surface-muted)] p-5 sm:flex-row sm:items-center sm:p-8">
+        @if (currentOrder.order_status === 'cancelled') {
+          <span class="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-800">
+            <svg viewBox="0 0 24 24" fill="none" class="size-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18"/>
+            </svg>
+          </span>
+        } @else if (currentOrder.payment_method === 'cod' || currentOrder.payment_status === 'paid') {
+          <span class="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--qb-primary)] text-white">
+            <svg viewBox="0 0 24 24" fill="none" class="size-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m5 12 4 4L19 6"/>
+            </svg>
+          </span>
+        } @else {
+          <span class="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-900">
+            <svg viewBox="0 0 24 24" fill="none" class="size-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 7v5l3 2"/>
+            </svg>
+          </span>
+        }
+        <div class="min-w-0 flex-1">
+          @if (detailsView()) {
+            <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">Order details</p>
+            <h1 class="mt-1 break-words text-2xl font-bold text-[var(--qb-ink)] sm:text-3xl">
+              {{ currentOrder.order_number }}
+            </h1>
+            <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-[var(--qb-muted)]">
+              Order status
+              <app-customer-order-status [status]="currentOrder.order_status" />
+              Payment
+              <app-customer-order-status [status]="paymentStatusLabel(currentOrder)" />
+            </p>
+          } @else if (currentOrder.order_status === 'cancelled') {
+            <p class="text-xs font-bold uppercase tracking-[0.16em] text-red-800">Order cancelled</p>
+            <h1 class="mt-1 text-2xl font-bold text-[var(--qb-ink)] sm:text-3xl">This order was cancelled</h1>
+            <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
+              Payment and any refund status below reflect information returned by the backend.
+            </p>
+          } @else if (currentOrder.order_status === 'completed') {
+            <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">Order completed</p>
+            <h1 class="mt-1 text-2xl font-bold text-[var(--qb-ink)] sm:text-3xl">Your order is complete</h1>
+            <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
+              This status is reported by the backend.
+            </p>
+          } @else if (currentOrder.payment_method === 'cod') {
+            <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">Order placed</p>
+            <h1 class="mt-1 text-2xl font-bold text-[var(--qb-ink)] sm:text-3xl">Thanks for your order</h1>
+            <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
+              Your order is confirmed by QuickBazaar. Payment is due on delivery.
+            </p>
+          } @else if (currentOrder.payment_status === 'paid') {
+            <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">Payment confirmed</p>
+            <h1 class="mt-1 text-2xl font-bold text-[var(--qb-ink)] sm:text-3xl">Your order is confirmed</h1>
+            <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
+              The server has confirmed your Razorpay payment.
+            </p>
+          } @else {
+            <p class="text-xs font-bold uppercase tracking-[0.16em] text-amber-800">Payment pending</p>
+            <h1 class="mt-1 text-2xl font-bold text-[var(--qb-ink)] sm:text-3xl">Your order is awaiting payment</h1>
+            <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
+              The order exists, but the backend has not confirmed payment. We will not mark it as paid here.
+            </p>
+          }
+          @if (!detailsView()) {
+            <p class="mt-3 text-sm font-semibold text-[var(--qb-ink)]">
+              Order {{ currentOrder.order_number }}
+            </p>
+          }
+        </div>
+        @if (!detailsView()) {
+          <a
+            href="#order-details"
+            class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 text-sm font-semibold text-[var(--qb-primary)] transition hover:bg-white"
+          >
+            View order details
+          </a>
+        }
+      </div>
+    </header>
+
+    @if (paymentMessage()) {
+      <p class="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900" role="status" aria-live="polite">
+        {{ paymentMessage() }}
+      </p>
+    }
+
+    @if (cancellationMessage()) {
+      <section class="mt-5 rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 py-3 text-sm leading-6 text-[var(--qb-primary)]" role="status" aria-live="polite">
+        <p>{{ cancellationMessage() }}</p>
+        @if (cancellationResult(); as result) {
+          <p class="mt-1">{{ refundStatusMessage(result) }}</p>
+          @if (result.refund?.message) {
+            <p class="mt-1">{{ result.refund?.message }}</p>
+          }
+        }
+      </section>
+    }
+    @if (cancellationError()) {
+      <p class="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800" role="alert">
+        {{ cancellationError() }}
+      </p>
+    }
+
+    @if (currentOrder.payment_method === 'online' && currentOrder.payment_status !== 'paid') {
+      <section class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="font-semibold text-amber-950">Payment status: {{ currentOrder.payment_status }}</h2>
+            <p class="mt-1 text-sm leading-6 text-amber-900">
+              @if (canRetry()) {
+                You can retry the payment. The existing pending payment order will be reused when available.
+              } @else {
+                Refresh the status to check for a backend update. Do not start another payment while verification is unresolved.
+              }
+            </p>
+          </div>
+          @if (canRetry()) {
+            <button
+              type="button"
+              (click)="retryPayment()"
+              [disabled]="isPaymentBusy()"
+              class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--qb-primary)] px-4 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              @if (isPaymentBusy()) {
+                <span class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
+                Opening payment...
+              } @else {
+                Retry payment
+              }
+            </button>
+          } @else {
+            <button
+              type="button"
+              (click)="loadOrder()"
+              [disabled]="isLoading() || isPaymentBusy()"
+              class="min-h-11 shrink-0 rounded-xl border border-amber-300 bg-white px-4 text-sm font-semibold text-amber-950 disabled:opacity-50"
+            >
+              Refresh status
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    @if (canCancel()) {
+      <div class="mt-5 flex justify-end">
+        <button
+          type="button"
+          (click)="requestCancellation()"
+          class="min-h-11 rounded-xl border border-red-200 bg-[var(--qb-surface)] px-4 text-sm font-semibold text-red-800 transition hover:bg-red-50"
+        >
+          Cancel order
+        </button>
+      </div>
+    }
+
+    <div id="order-details" class="mt-6 grid items-start gap-6 lg:grid-cols-3">
+      <section class="min-w-0 space-y-5 lg:col-span-2" aria-label="Order details">
+        <article class="rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 sm:p-6">
+          <h2 class="text-base font-bold text-[var(--qb-ink)]">Delivery details</h2>
+          <p class="mt-3 font-semibold text-[var(--qb-ink)]">{{ currentOrder.delivery_full_name }}</p>
+          <p class="mt-1 text-sm leading-6 text-[var(--qb-muted)]">
+            {{ currentOrder.delivery_address_line }}
+            @if (currentOrder.delivery_landmark) {<br />Near {{ currentOrder.delivery_landmark }}}
+            <br />{{ currentOrder.delivery_city }}, {{ currentOrder.delivery_state }} {{ currentOrder.delivery_postal_code }}
+            <br />{{ currentOrder.delivery_phone }}
+          </p>
+          @if (currentOrder.notes) {
+            <p class="mt-4 border-t border-[var(--qb-border)] pt-4 text-sm text-[var(--qb-muted)]">
+              <span class="font-semibold text-[var(--qb-ink)]">Order note:</span> {{ currentOrder.notes }}
+            </p>
+          }
+        </article>
+
+        <section class="space-y-4" aria-labelledby="ordered-items-heading">
+          <h2 id="ordered-items-heading" class="text-lg font-bold text-[var(--qb-ink)]">Items in this order</h2>
+          @for (shopOrder of currentOrder.shop_orders; track shopOrder.shop_order_id) {
+            <article class="overflow-hidden rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)]">
+              <header class="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--qb-border)] bg-[var(--qb-surface-muted)] px-4 py-3 sm:px-5">
+                <div>
+                  <h3 class="font-semibold text-[var(--qb-ink)]">{{ shopOrder.shop_name }}</h3>
+                  <p class="mt-1 text-xs text-[var(--qb-muted)]">{{ shopOrder.shop_order_number }}</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <app-customer-order-status [status]="shopOrder.order_status" />
+                  <app-customer-order-status [status]="shopOrder.delivery_status" />
+                  @if (canTrackDelivery(shopOrder.delivery_status)) {
+                    <a
+                      [routerLink]="['/customer/delivery-tracking', shopOrder.shop_order_id]"
+                      class="inline-flex min-h-10 items-center justify-center rounded-full border border-[var(--qb-primary)]/20 bg-[var(--qb-surface)] px-3 text-xs font-semibold text-[var(--qb-primary)] transition hover:bg-[var(--qb-accent)]/30"
+                    >
+                      Track delivery
+                    </a>
+                  }
+                </div>
+              </header>
+              <ul class="divide-y divide-[var(--qb-border)]">
+                @for (item of shopOrder.items; track item.order_item_id) {
+                  <li class="flex items-start justify-between gap-4 p-4">
+                    <span class="min-w-0">
+                      <span class="block font-medium text-[var(--qb-ink)]">{{ item.product_name }}</span>
+                      <span class="mt-1 block text-xs text-[var(--qb-muted)]">
+                        {{ item.quantity }} × {{ effectiveUnitPrice(item) | currency:'INR':'symbol':'1.0-2' }} · {{ item.unit }}
+                      </span>
+                    </span>
+                    <span class="shrink-0 text-sm font-semibold text-[var(--qb-ink)]">
+                      {{ item.item_total | currency:'INR':'symbol':'1.0-2' }}
+                    </span>
+                  </li>
+                }
+              </ul>
+            </article>
+          }
+        </section>
+      </section>
+
+      <aside class="lg:sticky lg:top-24">
+        <section class="rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 sm:p-6">
+          <h2 class="text-base font-bold text-[var(--qb-ink)]">Payment summary</h2>
+          <dl class="mt-4 space-y-3 text-sm">
+            <div class="flex justify-between gap-3">
+              <dt class="text-[var(--qb-muted)]">Order status</dt>
+              <dd><app-customer-order-status [status]="currentOrder.order_status" /></dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="text-[var(--qb-muted)]">Payment method</dt>
+              <dd class="font-semibold text-[var(--qb-ink)]">
+                {{ currentOrder.payment_method === 'cod' ? 'Cash on Delivery' : 'Online' }}
+              </dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="text-[var(--qb-muted)]">Payment status</dt>
+              <dd><app-customer-order-status [status]="paymentStatusLabel(currentOrder)" /></dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="text-[var(--qb-muted)]">Placed</dt>
+              <dd class="text-right text-[var(--qb-ink)]">{{ currentOrder.created_at | date:'medium' }}</dd>
+            </div>
+          </dl>
+          <div class="mt-5 space-y-3 border-t border-[var(--qb-border)] pt-4 text-sm">
+            <div class="flex justify-between gap-3">
+              <span class="text-[var(--qb-muted)]">Subtotal</span>
+              <span class="font-medium text-[var(--qb-ink)]">{{ currentOrder.subtotal | currency:'INR':'symbol':'1.0-2' }}</span>
+            </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-[var(--qb-muted)]">Delivery fee</span>
+              <span class="font-medium text-[var(--qb-ink)]">{{ currentOrder.delivery_fee | currency:'INR':'symbol':'1.0-2' }}</span>
+            </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-[var(--qb-muted)]">Discount</span>
+              <span class="font-medium text-[var(--qb-ink)]">−{{ currentOrder.discount_amount | currency:'INR':'symbol':'1.0-2' }}</span>
+            </div>
+            <div class="flex justify-between gap-3 border-t border-[var(--qb-border)] pt-4">
+              <span class="font-semibold text-[var(--qb-ink)]">Order total</span>
+              <span class="text-lg font-bold text-[var(--qb-primary)]">{{ currentOrder.total_amount | currency:'INR':'symbol':'1.0-2' }}</span>
+            </div>
+          </div>
+        </section>
+        <a routerLink="/customer/home" class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--qb-primary)] px-4 text-sm font-semibold text-white transition hover:bg-[var(--qb-primary-strong)]">
+          Continue shopping
+        </a>
+      </aside>
+    </div>
+
+    @if (showCancelConfirmation()) {
+      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <section
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="cancel-order-title"
+          aria-describedby="cancel-order-description"
+          class="w-full max-w-md rounded-2xl bg-[var(--qb-surface)] p-5 shadow-2xl sm:p-6"
+        >
+          <h2 id="cancel-order-title" class="text-lg font-bold text-[var(--qb-ink)]">
+            Cancel this order?
+          </h2>
+          <p id="cancel-order-description" class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
+            The backend will recheck eligibility. If an online payment was received, refund processing may take time; the final refund status will be shown only when returned by the server.
+          </p>
+          <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              (click)="dismissCancellation()"
+              [disabled]="isCancelling()"
+              class="min-h-11 rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-ink)] disabled:opacity-50"
+            >
+              Keep order
+            </button>
+            <button
+              type="button"
+              (click)="cancelOrder()"
+              [disabled]="isCancelling()"
+              class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              @if (isCancelling()) {
+                <span class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
+                Cancelling...
+              } @else {
+                Confirm cancellation
+              }
+            </button>
+          </div>
+        </section>
+      </div>
+    }
+  }
+</div>

@@ -1,8 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
-import { API_CONFIG } from '../../../../core/config/api.config';
+import {
+  API_CONFIG,
+  getApiAssetUrl,
+} from '../../../../core/config/api.config';
 
 import {
   ProductResponse,
@@ -61,12 +64,11 @@ export class ProductService {
   getProducts(
     filters: ProductFilters = {}
   ): Observable<ProductResponse> {
-    return this.http.get<ProductResponse>(
-      this.productUrl,
-      {
+    return this.http
+      .get<ProductResponse>(this.productUrl, {
         params: this.buildParams(filters),
-      }
-    );
+      })
+      .pipe(map((response) => this.normalizeProductResponse(response)));
   }
 
   // Get products belonging to a category
@@ -74,20 +76,50 @@ export class ProductService {
     categoryId: number,
     filters: ProductFilters = {}
   ): Observable<ProductResponse> {
-    return this.http.get<ProductResponse>(
-      `${this.categoryUrl}/${categoryId}/products`,
-      {
-        params: this.buildParams(filters),
-      }
-    );
+    return this.http
+      .get<ProductResponse>(
+        `${this.categoryUrl}/${categoryId}/products`,
+        {
+          params: this.buildParams(filters),
+        }
+      )
+      .pipe(map((response) => this.normalizeProductResponse(response)));
   }
 
   // Get individual product details
   getProductById(
     productId: number
   ): Observable<ProductDetailsResponse> {
-    return this.http.get<ProductDetailsResponse>(
-      `${this.productUrl}/${productId}`
-    );
+    return this.http
+      .get<ProductDetailsResponse>(`${this.productUrl}/${productId}`)
+      .pipe(
+        map((response) => ({
+          ...response,
+          data: {
+            ...response.data,
+            product_image: response.data.product_image
+              ? getApiAssetUrl(response.data.product_image)
+              : null,
+            images: response.data.images.map((image) => ({
+              ...image,
+              image_url: getApiAssetUrl(image.image_url),
+            })),
+          },
+        }))
+      );
+  }
+
+  private normalizeProductResponse(
+    response: ProductResponse
+  ): ProductResponse {
+    return {
+      ...response,
+      data: response.data.map((product) => ({
+        ...product,
+        product_image: product.product_image
+          ? getApiAssetUrl(product.product_image)
+          : null,
+      })),
+    };
   }
 }

@@ -1,0 +1,77 @@
+<div class="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6 sm:py-8">
+  <header class="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">
+        Your QuickBazaar activity
+      </p>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-[var(--qb-ink)] sm:text-3xl">
+        Your orders
+      </h1>
+      <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
+        Review order status, payment information and purchased items.
+      </p>
+    </div>
+    <a
+      routerLink="/customer/home"
+      class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 text-sm font-semibold text-[var(--qb-primary)] transition hover:bg-[var(--qb-surface-muted)]"
+    >
+      Continue shopping
+    </a>
+  </header>
+
+  @if (isLoading()) {
+    <app-loading-state message="Loading your orders..." />
+  } @else if (errorMessage()) {
+    <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 py-8 sm:px-8">
+      <app-error-state [message]="errorMessage()" (retry)="loadOrders()" />
+    </section>
+  } @else if (orders().length === 0) {
+    <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-5 py-10 text-center sm:py-14">
+      <app-empty-state
+        title="No orders yet"
+        message="Orders you place will appear here."
+      />
+      <a
+        routerLink="/customer/search"
+        class="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--qb-primary)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--qb-primary-strong)]"
+      >
+        Browse products
+      </a>
+    </section>
+  } @else {
+    <section aria-label="Order history" class="space-y-4">
+      @for (order of orders(); track order.order_id) {
+        <app-customer-order-card [order]="order" />
+      }
+    </section>
+
+    @if (pagination(); as currentPage) {
+      @if (currentPage.totalPages > 1) {
+        <nav class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-4" aria-label="Order history pages">
+          <p class="text-sm text-[var(--qb-muted)]">
+            Page {{ currentPage.page }} of {{ currentPage.totalPages }}
+            <span class="hidden sm:inline"> · {{ currentPage.total }} orders</span>
+          </p>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              (click)="previousPage()"
+              [disabled]="!hasPreviousPage()"
+              class="min-h-11 rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-ink)] transition hover:bg-[var(--qb-surface-muted)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              (click)="nextPage()"
+              [disabled]="!hasNextPage()"
+              class="min-h-11 rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-ink)] transition hover:bg-[var(--qb-surface-muted)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
+      }
+    }
+  }
+</div>

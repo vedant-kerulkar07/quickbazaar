@@ -9,7 +9,7 @@ import {
 // ======================================
 export const getMyPaymentHistory = async (req, res) => {
     try {
-        const customerId = req.user.id;
+        const customerId = req.user.user_id;
 
         const payments = await getCustomerPaymentHistory(customerId);
 
@@ -35,7 +35,7 @@ export const getMyPaymentHistory = async (req, res) => {
 // ======================================
 export const getMyPaymentDetails = async (req, res) => {
     try {
-        const customerId = req.user.id;
+        const customerId = req.user.user_id;
         const paymentId = Number(req.params.paymentId);
 
         if (!Number.isSafeInteger(paymentId) || paymentId <= 0) {

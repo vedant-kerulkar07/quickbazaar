@@ -1,5 +1,6 @@
 
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 :root {
   font-family: 'Inter', sans-serif;
@@ -102,4 +103,41 @@ img {
   .qb-container {
     width: min(100% - 24px, 1280px);
   }
+}
+
+.customer-app {
+  --qb-primary: #123B32;
+  --qb-primary-strong: #0D2B25;
+  --qb-accent: #C8E56A;
+  --qb-highlight: #E97C4B;
+  --qb-surface: #FFFFFF;
+  --qb-surface-muted: #F1F3EA;
+  --qb-background: #FAF8F1;
+  --qb-ink: #202724;
+  --qb-muted: #66716D;
+  --qb-border: #E2E7DE;
+
+  --qb-green: var(--qb-primary);
+  --qb-yellow: var(--qb-accent);
+  --qb-white: var(--qb-surface);
+  --qb-text: var(--qb-ink);
+
+  min-height: 100vh;
+  color: var(--qb-ink);
+  background-color: var(--qb-background);
+}
+
+body:has(.customer-app) {
+  min-width: 0;
+}
+
+.customer-app a:focus-visible,
+.customer-app button:focus-visible {
+  outline: 3px solid var(--qb-highlight);
+  outline-offset: 3px;
+}
+
+.customer-app ::selection {
+  color: var(--qb-primary-strong);
+  background-color: var(--qb-accent);
 }

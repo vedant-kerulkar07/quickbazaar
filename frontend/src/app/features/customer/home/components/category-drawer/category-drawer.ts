@@ -78,4 +78,11 @@ export class CategoryDrawerComponent implements OnInit {
       category.slug,
     ]);
   }
+
+  categoryIcon(categoryName: string): 'produce' | 'dairy' | 'generic' {
+    const name = categoryName.toLowerCase();
+    if (/fruit|vegetable|produce/.test(name)) return 'produce';
+    if (/dairy|milk|breakfast|egg/.test(name)) return 'dairy';
+    return 'generic';
+  }
 }

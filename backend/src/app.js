@@ -36,6 +36,8 @@ import deliveryBoyNotificationRoutes from "./routes/deliveryBoyNotificationRoute
 import inventoryRoutes from "./routes/inventoryRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import paymentWebhookRoutes from "./routes/paymentWebhookRoutes.js";
+import customerRefundRoutes from "./routes/customerRefundRoutes.js";
+import customerNotificationRoutes from "./routes/customerNotificationRoutes.js";
 
 const app = express();
 
@@ -183,6 +185,8 @@ app.use("/api/delivery-boy-earnings", deliveryBoyEarningRoutes);
 app.use("/api/delivery-boy-payments", deliveryBoyPaymentRoutes);
 app.use("/api/inventory", inventoryRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/customer/refunds", customerRefundRoutes);
+app.use("/api/customer/notifications", customerNotificationRoutes);
 
 app.use((error, req, res, next) => {
     if (res.headersSent) {

@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './core/guards/admin.guard';
 import { shopOwnerGuard } from './core/guards/shop-owner.guard';
 import { deliveryPartnerGuard } from './core/guards/delivery-partner.guard';
+import { customerGuard } from './core/guards/customer.guard';
 
 export const routes: Routes = [
   {
@@ -22,6 +23,18 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/auth/pages/register/register')
         .then((m) => m.RegisterComponent),
+  },
+  {
+    path: 'forgot-password',
+    loadComponent: () =>
+      import('./features/auth/pages/forgot-password/forgot-password')
+        .then((m) => m.ForgotPasswordComponent),
+  },
+  {
+    path: 'reset-password/:token',
+    loadComponent: () =>
+      import('./features/auth/pages/reset-password/reset-password')
+        .then((m) => m.ResetPasswordComponent),
   },
   {
     path: 'verify-email/:token',
@@ -235,6 +248,8 @@ export const routes: Routes = [
   // Customer section
   {
     path: 'customer',
+    // Authenticated customer-only children opt in with requiresCustomerAuth: true.
+    canActivateChild: [customerGuard],
     loadComponent: () =>
       import('./layouts/customer-layout/customer-layout')
         .then((m) => m.CustomerLayoutComponent),
@@ -244,6 +259,89 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/customer/home/pages/home/home')
             .then((m) => m.HomeComponent),
+      },
+      {
+        path: 'search',
+        loadComponent: () =>
+          import('./features/customer/products/pages/product-search/product-search')
+            .then((m) => m.ProductSearchComponent),
+      },
+      {
+        path: 'cart',
+        data: { requiresCustomerAuth: true },
+        loadComponent: () =>
+          import('./features/customer/cart/pages/cart/cart')
+            .then((m) => m.CustomerCartComponent),
+      },
+      {
+        path: 'addresses',
+        data: { requiresCustomerAuth: true },
+        loadComponent: () =>
+          import('./features/customer/addresses/pages/address-book/address-book')
+            .then((m) => m.AddressBookComponent),
+      },
+      {
+        path: 'profile',
+        data: { requiresCustomerAuth: true },
+        loadComponent: () =>
+          import('./features/customer/account/pages/profile/profile')
+            .then((m) => m.CustomerProfileComponent),
+      },
+      {
+        path: 'refunds',
+        data: { requiresCustomerAuth: true },
+        loadComponent: () =>
+          import('./features/customer/account/pages/refunds/refunds')
+            .then((m) => m.CustomerRefundsComponent),
+      },
+      {
+        path: 'refunds/:refundId',
+        data: { requiresCustomerAuth: true },
+        loadComponent: () =>
+          import('./features/customer/account/pages/refunds/refunds')
+            .then((m) => m.CustomerRefundsComponent),
+      },
+      {
+        path: 'notifications',
+        data: { requiresCustomerAuth: true },
+        loadComponent: () =>
+          import('./features/customer/account/pages/notifications/notifications')
+            .then((m) => m.CustomerNotificationsComponent),
+      },
+      {
+        path: 'delivery-tracking/:shopOrderId',
+        data: { requiresCustomerAuth: true },
+        loadComponent: () =>
+          import('./features/customer/tracking/pages/delivery-tracking/delivery-tracking')
+            .then((m) => m.CustomerDeliveryTrackingComponent),
+      },
+      {
+        path: 'checkout',
+        data: { requiresCustomerAuth: true },
+        loadComponent: () =>
+          import('./features/customer/checkout/pages/checkout/checkout')
+            .then((m) => m.CustomerCheckoutComponent),
+      },
+      {
+        path: 'order-confirmation/:orderId',
+        data: { requiresCustomerAuth: true },
+        loadComponent: () =>
+          import('./features/customer/checkout/pages/order-confirmation/order-confirmation')
+            .then((m) => m.CustomerOrderConfirmationComponent),
+      },
+      {
+        path: 'orders',
+        data: { requiresCustomerAuth: true },
+        loadComponent: () =>
+          import('./features/customer/orders/pages/order-history/order-history')
+            .then((m) => m.CustomerOrderHistoryComponent),
+      },
+      {
+        path: 'orders/:orderId',
+        data: { requiresCustomerAuth: true, detailsView: true },
+        loadComponent: () =>
+          import('./features/customer/checkout/pages/order-confirmation/order-confirmation')
+            .then((m) => m.CustomerOrderConfirmationComponent),
       },
       {
         path: 'category/:slug',

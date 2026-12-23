@@ -2,10 +2,15 @@
 <button
   type="button"
   (click)="openDrawer()"
-  class="inline-flex items-center gap-2 rounded-lg border border-[#E8EAE5] bg-white px-3 py-2 text-sm font-semibold text-[#252525] shadow-sm transition hover:border-[#168B45] hover:text-[#168B45] lg:hidden"
+  class="inline-flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-xl px-2 py-1 text-[11px] font-semibold text-[var(--qb-primary)] transition hover:bg-[var(--qb-surface-muted)] lg:hidden"
 >
-  <span class="text-lg">☷</span>
-  Categories
+  <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 5h6v6H4z"/>
+    <path d="M14 5h6v6h-6z"/>
+    <path d="M4 15h6v5H4z"/>
+    <path d="M14 15h6v5h-6z"/>
+  </svg>
+  <span>Browse</span>
 </button>
 
 <!-- Drawer Overlay -->
@@ -17,19 +22,19 @@
 
   <!-- Drawer Panel -->
   <aside
-    class="fixed inset-y-0 left-0 z-50 flex w-[min(85vw,340px)] flex-col bg-white shadow-2xl"
+    class="fixed inset-y-0 left-0 z-50 flex w-[min(85vw,340px)] flex-col bg-[var(--qb-surface)] shadow-2xl"
     role="dialog"
     aria-modal="true"
     aria-label="Browse categories"
   >
 
     <!-- Drawer Header -->
-    <div class="flex items-center justify-between border-b border-[#E8EAE5] px-5 py-4">
+    <div class="flex items-center justify-between border-b border-[var(--qb-border)] px-5 py-4">
       <div>
-        <h2 class="text-lg font-bold text-[#252525]">
+        <h2 class="text-lg font-bold text-[var(--qb-ink)]">
           Shop by category
         </h2>
-        <p class="mt-1 text-xs text-[#747474]">
+        <p class="mt-1 text-xs text-[var(--qb-muted)]">
           Find your everyday essentials
         </p>
       </div>
@@ -38,7 +43,7 @@
         type="button"
         (click)="closeDrawer()"
         aria-label="Close categories"
-        class="flex size-9 items-center justify-center rounded-full bg-[#F7F8F5] text-xl text-[#252525] transition hover:bg-gray-200"
+        class="flex size-9 items-center justify-center rounded-full bg-[var(--qb-surface-muted)] text-xl text-[var(--qb-ink)] transition hover:bg-[var(--qb-border)]"
       >
         &times;
       </button>
@@ -51,8 +56,8 @@
         <div class="space-y-3">
           @for (item of [1, 2, 3, 4, 5, 6, 7]; track item) {
             <div class="flex animate-pulse items-center gap-3 rounded-xl p-2">
-              <div class="size-12 shrink-0 rounded-full bg-gray-200"></div>
-              <div class="h-4 w-32 rounded bg-gray-200"></div>
+              <div class="size-12 shrink-0 rounded-full bg-[var(--qb-surface-muted)]"></div>
+              <div class="h-4 w-32 rounded bg-[var(--qb-surface-muted)]"></div>
             </div>
           }
         </div>
@@ -67,7 +72,7 @@
           <button
             type="button"
             (click)="loadCategories()"
-            class="mt-3 rounded-lg bg-[#168B45] px-4 py-2 text-sm font-semibold text-white"
+            class="mt-3 rounded-lg bg-[var(--qb-primary)] px-4 py-2 text-sm font-semibold text-white"
           >
             Try again
           </button>
@@ -75,7 +80,7 @@
       }
 
       @else if (categories().length === 0) {
-        <p class="py-8 text-center text-sm text-[#747474]">
+        <p class="py-8 text-center text-sm text-[var(--qb-muted)]">
           No categories available.
         </p>
       }
@@ -86,9 +91,9 @@
             <button
               type="button"
               (click)="openCategory(category)"
-              class="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-[#F7F8F5]"
+              class="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-[var(--qb-surface-muted)]"
             >
-              <div class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F7F8F5]">
+              <div class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--qb-surface-muted)]">
                 @if (category.image) {
                   <img
                     [src]="category.image"
@@ -97,17 +102,25 @@
                     loading="lazy"
                   />
                 } @else {
-                  <span class="text-lg font-bold text-[#168B45]">
-                    {{ category.category_name.charAt(0) }}
-                  </span>
+                  @switch (categoryIcon(category.category_name)) {
+                    @case ('produce') {
+                      <svg viewBox="0 0 64 64" class="size-8 text-[var(--qb-primary)]" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 35c0-10 8-18 19-18s19 8 19 18"/><path d="M10 35h44l-5 17H15l-5-17Z"/><path d="M32 17c-1-7 4-10 10-10 0 7-4 12-10 10Z"/></svg>
+                    }
+                    @case ('dairy') {
+                      <svg viewBox="0 0 64 64" class="size-8 text-[var(--qb-primary)]" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 12h18v8l5 8v24H18V28l5-8v-8Z"/><path d="M23 20h18M18 36h28"/></svg>
+                    }
+                    @default {
+                      <svg viewBox="0 0 64 64" class="size-8 text-[var(--qb-primary)]" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="13" y="13" width="38" height="38" rx="8"/><path d="M23 32h18M32 23v18"/></svg>
+                    }
+                  }
                 }
               </div>
 
-              <span class="min-w-0 flex-1 text-sm font-semibold text-[#252525]">
+              <span class="min-w-0 flex-1 text-sm font-semibold text-[var(--qb-ink)]">
                 {{ category.category_name }}
               </span>
 
-              <span class="text-lg text-[#A0A0A0]">
+              <span class="text-lg text-[var(--qb-muted)]">
                 ›
               </span>
             </button>
@@ -118,9 +131,9 @@
     </div>
 
     <!-- Drawer Footer -->
-    <div class="border-t border-[#E8EAE5] p-4">
-      <p class="text-center text-xs text-[#747474]">
-        Fresh essentials, delivered fast.
+    <div class="border-t border-[var(--qb-border)] p-4">
+      <p class="text-center text-xs text-[var(--qb-muted)]">
+        Everyday essentials, closer to home.
       </p>
     </div>
 

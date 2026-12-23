@@ -32,7 +32,8 @@ export const createRazorpayPayment = async (req, res) => {
             ORDER_ALREADY_PAID: [400, "Order is already paid"],
             ORDER_CANCELLED: [400, "Cancelled orders cannot be paid"],
             INVALID_PAYMENT_METHOD: [400, "Order payment method must be online"],
-            INVALID_PAYMENT_AMOUNT: [400, "Invalid payment amount"]
+            INVALID_PAYMENT_AMOUNT: [400, "Invalid payment amount"],
+            PENDING_PAYMENT_AMOUNT_MISMATCH: [409, "Pending payment amount does not match the order"]
         };
 
         const [status, message] = errors[error.message] || [

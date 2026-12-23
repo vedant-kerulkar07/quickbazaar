@@ -60,6 +60,21 @@ export const updateMyProfileService = async (userId, data) => {
     const normalizedEmail = email.trim().toLowerCase();
     const normalizedPhone = phone.trim();
 
+    const currentUser = await findUserById(userId);
+    if (!currentUser) {
+        throw createError("User not found", 404);
+    }
+
+    if (
+        currentUser.role === "customer" &&
+        normalizedEmail !== currentUser.email.toLowerCase()
+    ) {
+        throw createError(
+            "Email changes are not supported here. Contact support to update your email.",
+            400
+        );
+    }
+
     // Validate name
     if (normalizedName.length < 3 || normalizedName.length > 100) {
         throw createError(

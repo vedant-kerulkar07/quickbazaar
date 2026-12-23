@@ -1,13 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import {
   Category,
   CategoryResponse,
 } from '../models/category.model';
 
-import { API_CONFIG } from '../../../../core/config/api.config';
+import {
+  API_CONFIG,
+  getApiAssetUrl,
+} from '../../../../core/config/api.config';
 
 interface CategoryDetailsResponse {
   success: boolean;
@@ -38,18 +41,39 @@ export class CategoryService {
       params = params.set('search', search.trim());
     }
 
-    return this.http.get<CategoryResponse>(
-      this.apiUrl,
-      { params }
-    );
+    return this.http
+      .get<CategoryResponse>(this.apiUrl, { params })
+      .pipe(
+        map((response) => ({
+          ...response,
+          data: response.data.map((category) => ({
+            ...category,
+            image: category.image
+              ? getApiAssetUrl(category.image)
+              : null,
+          })),
+        }))
+      );
   }
 
   // Get category details using its slug
   getCategoryBySlug(
     slug: string
   ): Observable<CategoryDetailsResponse> {
-    return this.http.get<CategoryDetailsResponse>(
-      `${this.apiUrl}/slug/${encodeURIComponent(slug)}`
-    );
+    return this.http
+      .get<CategoryDetailsResponse>(
+        `${this.apiUrl}/slug/${encodeURIComponent(slug)}`
+      )
+      .pipe(
+        map((response) => ({
+          ...response,
+          data: {
+            ...response.data,
+            image: response.data.image
+              ? getApiAssetUrl(response.data.image)
+              : null,
+          },
+        }))
+      );
   }
 }

@@ -148,41 +148,81 @@ export const updateCustomerAddress = async (
         state,
         postal_code,
         latitude,
-        longitude
+        longitude,
+        is_default
     } = addressData;
 
-    const [result] = await pool.execute(
-        `UPDATE customer_addresses
-         SET
-            full_name = ?,
-            phone = ?,
-            address_type = ?,
-            address_line = ?,
-            landmark = ?,
-            city = ?,
-            state = ?,
-            postal_code = ?,
-            latitude = ?,
-            longitude = ?
-         WHERE customer_id = ?
-         AND id = ?`,
-        [
-            full_name,
-            phone,
-            address_type,
-            address_line,
-            landmark || null,
-            city,
-            state,
-            postal_code,
-            latitude ?? null,
-            longitude ?? null,
-            customerId,
-            addressId
-        ]
-    );
+    const connection = await pool.getConnection();
 
-    return result.affectedRows > 0;
+    try {
+        await connection.beginTransaction();
+        await connection.execute(
+            "SELECT id FROM users WHERE id = ? FOR UPDATE",
+            [customerId]
+        );
+
+        const [addressRows] = await connection.execute(
+            `SELECT id
+             FROM customer_addresses
+             WHERE customer_id = ? AND id = ?
+             FOR UPDATE`,
+            [customerId, addressId]
+        );
+
+        if (addressRows.length === 0) {
+            await connection.rollback();
+            return false;
+        }
+
+        if (is_default) {
+            await connection.execute(
+                `UPDATE customer_addresses
+                 SET is_default = 0
+                 WHERE customer_id = ? AND id != ?`,
+                [customerId, addressId]
+            );
+        }
+
+        await connection.execute(
+            `UPDATE customer_addresses
+             SET
+                full_name = ?,
+                phone = ?,
+                address_type = ?,
+                address_line = ?,
+                landmark = ?,
+                city = ?,
+                state = ?,
+                postal_code = ?,
+                latitude = ?,
+                longitude = ?,
+                is_default = ?
+             WHERE customer_id = ? AND id = ?`,
+            [
+                full_name,
+                phone,
+                address_type,
+                address_line,
+                landmark || null,
+                city,
+                state,
+                postal_code,
+                latitude ?? null,
+                longitude ?? null,
+                is_default ? 1 : 0,
+                customerId,
+                addressId
+            ]
+        );
+
+        await connection.commit();
+        return true;
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
 };
 
 // ======================================
@@ -192,14 +232,29 @@ export const deleteCustomerAddress = async (
     customerId,
     addressId
 ) => {
-    const [result] = await pool.execute(
-        `DELETE FROM customer_addresses
-         WHERE customer_id = ?
-         AND id = ?`,
-        [customerId, addressId]
-    );
+    const connection = await pool.getConnection();
 
-    return result.affectedRows > 0;
+    try {
+        await connection.beginTransaction();
+        await connection.execute(
+            "SELECT id FROM users WHERE id = ? FOR UPDATE",
+            [customerId]
+        );
+
+        const [result] = await connection.execute(
+            `DELETE FROM customer_addresses
+             WHERE customer_id = ? AND id = ?`,
+            [customerId, addressId]
+        );
+
+        await connection.commit();
+        return result.affectedRows > 0;
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
 };
 
 // ======================================

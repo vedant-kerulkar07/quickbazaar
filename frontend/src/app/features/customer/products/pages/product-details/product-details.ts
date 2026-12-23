@@ -1,3 +1,4 @@
+import { CurrencyPipe } from '@angular/common';
 import {
   Component,
   OnInit,
@@ -5,9 +6,12 @@ import {
   signal,
 } from '@angular/core';
 
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  ActivatedRoute,
+  Router,
+  RouterLink,
+} from '@angular/router';
 import { finalize } from 'rxjs';
-import { getApiAssetUrl } from '../../../../../core/config/api.config';
 
 import { ProductService } from
   '../../services/product.service';
@@ -15,24 +19,46 @@ import { ProductService } from
 import {
   ProductDetails,
 } from '../../models/product.model';
+import { AuthService } from
+  '../../../../auth/services/auth.service';
+import { CustomerCartService } from
+  '../../../cart/services/customer-cart.service';
+import { ErrorStateComponent } from
+  '../../../shared/components/error-state/error-state';
+import { LoadingStateComponent } from
+  '../../../shared/components/loading-state/loading-state';
+import { QuantityStepperComponent } from
+  '../../../shared/components/quantity-stepper/quantity-stepper';
 
 @Component({
   selector: 'app-product-details',
   standalone: true,
-  imports: [RouterLink],
+  imports: [
+    CurrencyPipe,
+    RouterLink,
+    ErrorStateComponent,
+    LoadingStateComponent,
+    QuantityStepperComponent,
+  ],
   templateUrl: './product-details.html',
   styleUrl: './product-details.css',
 })
 export class ProductDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly productService = inject(ProductService);
+  private readonly authService = inject(AuthService);
+  private readonly cartService = inject(CustomerCartService);
+  private readonly router = inject(Router);
 
+  readonly user = this.authService.user;
   readonly product = signal<ProductDetails | null>(null);
   readonly selectedImage = signal('');
   readonly quantity = signal(1);
-
   readonly isLoading = signal(true);
   readonly errorMessage = signal('');
+  readonly isAdding = signal(false);
+  readonly cartSuccess = signal('');
+  readonly cartError = signal('');
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -51,6 +77,8 @@ export class ProductDetailsComponent implements OnInit {
   private loadProduct(productId: number): void {
     this.isLoading.set(true);
     this.errorMessage.set('');
+    this.cartSuccess.set('');
+    this.cartError.set('');
     this.product.set(null);
     this.selectedImage.set('');
     this.quantity.set(1);
@@ -63,14 +91,7 @@ export class ProductDetailsComponent implements OnInit {
       .subscribe({
         next: (response) => {
           if (response.success && response.data) {
-            const product = {
-              ...response.data,
-              product_image: getApiAssetUrl(response.data.product_image),
-              images: response.data.images.map((image) => ({
-                ...image,
-                image_url: getApiAssetUrl(image.image_url),
-              })),
-            };
+            const product = response.data;
             this.product.set(product);
 
             const primaryImage = product.images?.find(
@@ -102,20 +123,55 @@ export class ProductDetailsComponent implements OnInit {
     this.selectedImage.set(imageUrl);
   }
 
-  increaseQuantity(): void {
-    const product = this.product();
-
-    if (
-      product &&
-      this.quantity() < product.stock_quantity
-    ) {
-      this.quantity.update((value) => value + 1);
-    }
+  setQuantity(quantity: number): void {
+    this.quantity.set(quantity);
   }
 
-  decreaseQuantity(): void {
-    this.quantity.update((value) =>
-      Math.max(1, value - 1)
-    );
+  addToCart(): void {
+    const product = this.product();
+
+    if (!product || product.stock_quantity <= 0) {
+      return;
+    }
+
+    if (!this.authService.getCurrentUser()) {
+      void this.router.navigate(['/login'], {
+        queryParams: { returnUrl: this.router.url },
+      });
+      return;
+    }
+
+    this.cartSuccess.set('');
+    this.cartError.set('');
+    this.isAdding.set(true);
+
+    this.cartService
+      .addProduct(product.product_id, this.quantity())
+      .pipe(finalize(() => this.isAdding.set(false)))
+      .subscribe({
+        next: (response) => {
+          if (response.success) {
+            this.cartSuccess.set(response.message);
+          } else {
+            this.cartError.set(
+              response.message || 'Unable to add this product to your cart.'
+            );
+          }
+        },
+        error: (error) => {
+          this.cartError.set(
+            error.error?.message ||
+              'Unable to add this product to your cart. Please try again.'
+          );
+        },
+      });
+  }
+
+  retryLoad(): void {
+    const productId = Number(this.route.snapshot.paramMap.get('id'));
+
+    if (Number.isSafeInteger(productId) && productId > 0) {
+      this.loadProduct(productId);
+    }
   }
 }

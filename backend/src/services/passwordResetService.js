@@ -8,6 +8,7 @@ import {
     createPasswordResetToken,
     resetPasswordWithToken
 } from "../models/user.model.js";
+import transporter from "../config/email.js";
 
 // ======================================
 // CREATE SERVICE ERROR
@@ -40,6 +41,12 @@ export const forgotPasswordService = async (data) => {
         throw createError("Please enter a valid email address");
     }
 
+    const frontendUrl = process.env.FRONTEND_URL;
+    if (!frontendUrl) {
+        console.error("Password reset email not sent: FRONTEND_URL is not configured.");
+        return { message: genericMessage };
+    }
+
     const user = await findActiveUserByEmail(normalizedEmail);
 
     if (!user) {
@@ -63,15 +70,33 @@ export const forgotPasswordService = async (data) => {
         expiresAt
     );
 
-    const response = {
-        message: genericMessage
-    };
+    const resetLink = `${frontendUrl.replace(/\/+$/, "")}/reset-password/${resetToken}`;
+    const safeName = String(user.full_name || "").replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
 
-    if (process.env.NODE_ENV === "development") {
-        response.resetToken = resetToken;
+    try {
+        await transporter.sendMail({
+            from: process.env.SMTP_FROM || process.env.SMTP_USER,
+            to: user.email,
+            subject: "Reset Your QuickBazaar Password",
+            text: `Hello ${user.full_name}, use this link to reset your QuickBazaar password. It expires in 15 minutes: ${resetLink}`,
+            html: `
+                <p>Hello ${safeName},</p>
+                <p>Use the link below to reset your QuickBazaar password. This link expires in 15 minutes.</p>
+                <p><a href="${resetLink}">Reset password</a></p>
+                <p>If you did not request this, you can safely ignore this email.</p>
+            `
+        });
+    } catch (error) {
+        console.error("Password reset email delivery failed:", error.message);
     }
 
-    return response;
+    return { message: genericMessage };
 };
 
 // ======================================
@@ -96,6 +121,10 @@ export const resetPasswordService = async (data) => {
         typeof confirmPassword !== "string"
     ) {
         throw createError("Invalid input data");
+    }
+
+    if (!/^[a-f0-9]{64}$/i.test(token)) {
+        throw createError("Invalid or expired reset token", 400);
     }
 
     if (newPassword !== confirmPassword) {

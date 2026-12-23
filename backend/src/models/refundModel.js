@@ -183,8 +183,19 @@ export const updateRefundStatus = async ({
 // GET CUSTOMER REFUND HISTORY
 // ======================================
 export const getCustomerRefundHistory = async (
-    customerId
+    customerId,
+    page = 1,
+    limit = 20
 ) => {
+    const offset = (page - 1) * limit;
+
+    const [countRows] = await pool.execute(
+        `SELECT COUNT(*) AS total
+         FROM refunds
+         WHERE customer_id = ?`,
+        [customerId]
+    );
+
     const [rows] = await pool.execute(
         `SELECT
             r.id AS refund_id,
@@ -202,11 +213,56 @@ export const getCustomerRefundHistory = async (
          INNER JOIN orders o
             ON r.order_id = o.id
          WHERE r.customer_id = ?
-         ORDER BY r.created_at DESC`,
-        [customerId]
+         ORDER BY r.created_at DESC
+         LIMIT ? OFFSET ?`,
+        [customerId, limit, offset]
     );
 
-    return rows;
+    const total = Number(countRows[0].total);
+    return {
+        refunds: rows,
+        pagination: {
+            total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit)
+        }
+    };
+};
+
+export const getCustomerRefundDetails = async (
+    refundId,
+    customerId
+) => {
+    const [rows] = await pool.execute(
+        `SELECT
+            r.id AS refund_id,
+            r.order_id,
+            r.payment_id,
+            r.razorpay_refund_id,
+            r.refund_amount,
+            r.refund_status,
+            r.reason,
+            r.failure_reason,
+            r.created_at,
+            r.updated_at,
+            o.order_number,
+            o.order_status,
+            o.payment_status AS order_payment_status,
+            o.total_amount AS order_total_amount,
+            p.payment_method,
+            p.payment_status,
+            p.currency
+         FROM refunds r
+         INNER JOIN orders o ON o.id = r.order_id
+         INNER JOIN payments p ON p.id = r.payment_id
+         WHERE r.id = ?
+           AND r.customer_id = ?
+         LIMIT 1`,
+        [refundId, customerId]
+    );
+
+    return rows[0] || null;
 };
 
 // ======================================

@@ -2,6 +2,7 @@
 import {
     createCustomerOrder
 } from "../models/orderModel.js";
+import { getShopAvailability } from "./shopAvailabilityService.js";
 
 // ======================================
 // CREATE SERVICE ERROR
@@ -51,6 +52,11 @@ const handleOrderModelError = (error) => {
         INSUFFICIENT_STOCK: {
             message: "Insufficient stock for one or more products",
             statusCode: 400
+        },
+
+        SHOP_NOT_INSTANTLY_AVAILABLE: {
+            message: "One or more shops are not currently accepting instant orders",
+            statusCode: 409
         }
     };
 
@@ -128,7 +134,15 @@ export const createCustomerOrderService = async (
             customerId,
             Number(address_id),
             payment_method,
-            notes ? notes.trim() : null
+            notes ? notes.trim() : null,
+            async (shopIds) => {
+                for (const shopId of shopIds) {
+                    const availability = await getShopAvailability(shopId);
+                    if (!availability.can_order_instantly) {
+                        throw new Error("SHOP_NOT_INSTANTLY_AVAILABLE");
+                    }
+                }
+            }
         );
 
         return order;

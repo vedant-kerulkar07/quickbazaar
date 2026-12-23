@@ -1,0 +1,165 @@
+<div class="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6 sm:py-8">
+  @if (isDetailsView()) {
+    <header class="mb-6">
+      <a routerLink="/customer/refunds" class="inline-flex min-h-10 items-center text-sm font-semibold text-[var(--qb-primary)] hover:underline">
+        ← Refund history
+      </a>
+    </header>
+  } @else {
+    <header class="mb-7">
+      <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">
+        Payment activity
+      </p>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-[var(--qb-ink)] sm:text-3xl">
+        Refund history
+      </h1>
+      <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
+        Refund statuses and amounts are shown as reported by QuickBazaar.
+      </p>
+    </header>
+  }
+
+  @if (isLoading()) {
+    <app-loading-state message="Loading refund information..." />
+  } @else if (errorMessage()) {
+    <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 py-8 sm:px-8">
+      <app-error-state [message]="errorMessage()" (retry)="load()" />
+    </section>
+  } @else if (isDetailsView() && refund(); as currentRefund) {
+    <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 sm:p-8">
+      <header class="flex flex-col gap-4 border-b border-[var(--qb-border)] pb-5 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wide text-[var(--qb-highlight)]">Refund details</p>
+          <h1 class="mt-1 break-words text-xl font-bold text-[var(--qb-ink)] sm:text-2xl">
+            Refund #{{ currentRefund.refund_id }}
+          </h1>
+          <p class="mt-2 text-sm text-[var(--qb-muted)]">
+            Order {{ currentRefund.order_number }}
+          </p>
+        </div>
+        <app-customer-order-status [status]="currentRefund.refund_status" />
+      </header>
+
+      <dl class="mt-5 grid gap-5 sm:grid-cols-2">
+        <div>
+          <dt class="text-xs text-[var(--qb-muted)]">Refund amount</dt>
+          <dd class="mt-1 text-lg font-bold text-[var(--qb-primary)]">
+            {{ currentRefund.refund_amount | currency:currentRefund.currency:'symbol':'1.2-2' }}
+          </dd>
+        </div>
+        <div>
+          <dt class="text-xs text-[var(--qb-muted)]">Refund status</dt>
+          <dd class="mt-1"><app-customer-order-status [status]="currentRefund.refund_status" /></dd>
+        </div>
+        <div>
+          <dt class="text-xs text-[var(--qb-muted)]">Payment method</dt>
+          <dd class="mt-1 font-semibold capitalize text-[var(--qb-ink)]">{{ currentRefund.payment_method }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-[var(--qb-muted)]">Payment status</dt>
+          <dd class="mt-1"><app-customer-order-status [status]="currentRefund.payment_status" /></dd>
+        </div>
+        <div>
+          <dt class="text-xs text-[var(--qb-muted)]">Order status</dt>
+          <dd class="mt-1"><app-customer-order-status [status]="currentRefund.order_status" /></dd>
+        </div>
+        <div>
+          <dt class="text-xs text-[var(--qb-muted)]">Order total</dt>
+          <dd class="mt-1 font-semibold text-[var(--qb-ink)]">
+            {{ currentRefund.order_total_amount | currency:currentRefund.currency:'symbol':'1.2-2' }}
+          </dd>
+        </div>
+        <div>
+          <dt class="text-xs text-[var(--qb-muted)]">Created</dt>
+          <dd class="mt-1 text-sm text-[var(--qb-ink)]">{{ currentRefund.created_at | date:'medium' }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-[var(--qb-muted)]">Last updated</dt>
+          <dd class="mt-1 text-sm text-[var(--qb-ink)]">{{ currentRefund.updated_at | date:'medium' }}</dd>
+        </div>
+      </dl>
+
+      @if (currentRefund.reason) {
+        <p class="mt-5 border-t border-[var(--qb-border)] pt-4 text-sm leading-6 text-[var(--qb-muted)]">
+          <span class="font-semibold text-[var(--qb-ink)]">Reason:</span> {{ currentRefund.reason }}
+        </p>
+      }
+      @if (currentRefund.failure_reason) {
+        <p class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">
+          {{ currentRefund.failure_reason }}
+        </p>
+      }
+      @if (currentRefund.razorpay_refund_id) {
+        <p class="mt-4 text-xs text-[var(--qb-muted)]">
+          Payment provider refund reference: {{ currentRefund.razorpay_refund_id }}
+        </p>
+      }
+
+      <a
+        [routerLink]="['/customer/orders', currentRefund.order_id]"
+        class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--qb-primary)] px-4 text-sm font-semibold text-white transition hover:bg-[var(--qb-primary-strong)]"
+      >
+        View related order
+      </a>
+    </section>
+  } @else if (refunds().length === 0) {
+    <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-5 py-10 text-center sm:py-14">
+      <app-empty-state
+        title="No refunds to show"
+        message="Refund records associated with your account will appear here."
+      />
+    </section>
+  } @else {
+    <section class="space-y-4" aria-label="Refund history">
+      @for (item of refunds(); track item.refund_id) {
+        <article class="rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-4 sm:p-5">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="font-bold text-[var(--qb-ink)]">Order {{ item.order_number }}</h2>
+                <app-customer-order-status [status]="item.refund_status" />
+              </div>
+              <p class="mt-2 text-sm text-[var(--qb-muted)]">
+                Refund #{{ item.refund_id }} · {{ item.created_at | date:'medium' }}
+              </p>
+            </div>
+            <div class="flex items-center justify-between gap-4 sm:justify-end">
+              <span class="text-base font-bold text-[var(--qb-primary)]">
+                {{ item.refund_amount | number:'1.2-2' }}
+              </span>
+              <a
+                [routerLink]="['/customer/refunds', item.refund_id]"
+                class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-primary)] transition hover:bg-[var(--qb-surface-muted)]"
+              >
+                Details
+              </a>
+            </div>
+          </div>
+          @if (item.failure_reason) {
+            <p class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">
+              {{ item.failure_reason }}
+            </p>
+          }
+        </article>
+      }
+    </section>
+
+    @if (pagination(); as currentPage) {
+      @if (currentPage.totalPages && currentPage.totalPages > 1) {
+        <nav class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-4" aria-label="Refund history pages">
+          <p class="text-sm text-[var(--qb-muted)]">
+            Page {{ currentPage.page }} of {{ currentPage.totalPages }} · {{ currentPage.total }} refunds
+          </p>
+          <div class="flex gap-2">
+            <button type="button" (click)="previousPage()" [disabled]="currentPage.page <= 1 || isLoading()" class="min-h-11 rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-ink)] disabled:opacity-50">
+              Previous
+            </button>
+            <button type="button" (click)="nextPage()" [disabled]="currentPage.page >= currentPage.totalPages || isLoading()" class="min-h-11 rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-ink)] disabled:opacity-50">
+              Next
+            </button>
+          </div>
+        </nav>
+      }
+    }
+  }
+</div>

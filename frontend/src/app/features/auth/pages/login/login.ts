@@ -49,6 +49,12 @@ export class LoginComponent {
         'Your account has been created. Please check your email and verify your email address before signing in.'
       );
     }
+
+    if (queryParams.get('passwordChanged') === 'success') {
+      this.noticeMessage.set(
+        'Your password was changed. Sign in with your new password.'
+      );
+    }
   }
 
   get email() {
@@ -102,7 +108,7 @@ export class LoginComponent {
               break;
 
             case 'customer':
-              this.router.navigate(['/customer/home']);
+              this.navigateCustomer();
               break;
 
             default:
@@ -125,6 +131,22 @@ export class LoginComponent {
           }
         },
       });
+  }
+
+  private navigateCustomer(): void {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+
+    if (returnUrl) {
+      const returnTree = this.router.parseUrl(returnUrl);
+      const primarySegments = returnTree.root.children['primary']?.segments;
+
+      if (primarySegments?.[0]?.path === 'customer') {
+        void this.router.navigateByUrl(returnTree);
+        return;
+      }
+    }
+
+    void this.router.navigate(['/customer/home']);
   }
 
   resendVerificationEmail(): void {
