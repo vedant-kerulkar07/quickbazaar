@@ -1,0 +1,24 @@
+<div class="space-y-5">
+  <header><h1 class="text-2xl font-bold text-[#252525]">Business Hours</h1><p class="mt-1 text-sm text-gray-500">Set your weekly opening schedule.</p></header>
+  @if (error()) { <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error() }}</div> }
+  @if (message()) { <div role="status" class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">{{ message() }}</div> }
+  @if (shops().length > 1) { <label class="block max-w-lg text-sm font-medium">Shop<select [value]="shopId()" (change)="selectShop(+$any($event.target).value)" class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] bg-white px-3">@for (shop of shops(); track shop.id) { <option [value]="shop.id">{{ shop.shop_name }}</option> }</select></label> }
+  @if (isLoading()) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-sm text-gray-500">Loading business hours...</div> }
+  @else {
+    <form (ngSubmit)="save()" class="space-y-3">
+      @for (day of hours(); track day.day_of_week; let i = $index) {
+        <section class="grid gap-3 rounded-xl border border-[#E8EAE5] bg-white p-4 sm:grid-cols-[1fr_auto_1fr_1fr] sm:items-center">
+          <h2 class="font-semibold capitalize">{{ day.day_of_week }}</h2>
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" [ngModel]="isClosed(day)" [name]="'closed-' + day.day_of_week" (ngModelChange)="patch(i, { is_closed: $event })" /> Closed</label>
+          <label class="text-sm text-gray-600">Opens
+            <input type="time" [ngModel]="day.opening_time" [name]="'open-' + day.day_of_week" [disabled]="isClosed(day)" (ngModelChange)="patch(i, { opening_time: $event })" class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-[#252525] disabled:bg-gray-100" />
+          </label>
+          <label class="text-sm text-gray-600">Closes
+            <input type="time" [ngModel]="day.closing_time" [name]="'close-' + day.day_of_week" [disabled]="isClosed(day)" (ngModelChange)="patch(i, { closing_time: $event })" class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-[#252525] disabled:bg-gray-100" />
+          </label>
+        </section>
+      }
+      <div class="flex justify-end"><button type="submit" [disabled]="isSaving()" class="min-h-11 rounded-lg bg-[#168B45] px-6 text-sm font-semibold text-white disabled:opacity-60">{{ isSaving() ? 'Saving...' : 'Save schedule' }}</button></div>
+    </form>
+  }
+</div>

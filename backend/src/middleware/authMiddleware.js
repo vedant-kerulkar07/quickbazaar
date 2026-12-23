@@ -32,7 +32,8 @@ export const protect = async (req, res, next) => {
         // Verify JWT token
         const decoded = jwt.verify(
             token,
-            process.env.JWT_SECRET
+            process.env.JWT_SECRET,
+            { algorithms: ["HS256"] }
         );
 
         // Validate decoded user data

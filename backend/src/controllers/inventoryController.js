@@ -6,6 +6,26 @@ import {
     adjustProductStockService
 } from "../services/inventoryService.js";
 
+const clientErrors = {
+    INVALID_SHOP_OWNER_ID: "Invalid shop owner.",
+    INVALID_PRODUCT_ID: "Invalid product.",
+    INVALID_STOCK_THRESHOLD: "Stock threshold must be between 1 and 100000.",
+    INVALID_STOCK_ADJUSTMENT: "Stock adjustment must be a non-zero whole number up to 100000.",
+    PRODUCT_NOT_FOUND_OR_INSUFFICIENT_STOCK: "Product not found or stock cannot be reduced below zero."
+};
+
+const handleInventoryError = (res, error) => {
+    const message = clientErrors[error.message];
+    if (message) {
+        return res.status(400).json({ success: false, message });
+    }
+    console.error("Shop Owner inventory request error:", error);
+    return res.status(500).json({
+        success: false,
+        message: "Unable to complete the inventory request."
+    });
+};
+
 // ======================================
 // GET LOW STOCK PRODUCTS
 // ======================================
@@ -25,10 +45,7 @@ export const getLowStockProducts = async (req, res) => {
             data: products
         });
     } catch (error) {
-        return res.status(400).json({
-            success: false,
-            message: error.message
-        });
+        return handleInventoryError(res, error);
     }
 };
 
@@ -49,10 +66,7 @@ export const getOutOfStockProducts = async (req, res) => {
             data: products
         });
     } catch (error) {
-        return res.status(400).json({
-            success: false,
-            message: error.message
-        });
+        return handleInventoryError(res, error);
     }
 };
 
@@ -75,10 +89,7 @@ export const getInventorySummary = async (req, res) => {
             data: summary
         });
     } catch (error) {
-        return res.status(400).json({
-            success: false,
-            message: error.message
-        });
+        return handleInventoryError(res, error);
     }
 };
 
@@ -103,15 +114,6 @@ export const adjustProductStock = async (req, res) => {
             data: result
         });
     } catch (error) {
-        const statusCode =
-            error.message ===
-            "PRODUCT_NOT_FOUND_OR_INSUFFICIENT_STOCK"
-                ? 400
-                : 400;
-
-        return res.status(statusCode).json({
-            success: false,
-            message: error.message
-        });
+        return handleInventoryError(res, error);
     }
 };

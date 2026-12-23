@@ -46,9 +46,17 @@ const handleError = (res, error) => {
         });
     }
 
-    return res.status(error.statusCode || 500).json({
+    if (error.statusCode) {
+        return res.status(error.statusCode).json({
+            success: false,
+            message: error.message
+        });
+    }
+
+    console.error("Shop delivery slot request error:", error);
+    return res.status(500).json({
         success: false,
-        message: error.message || "Internal server error."
+        message: "Unable to complete the delivery slot request."
     });
 };
 

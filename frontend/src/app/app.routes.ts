@@ -68,10 +68,46 @@ export const routes: Routes = [
             .then((m) => m.ShopOwnerShopComponent),
       },
       {
+        path: 'business-hours',
+        loadComponent: () =>
+          import('./features/shop-owner/pages/business-hours/business-hours')
+            .then((m) => m.ShopOwnerBusinessHoursComponent),
+      },
+      {
+        path: 'holidays',
+        loadComponent: () =>
+          import('./features/shop-owner/pages/holidays/holidays')
+            .then((m) => m.ShopOwnerHolidaysComponent),
+      },
+      {
+        path: 'delivery-slots',
+        loadComponent: () =>
+          import('./features/shop-owner/pages/delivery-slots/delivery-slots')
+            .then((m) => m.ShopOwnerDeliverySlotsComponent),
+      },
+      {
         path: 'products',
         loadComponent: () =>
           import('./features/shop-owner/pages/products/products')
             .then((m) => m.ShopOwnerProductsComponent),
+      },
+      {
+        path: 'inventory',
+        loadComponent: () =>
+          import('./features/shop-owner/pages/inventory/inventory')
+            .then((m) => m.ShopOwnerInventoryComponent),
+      },
+      {
+        path: 'reports',
+        loadComponent: () =>
+          import('./features/shop-owner/pages/reports/reports')
+            .then((m) => m.ShopOwnerReportsComponent),
+      },
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./features/shop-owner/pages/notifications/notifications')
+            .then((m) => m.ShopOwnerNotificationsComponent),
       },
       {
         path: 'orders',

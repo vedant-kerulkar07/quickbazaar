@@ -19,12 +19,20 @@ import {
 import {
   CreateShopOwnerRequest,
   CreateShopOwnerResponse,
+  AdminShopOwnerDetailsResponse,
+  AdminShopOwnerQuery,
+  AdminShopOwnersResponse,
+  EligibleAdminShopOwnersResponse,
 } from '../models/admin-shop-owner.model';
 
 import {
+  AdminShopActionResponse,
+  AdminShopFormData,
   AdminShopsQuery,
   AdminShopsResponse,
   AdminShopResponse,
+  AssignAdminShopOwnerRequest,
+  CreateAdminShopRequest,
   UpdateAdminShopStatusRequest,
   UpdateAdminShopStatusResponse,
 } from '../models/admin-shop.model';
@@ -106,6 +114,37 @@ export class AdminService {
   // SHOP OWNER MANAGEMENT
   // ======================================
 
+  getShopOwners(query: AdminShopOwnerQuery = {}): Observable<AdminShopOwnersResponse> {
+    let params = new HttpParams();
+    if (query.search) params = params.set('search', query.search);
+    if (query.status) params = params.set('status', query.status);
+    if (query.verification) params = params.set('verification', query.verification);
+    if (query.assignment) params = params.set('assignment', query.assignment);
+    if (query.page !== undefined) params = params.set('page', query.page);
+    if (query.limit !== undefined) params = params.set('limit', query.limit);
+    return this.http.get<AdminShopOwnersResponse>(
+      `${this.baseUrl}/shop-owners`,
+      { params }
+    );
+  }
+
+  getEligibleShopOwners(search = '', page = 1, limit = 50): Observable<EligibleAdminShopOwnersResponse> {
+    let params = new HttpParams()
+      .set('page', page)
+      .set('limit', limit);
+    if (search) params = params.set('search', search);
+    return this.http.get<EligibleAdminShopOwnersResponse>(
+      `${this.baseUrl}/shop-owners/eligible`,
+      { params }
+    );
+  }
+
+  getShopOwnerById(shopOwnerId: number): Observable<AdminShopOwnerDetailsResponse> {
+    return this.http.get<AdminShopOwnerDetailsResponse>(
+      `${this.baseUrl}/shop-owners/${shopOwnerId}`
+    );
+  }
+
   createShopOwner(
     data: CreateShopOwnerRequest
   ): Observable<CreateShopOwnerResponse> {
@@ -132,6 +171,27 @@ export class AdminService {
   // ======================================
   // SHOP MANAGEMENT
   // ======================================
+
+  createShop(data: CreateAdminShopRequest): Observable<AdminShopActionResponse> {
+    return this.http.post<AdminShopActionResponse>(
+      `${this.baseUrl}/shops`,
+      data
+    );
+  }
+
+  updateShop(shopId: number, data: AdminShopFormData): Observable<AdminShopActionResponse> {
+    return this.http.put<AdminShopActionResponse>(
+      `${this.baseUrl}/shops/${shopId}`,
+      data
+    );
+  }
+
+  assignShopOwner(shopId: number, data: AssignAdminShopOwnerRequest): Observable<AdminShopActionResponse> {
+    return this.http.patch<AdminShopActionResponse>(
+      `${this.baseUrl}/shops/${shopId}/owner`,
+      data
+    );
+  }
 
   getShops(
     query: AdminShopsQuery = {}

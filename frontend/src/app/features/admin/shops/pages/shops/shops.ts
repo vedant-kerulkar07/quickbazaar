@@ -1,38 +1,64 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { AdminService } from '../../../services/admin.service';
-
 import {
   AdminShop,
+  AdminShopFormData,
   AdminShopStatus,
 } from '../../../models/admin-shop.model';
+import { EligibleAdminShopOwner } from '../../../models/admin-shop-owner.model';
 
 @Component({
   selector: 'app-admin-shops',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './shops.html',
   styleUrl: './shops.css',
 })
 export class ShopsComponent implements OnInit {
   private readonly adminService = inject(AdminService);
+  private readonly fb = inject(FormBuilder);
 
   readonly shops = signal<AdminShop[]>([]);
   readonly selectedShop = signal<AdminShop | null>(null);
+  readonly editingShop = signal<AdminShop | null>(null);
+  readonly eligibleOwners = signal<EligibleAdminShopOwner[]>([]);
 
   readonly isLoading = signal(true);
   readonly isUpdating = signal(false);
+  readonly isSaving = signal(false);
+  readonly isDetailLoading = signal(false);
+  readonly isOwnersLoading = signal(false);
+  readonly isAssigningOwner = signal(false);
+  readonly isShopFormOpen = signal(false);
 
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
+  readonly ownerLoadError = signal('');
+  readonly ownerSearch = signal('');
+  readonly assignmentOwnerId = signal<number | null>(null);
 
   readonly searchTerm = signal('');
   readonly selectedStatus = signal<AdminShopStatus | ''>('');
-
   readonly currentPage = signal(1);
+  readonly totalShops = signal(0);
   readonly pageSize = 10;
+
+  readonly shopForm = this.fb.nonNullable.group({
+    shop_name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(150)]],
+    description: ['', [Validators.maxLength(2000)]],
+    phone: ['', [Validators.required, Validators.pattern(/^[0-9]{10,15}$/)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
+    address_line: ['', [Validators.required, Validators.maxLength(255)]],
+    city: ['', [Validators.required, Validators.maxLength(100)]],
+    state: ['', [Validators.required, Validators.maxLength(100)]],
+    postal_code: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9 -]{3,10}$/)]],
+    shop_owner_id: [0, [Validators.required, Validators.min(1)]],
+  });
 
   ngOnInit(): void {
     this.loadShops();
@@ -53,16 +79,13 @@ export class ShopsComponent implements OnInit {
       next: (response) => {
         if (response.success) {
           this.shops.set(response.shops);
+          this.totalShops.set(response.total ?? response.count);
         } else {
-          this.errorMessage.set(
-            response.message || 'Unable to load shops.'
-          );
+          this.errorMessage.set(response.message || 'Unable to load shops.');
         }
       },
       error: (error) => {
-        this.errorMessage.set(
-          error.error?.message || 'Unable to connect to the server.'
-        );
+        this.errorMessage.set(error.error?.message || 'Unable to connect to the server.');
       },
     });
   }
@@ -87,70 +110,206 @@ export class ShopsComponent implements OnInit {
   }
 
   goToNextPage(): void {
-    if (this.shops().length === this.pageSize) {
+    if (this.currentPage() * this.pageSize < this.totalShops()) {
       this.currentPage.update((page) => page + 1);
       this.loadShops();
     }
   }
 
-  viewShop(shop: AdminShop): void {
-    this.selectedShop.set(null);
+  openCreateShop(): void {
+    this.editingShop.set(null);
+    this.shopForm.reset({
+      shop_name: '',
+      description: '',
+      phone: '',
+      email: '',
+      address_line: '',
+      city: '',
+      state: '',
+      postal_code: '',
+      shop_owner_id: 0,
+    });
+    this.ownerSearch.set('');
+    this.loadEligibleOwners('');
+    this.isShopFormOpen.set(true);
     this.errorMessage.set('');
+    this.successMessage.set('');
+  }
 
-    this.adminService.getShopById(shop.shop_id).subscribe({
+  openEditShop(shop: AdminShop): void {
+    this.editingShop.set(shop);
+    this.shopForm.reset({
+      shop_name: shop.shop_name,
+      description: shop.description || '',
+      phone: shop.phone,
+      email: shop.email,
+      address_line: shop.address_line,
+      city: shop.city,
+      state: shop.state,
+      postal_code: shop.postal_code,
+      shop_owner_id: shop.shop_owner_id,
+    });
+    this.isShopFormOpen.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+  }
+
+  closeShopForm(): void {
+    if (this.isSaving()) return;
+    this.isShopFormOpen.set(false);
+    this.editingShop.set(null);
+  }
+
+  onOwnerSearch(value: string): void {
+    this.ownerSearch.set(value);
+    this.loadEligibleOwners(value.trim());
+  }
+
+  retryLoadEligibleOwners(): void {
+    this.loadEligibleOwners(this.ownerSearch().trim());
+  }
+
+  private loadEligibleOwners(search: string): void {
+    this.isOwnersLoading.set(true);
+    this.ownerLoadError.set('');
+    this.adminService.getEligibleShopOwners(search, 1, 100).pipe(
+      finalize(() => this.isOwnersLoading.set(false))
+    ).subscribe({
       next: (response) => {
-        if (response.success) {
-          this.selectedShop.set(response.shop);
-        } else {
-          this.errorMessage.set(
-            response.message || 'Unable to load shop details.'
-          );
+        this.eligibleOwners.set(response.success ? response.data : []);
+        if (!response.success) {
+          this.ownerLoadError.set(response.message || 'Unable to load eligible owners.');
         }
       },
       error: (error) => {
-        this.errorMessage.set(
-          error.error?.message || 'Unable to load shop details.'
-        );
+        this.eligibleOwners.set([]);
+        this.ownerLoadError.set(error.error?.message || 'Unable to load eligible owners.');
       },
     });
   }
 
-  updateShopStatus(
-    shop: AdminShop,
-    status: AdminShopStatus
-  ): void {
-    if (shop.status === status || this.isUpdating()) {
+  saveShop(): void {
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    if (this.shopForm.invalid) {
+      this.shopForm.markAllAsTouched();
       return;
     }
 
+    const formData = this.getShopFormData();
+    const editing = this.editingShop();
+    this.isSaving.set(true);
+
+    const request = editing
+      ? this.adminService.updateShop(editing.shop_id, formData)
+      : this.adminService.createShop({
+          ...formData,
+          shop_owner_id: Number(this.shopForm.controls.shop_owner_id.value),
+        });
+
+    request.pipe(
+      finalize(() => this.isSaving.set(false))
+    ).subscribe({
+      next: (response) => {
+        if (!response.success) {
+          this.errorMessage.set(response.message || 'Unable to save shop.');
+          return;
+        }
+        this.successMessage.set(response.message);
+        this.isShopFormOpen.set(false);
+        this.editingShop.set(null);
+        this.loadShops();
+      },
+      error: (error) => {
+        this.errorMessage.set(error.error?.message || 'Unable to save shop.');
+      },
+    });
+  }
+
+  private getShopFormData(): AdminShopFormData {
+    const form = this.shopForm.getRawValue();
+    return {
+      shop_name: form.shop_name.trim(),
+      description: form.description.trim(),
+      phone: form.phone.trim(),
+      email: form.email.trim(),
+      address_line: form.address_line.trim(),
+      city: form.city.trim(),
+      state: form.state.trim(),
+      postal_code: form.postal_code.trim(),
+    };
+  }
+
+  viewShop(shop: AdminShop): void {
+    this.selectedShop.set(null);
+    this.isDetailLoading.set(true);
+    this.errorMessage.set('');
+
+    this.adminService.getShopById(shop.shop_id).pipe(
+      finalize(() => this.isDetailLoading.set(false))
+    ).subscribe({
+      next: (response) => {
+        if (response.success) {
+          this.selectedShop.set(response.shop);
+          this.assignmentOwnerId.set(response.shop.shop_owner_id);
+          this.loadEligibleOwners('');
+        } else {
+          this.errorMessage.set(response.message || 'Unable to load shop details.');
+        }
+      },
+      error: (error) => {
+        this.errorMessage.set(error.error?.message || 'Unable to load shop details.');
+      },
+    });
+  }
+
+  assignOwner(): void {
+    const shop = this.selectedShop();
+    const ownerId = this.assignmentOwnerId();
+    if (!shop || !ownerId || ownerId === shop.shop_owner_id || this.isAssigningOwner()) {
+      return;
+    }
+
+    this.isAssigningOwner.set(true);
+    this.errorMessage.set('');
+    this.adminService.assignShopOwner(shop.shop_id, { shop_owner_id: ownerId }).pipe(
+      finalize(() => this.isAssigningOwner.set(false))
+    ).subscribe({
+      next: (response) => {
+        if (response.success) {
+          this.selectedShop.set(response.shop);
+          this.successMessage.set(response.message);
+          this.loadShops();
+        } else {
+          this.errorMessage.set(response.message || 'Unable to assign Shop Owner.');
+        }
+      },
+      error: (error) => {
+        this.errorMessage.set(error.error?.message || 'Unable to assign Shop Owner.');
+      },
+    });
+  }
+
+  updateShopStatus(shop: AdminShop, status: AdminShopStatus): void {
+    if (shop.status === status || this.isUpdating()) return;
     this.errorMessage.set('');
     this.successMessage.set('');
     this.isUpdating.set(true);
 
-    this.adminService.updateShopStatus(
-      shop.shop_id,
-      { status }
-    ).pipe(
+    this.adminService.updateShopStatus(shop.shop_id, { status }).pipe(
       finalize(() => this.isUpdating.set(false))
     ).subscribe({
       next: (response) => {
         if (response.success) {
-          this.successMessage.set(
-            response.message || 'Shop status updated successfully.'
-          );
-
+          this.successMessage.set(response.message || 'Shop status updated successfully.');
           this.selectedShop.set(null);
           this.loadShops();
         } else {
-          this.errorMessage.set(
-            response.message || 'Unable to update shop status.'
-          );
+          this.errorMessage.set(response.message || 'Unable to update shop status.');
         }
       },
       error: (error) => {
-        this.errorMessage.set(
-          error.error?.message || 'Unable to update shop status.'
-        );
+        this.errorMessage.set(error.error?.message || 'Unable to update shop status.');
       },
     });
   }
@@ -166,11 +325,14 @@ export class ShopsComponent implements OnInit {
       inactive: 'bg-gray-100 text-gray-600',
       blocked: 'bg-red-50 text-red-700',
     };
-
     return classes[status];
   }
 
   getStatusLabel(status: AdminShopStatus): string {
     return status.charAt(0).toUpperCase() + status.slice(1);
+  }
+
+  isVerified(value: boolean | number): boolean {
+    return value === true || value === 1;
   }
 }

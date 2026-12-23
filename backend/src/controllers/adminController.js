@@ -4,6 +4,9 @@ import {
     getUsersService,
     getUserDetailsService,
     changeUserStatusService,
+    getAdminShopOwnersService,
+    getAdminShopOwnerDetailsService,
+    getEligibleAdminShopOwnersService,
     createShopOwnerService,
     approveShopOwnerAccountService,
     resendShopOwnerInvitationService,
@@ -173,6 +176,59 @@ export const resendShopOwnerInvitation = async (req, res) => {
         });
     } catch (error) {
         return handleError(res, error, "Unable to resend Shop Owner invitation.");
+    }
+};
+
+export const getAdminShopOwners = async (req, res) => {
+    try {
+        const result = await getAdminShopOwnersService(req.query);
+        return res.status(200).json({
+            success: true,
+            message: "Shop Owners fetched successfully.",
+            data: result.owners,
+            pagination: {
+                total: result.total,
+                page: result.page,
+                limit: result.limit,
+                totalPages: Math.ceil(result.total / result.limit)
+            }
+        });
+    } catch (error) {
+        return handleError(res, error, "Unable to fetch Shop Owners.");
+    }
+};
+
+export const getAdminShopOwnerDetails = async (req, res) => {
+    try {
+        const owner = await getAdminShopOwnerDetailsService(
+            req.params.shopOwnerId
+        );
+        return res.status(200).json({
+            success: true,
+            message: "Shop Owner details fetched successfully.",
+            data: owner
+        });
+    } catch (error) {
+        return handleError(res, error, "Unable to fetch Shop Owner details.");
+    }
+};
+
+export const getEligibleAdminShopOwners = async (req, res) => {
+    try {
+        const result = await getEligibleAdminShopOwnersService(req.query);
+        return res.status(200).json({
+            success: true,
+            message: "Eligible Shop Owners fetched successfully.",
+            data: result.owners,
+            pagination: {
+                total: result.total,
+                page: result.page,
+                limit: result.limit,
+                totalPages: Math.ceil(result.total / result.limit)
+            }
+        });
+    } catch (error) {
+        return handleError(res, error, "Unable to fetch eligible Shop Owners.");
     }
 };
 

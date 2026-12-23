@@ -1,0 +1,32 @@
+<div class="space-y-5">
+  <header><h1 class="text-2xl font-bold text-[#252525]">Shop Holidays</h1><p class="mt-1 text-sm text-gray-500">Plan upcoming closures and special dates.</p></header>
+  @if (error()) { <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error() }}</div> }
+  @if (message()) { <div role="status" class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">{{ message() }}</div> }
+  @if (shops().length > 1) { <label class="block max-w-lg text-sm font-medium">Shop<select [value]="shopId()" (change)="selectShop(+$any($event.target).value)" class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] bg-white px-3">@for (shop of shops(); track shop.id) { <option [value]="shop.id">{{ shop.shop_name }}</option> }</select></label> }
+  <form (ngSubmit)="save()" class="grid gap-3 rounded-xl border border-[#E8EAE5] bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
+    <label class="text-sm font-medium">Start date<input type="date" name="start_date" [(ngModel)]="start_date" required class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3" /></label>
+    <label class="text-sm font-medium">End date<input type="date" name="end_date" [(ngModel)]="end_date" [min]="start_date" required class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3" /></label>
+    <label class="text-sm font-medium sm:col-span-2">Reason (optional)<input name="reason" [(ngModel)]="reason" maxlength="255" class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3" /></label>
+    <div class="flex gap-2 sm:col-span-2 lg:col-span-4">
+      <button type="submit" [disabled]="isSaving()" class="min-h-11 rounded-lg bg-[#168B45] px-5 text-sm font-semibold text-white disabled:opacity-60">{{ editingId() ? 'Update holiday' : 'Add holiday' }}</button>
+      @if (editingId()) { <button type="button" (click)="resetForm()" class="min-h-11 rounded-lg border border-[#E8EAE5] px-5 text-sm font-semibold">Cancel edit</button> }
+    </div>
+  </form>
+  @if (isLoading()) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-sm text-gray-500">Loading holidays...</div> }
+  @else if (!holidays().length) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-center text-sm text-gray-500">No holidays scheduled.</div> }
+  @else {
+    <section class="space-y-3">
+      @for (holiday of holidays(); track holiday.id) {
+        <article class="flex flex-col gap-3 rounded-xl border border-[#E8EAE5] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 class="font-semibold">{{ holiday.start_date | date:'mediumDate' }}@if (holiday.end_date.slice(0, 10) !== holiday.start_date.slice(0, 10)) { – {{ holiday.end_date | date:'mediumDate' }} }</h2><p class="mt-1 text-sm text-gray-500">{{ holiday.reason || 'No reason provided' }}</p></div>
+          <div class="flex flex-wrap gap-2">
+            <span class="rounded-full bg-gray-100 px-3 py-1 text-xs">{{ holiday.is_active ? 'Active' : 'Inactive' }}</span>
+            <button type="button" (click)="toggle(holiday)" class="min-h-10 rounded-lg border border-[#E8EAE5] px-3 text-sm">{{ holiday.is_active ? 'Deactivate' : 'Activate' }}</button>
+            <button type="button" (click)="edit(holiday)" class="min-h-10 rounded-lg border border-[#E8EAE5] px-3 text-sm">Edit</button>
+            <button type="button" (click)="remove(holiday)" class="min-h-10 rounded-lg border border-red-200 px-3 text-sm text-red-700">Delete</button>
+          </div>
+        </article>
+      }
+    </section>
+  }
+</div>

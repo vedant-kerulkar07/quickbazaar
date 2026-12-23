@@ -1,0 +1,18 @@
+<div class="space-y-5">
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><h1 class="text-2xl font-bold text-[#252525]">Notifications</h1><p class="mt-1 text-sm text-gray-500">Recent order, stock and shop status alerts.</p></div><button type="button" (click)="load()" [disabled]="isLoading()" class="min-h-11 rounded-lg border border-[#E8EAE5] bg-white px-4 text-sm font-semibold disabled:opacity-60">Refresh</button></header>
+  @if (error()) { <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error() }}</div> }
+  @if (isLoading()) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-center text-sm text-gray-500">Loading notifications...</div> }
+  @else if (!notifications().length) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-center text-sm text-gray-500">You have no recent alerts.</div> }
+  @else {
+    <section class="space-y-3">
+      @for (notice of notifications(); track notice.id) {
+        <article class="flex flex-col gap-3 rounded-xl border border-[#E8EAE5] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex min-w-0 items-start gap-3"><span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" [class.bg-red-600]="notice.severity === 'critical'" [class.bg-amber-500]="notice.severity === 'warning'" [class.bg-blue-500]="notice.severity === 'info'"></span><div class="min-w-0"><h2 class="font-semibold">{{ notice.title }}</h2><p class="mt-1 break-words text-sm text-gray-600">{{ notice.message }}</p>@if (notice.occurred_at) { <p class="mt-1 text-xs text-gray-400">{{ notice.occurred_at | date:'medium' }}</p> } @else { <p class="mt-1 text-xs text-gray-400">Current status alert</p> }</div></div>
+          @if (notice.type === 'new_order' || notice.type === 'order_cancelled') { <a routerLink="/owner/orders" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E8EAE5] px-4 text-sm font-semibold">View orders</a> }
+          @if (notice.type === 'low_stock' || notice.type === 'out_of_stock') { <a routerLink="/owner/inventory" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E8EAE5] px-4 text-sm font-semibold">View inventory</a> }
+          @if (notice.type === 'shop_status') { <a routerLink="/owner/shop" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E8EAE5] px-4 text-sm font-semibold">View shop</a> }
+        </article>
+      }
+    </section>
+  }
+</div>

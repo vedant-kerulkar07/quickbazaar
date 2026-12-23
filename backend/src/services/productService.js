@@ -124,9 +124,16 @@ const validateProductData = (data, existingProduct = null) => {
 
     if (
         product_image !== null &&
-        (typeof product_image !== "string" || product_image.length > 255)
+        (
+            typeof product_image !== "string" ||
+            product_image.length > 255 ||
+            (
+                product_image !== existingProduct?.product_image &&
+                !/^\/uploads\/products\/[a-f0-9-]{36}\.(jpg|png|webp)$/i.test(product_image)
+            )
+        )
     ) {
-        throw createError("Product image must be a valid image path.");
+        throw createError("Product image must be uploaded through the product image endpoint.");
     }
 
     return {

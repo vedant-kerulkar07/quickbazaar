@@ -5,6 +5,21 @@ import {
     updateOwnerOrderStatusService
 } from "../services/ownerOrderService.js";
 
+const handleError = (res, error, action) => {
+    if (error.statusCode) {
+        return res.status(error.statusCode).json({
+            success: false,
+            message: error.message
+        });
+    }
+
+    console.error(`${action} error:`, error);
+    return res.status(500).json({
+        success: false,
+        message: "Unable to complete the order request."
+    });
+};
+
 // ======================================
 // GET OWNER ORDERS
 // ======================================
@@ -23,10 +38,7 @@ export const getMyOrders = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({
-            success: false,
-            message: error.message
-        });
+        return handleError(res, error, "Get owner orders");
     }
 };
 
@@ -47,13 +59,7 @@ export const getMyOrderDetails = async (req, res) => {
         });
 
     } catch (error) {
-        const statusCode =
-            error.message === "Order not found" ? 404 : 400;
-
-        return res.status(statusCode).json({
-            success: false,
-            message: error.message
-        });
+        return handleError(res, error, "Get owner order details");
     }
 };
 
@@ -77,12 +83,6 @@ export const updateMyOrderStatus = async (req, res) => {
         });
 
     } catch (error) {
-        const statusCode =
-            error.message === "Order not found" ? 404 : 400;
-
-        return res.status(statusCode).json({
-            success: false,
-            message: error.message
-        });
+        return handleError(res, error, "Update owner order status");
     }
 };

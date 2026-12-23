@@ -1,6 +1,49 @@
 
 import pool from "../config/database.js";
 
+const shopOwnerAssignmentJoin = `
+    LEFT JOIN (
+        SELECT
+            shop_owner_id,
+            COUNT(*) AS assigned_shop_count
+        FROM shops
+        GROUP BY shop_owner_id
+    ) assigned ON assigned.shop_owner_id = u.id
+`;
+
+const attachAssignedShops = async (owners) => {
+    if (owners.length === 0) return owners;
+
+    const ownerIds = owners.map((owner) => owner.user_id);
+    const placeholders = ownerIds.map(() => "?").join(", ");
+    const [shops] = await pool.execute(
+        `SELECT
+            shop_owner_id AS user_id,
+            id AS shop_id,
+            shop_name
+         FROM shops
+         WHERE shop_owner_id IN (${placeholders})
+         ORDER BY created_at DESC`,
+        ownerIds
+    );
+    const shopsByOwner = new Map();
+    for (const shop of shops) {
+        const ownerKey = String(shop.user_id);
+        const assigned = shopsByOwner.get(ownerKey) || [];
+        assigned.push({
+            shop_id: shop.shop_id,
+            shop_name: shop.shop_name
+        });
+        shopsByOwner.set(ownerKey, assigned);
+    }
+
+    return owners.map((owner) => ({
+        ...owner,
+        assigned_shop_count: Number(owner.assigned_shop_count || 0),
+        assigned_shops: shopsByOwner.get(String(owner.user_id)) || []
+    }));
+};
+
 // ======================================
 // ADMIN DASHBOARD STATISTICS
 // ======================================
@@ -142,6 +185,139 @@ export const getUserById = async (userId) => {
     );
 
     return rows[0] || null;
+};
+
+export const getAdminShopOwners = async ({
+    search = "",
+    status = "",
+    verification = "",
+    assignment = "",
+    page = 1,
+    limit = 10
+}) => {
+    let whereClause = "WHERE u.role = 'shop_owner'";
+    const values = [];
+
+    if (search) {
+        whereClause += ` AND (
+            u.full_name LIKE ?
+            OR u.email LIKE ?
+            OR u.phone LIKE ?
+            OR CAST(u.id AS CHAR) = ?
+        )`;
+        const searchValue = `%${search}%`;
+        values.push(searchValue, searchValue, searchValue, search);
+    }
+    if (status) {
+        whereClause += " AND u.status = ?";
+        values.push(status);
+    }
+    if (verification === "verified") {
+        whereClause += " AND u.email_verified = 1";
+    } else if (verification === "unverified") {
+        whereClause += " AND u.email_verified = 0";
+    }
+    if (assignment === "assigned") {
+        whereClause += " AND EXISTS (SELECT 1 FROM shops s WHERE s.shop_owner_id = u.id)";
+    } else if (assignment === "unassigned") {
+        whereClause += " AND NOT EXISTS (SELECT 1 FROM shops s WHERE s.shop_owner_id = u.id)";
+    }
+
+    const [countRows] = await pool.execute(
+        `SELECT COUNT(*) AS total FROM users u ${whereClause}`,
+        values
+    );
+    const [owners] = await pool.execute(
+        `SELECT
+            u.id AS user_id,
+            u.full_name,
+            u.email,
+            u.phone,
+            u.status,
+            u.email_verified,
+            u.created_at,
+            COALESCE(assigned.assigned_shop_count, 0) AS assigned_shop_count
+         FROM users u
+         ${shopOwnerAssignmentJoin}
+         ${whereClause}
+         ORDER BY u.created_at DESC
+         LIMIT ? OFFSET ?`,
+        [...values, Number(limit), (Number(page) - 1) * Number(limit)]
+    );
+
+    return {
+        owners: await attachAssignedShops(owners),
+        total: Number(countRows[0]?.total || 0)
+    };
+};
+
+export const getAdminShopOwnerById = async (shopOwnerId) => {
+    const [rows] = await pool.execute(
+        `SELECT
+            u.id AS user_id,
+            u.full_name,
+            u.email,
+            u.phone,
+            u.status,
+            u.email_verified,
+            u.created_at,
+            u.updated_at,
+            COALESCE(assigned.assigned_shop_count, 0) AS assigned_shop_count
+         FROM users u
+         ${shopOwnerAssignmentJoin}
+         WHERE u.id = ? AND u.role = 'shop_owner'
+         LIMIT 1`,
+        [shopOwnerId]
+    );
+    if (!rows[0]) return null;
+    const [owner] = await attachAssignedShops(rows);
+    return owner;
+};
+
+export const getEligibleAdminShopOwners = async ({
+    search = "",
+    page = 1,
+    limit = 50
+}) => {
+    let whereClause = `
+        WHERE u.role = 'shop_owner'
+          AND u.status = 'active'
+          AND u.email_verified = 1
+    `;
+    const values = [];
+    if (search) {
+        whereClause += ` AND (
+            u.full_name LIKE ?
+            OR u.email LIKE ?
+            OR u.phone LIKE ?
+        )`;
+        const searchValue = `%${search}%`;
+        values.push(searchValue, searchValue, searchValue);
+    }
+
+    const [countRows] = await pool.execute(
+        `SELECT COUNT(*) AS total FROM users u ${whereClause}`,
+        values
+    );
+    const [owners] = await pool.execute(
+        `SELECT
+            u.id AS user_id,
+            u.full_name,
+            u.email,
+            u.phone,
+            COALESCE(assigned.assigned_shop_count, 0) AS assigned_shop_count
+         FROM users u
+         ${shopOwnerAssignmentJoin}
+         ${whereClause}
+         ORDER BY u.full_name ASC
+         LIMIT ? OFFSET ?`,
+        [...values, Number(limit), (Number(page) - 1) * Number(limit)]
+    );
+
+    return {
+        owners: await attachAssignedShops(owners),
+        total: Number(countRows[0]?.total || 0)
+    };
 };
 
 export const getUserByEmail = async (email, phone = "") => {

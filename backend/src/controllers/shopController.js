@@ -1,7 +1,10 @@
 import {
     getShopsService,
     getShopDetailsService,
-    changeShopStatusService
+    changeShopStatusService,
+    createAdminShopService,
+    updateAdminShopService,
+    assignShopOwnerService
 } from "../services/shopService.js";
 
 // ======================================
@@ -17,13 +20,18 @@ const handleError = (res, error, action) => {
 
     console.error(`${action} Error:`, error);
 
+    const messages = {
+        "Get Shops": "Failed to fetch shops.",
+        "Get Shop Details": "Failed to fetch shop details.",
+        "Change Shop Status": "Failed to update shop status.",
+        "Create Shop": "Failed to create shop.",
+        "Update Shop": "Failed to update shop information.",
+        "Assign Shop Owner": "Failed to assign Shop Owner."
+    };
+
     return res.status(500).json({
         success: false,
-        message: action === "Get Shops"
-            ? "Failed to fetch shops"
-            : action === "Get Shop Details"
-                ? "Failed to fetch shop details"
-                : "Failed to update shop status"
+        message: messages[action] || "Unable to complete the shop request."
     });
 };
 
@@ -82,5 +90,50 @@ export const changeShopStatus = async (req, res) => {
 
     } catch (error) {
         return handleError(res, error, "Change Shop Status");
+    }
+};
+
+export const createAdminShop = async (req, res) => {
+    try {
+        const shop = await createAdminShopService(req.body);
+        return res.status(201).json({
+            success: true,
+            message: "Shop created and assigned successfully.",
+            shop
+        });
+    } catch (error) {
+        return handleError(res, error, "Create Shop");
+    }
+};
+
+export const updateAdminShop = async (req, res) => {
+    try {
+        const shop = await updateAdminShopService(
+            req.params.id,
+            req.body
+        );
+        return res.status(200).json({
+            success: true,
+            message: "Shop information updated successfully.",
+            shop
+        });
+    } catch (error) {
+        return handleError(res, error, "Update Shop");
+    }
+};
+
+export const changeShopOwner = async (req, res) => {
+    try {
+        const shop = await assignShopOwnerService(
+            req.params.id,
+            req.body?.shop_owner_id
+        );
+        return res.status(200).json({
+            success: true,
+            message: "Shop Owner assignment updated successfully.",
+            shop
+        });
+    } catch (error) {
+        return handleError(res, error, "Assign Shop Owner");
     }
 };

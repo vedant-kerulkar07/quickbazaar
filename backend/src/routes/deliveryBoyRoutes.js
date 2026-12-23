@@ -1,4 +1,5 @@
 import express from "express";
+import { rateLimit } from "express-rate-limit";
 
 import {
     createDeliveryBoyAccount,
@@ -17,6 +18,12 @@ import { protect } from "../middleware/authMiddleware.js";
 import { authorizeRoles } from "../middleware/roleMiddleware.js";
 
 const deliveryBoyRoutes = express.Router();
+const invitationLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false
+});
 
 // ======================================
 // ADMIN AUTHENTICATION
@@ -32,6 +39,7 @@ deliveryBoyRoutes.use(authorizeRoles("admin"));
 // Sends an email invitation to set a password
 deliveryBoyRoutes.post(
     "/accounts",
+    invitationLimit,
     createDeliveryBoyAccount
 );
 
@@ -44,6 +52,7 @@ deliveryBoyRoutes.patch(
 
 deliveryBoyRoutes.post(
     "/:deliveryBoyId/resend-invitation",
+    invitationLimit,
     resendDeliveryBoyInvitation
 );
 

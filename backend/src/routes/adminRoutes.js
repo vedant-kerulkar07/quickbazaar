@@ -11,6 +11,9 @@ import {
     getUsers,
     getUserDetails,
     changeUserStatus,
+    getAdminShopOwners,
+    getAdminShopOwnerDetails,
+    getEligibleAdminShopOwners,
     createShopOwnerAccount,
     approveShopOwnerAccount,
     resendShopOwnerInvitation,
@@ -26,7 +29,10 @@ import {
 import {
     getShops,
     getShopDetails,
-    changeShopStatus
+    changeShopStatus,
+    createAdminShop,
+    updateAdminShop,
+    changeShopOwner
 } from "../controllers/shopController.js";
 
 const adminRoutes = express.Router();
@@ -59,15 +65,21 @@ adminRoutes.patch("/users/:id/status", changeUserStatus);
 // ======================================
 // SHOP OWNER MANAGEMENT
 // ======================================
-adminRoutes.post("/shop-owners", createShopOwnerAccount);
-adminRoutes.patch("/shop-owners/:shopOwnerId/approve", approveShopOwnerAccount);
-adminRoutes.post("/shop-owners/:shopOwnerId/resend-invitation", resendShopOwnerInvitation);
+adminRoutes.get("/shop-owners", getAdminShopOwners);
+adminRoutes.get("/shop-owners/eligible", getEligibleAdminShopOwners);
+adminRoutes.get("/shop-owners/:shopOwnerId", getAdminShopOwnerDetails);
+adminRoutes.post("/shop-owners", sensitiveActionLimit, createShopOwnerAccount);
+adminRoutes.patch("/shop-owners/:shopOwnerId/approve", sensitiveActionLimit, approveShopOwnerAccount);
+adminRoutes.post("/shop-owners/:shopOwnerId/resend-invitation", sensitiveActionLimit, resendShopOwnerInvitation);
 
 // ======================================
 // ADMIN SHOP MANAGEMENT
 // ======================================
 adminRoutes.get("/shops", getShops);
 adminRoutes.get("/shops/:id", getShopDetails);
+adminRoutes.post("/shops", sensitiveActionLimit, createAdminShop);
+adminRoutes.put("/shops/:id", sensitiveActionLimit, updateAdminShop);
+adminRoutes.patch("/shops/:id/owner", sensitiveActionLimit, changeShopOwner);
 adminRoutes.patch("/shops/:id/status", changeShopStatus);
 
 // ======================================

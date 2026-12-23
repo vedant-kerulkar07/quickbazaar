@@ -3,7 +3,7 @@ import pool from "../config/database.js";
 // ======================================
 // CREATE SHOP
 // ======================================
-export const createShop = async (shopData) => {
+export const createShop = async (shopData, executor = pool) => {
     const {
         shop_owner_id,
         shop_name,
@@ -19,7 +19,7 @@ export const createShop = async (shopData) => {
         longitude
     } = shopData;
 
-    const [result] = await pool.execute(
+    const [result] = await executor.execute(
         `INSERT INTO shops (
             shop_owner_id,
             shop_name,
@@ -51,6 +51,111 @@ export const createShop = async (shopData) => {
     );
 
     return result.insertId;
+};
+
+export const createAdminShop = async (shopData) => {
+    const connection = await pool.getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const [owners] = await connection.execute(
+            `SELECT id
+             FROM users
+             WHERE id = ?
+               AND role = 'shop_owner'
+               AND status = 'active'
+               AND email_verified = 1
+             FOR UPDATE`,
+            [shopData.shop_owner_id]
+        );
+        if (owners.length === 0) {
+            throw new Error("SHOP_OWNER_NOT_ELIGIBLE");
+        }
+
+        const shopId = await createShop(shopData, connection);
+        await connection.commit();
+        return shopId;
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
+};
+
+export const updateAdminShop = async (shopId, shopData) => {
+    const [result] = await pool.execute(
+        `UPDATE shops
+         SET
+            shop_name = ?,
+            slug = ?,
+            description = ?,
+            phone = ?,
+            email = ?,
+            address_line = ?,
+            city = ?,
+            state = ?,
+            postal_code = ?,
+            latitude = ?,
+            longitude = ?
+         WHERE id = ?`,
+        [
+            shopData.shop_name,
+            shopData.slug,
+            shopData.description,
+            shopData.phone,
+            shopData.email,
+            shopData.address_line,
+            shopData.city,
+            shopData.state,
+            shopData.postal_code,
+            shopData.latitude,
+            shopData.longitude,
+            shopId
+        ]
+    );
+    return result;
+};
+
+export const assignShopOwner = async (shopId, shopOwnerId) => {
+    const connection = await pool.getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const [shops] = await connection.execute(
+            "SELECT id FROM shops WHERE id = ? FOR UPDATE",
+            [shopId]
+        );
+        if (shops.length === 0) {
+            throw new Error("SHOP_NOT_FOUND");
+        }
+
+        const [owners] = await connection.execute(
+            `SELECT id
+             FROM users
+             WHERE id = ?
+               AND role = 'shop_owner'
+               AND status = 'active'
+               AND email_verified = 1
+             FOR UPDATE`,
+            [shopOwnerId]
+        );
+        if (owners.length === 0) {
+            throw new Error("SHOP_OWNER_NOT_ELIGIBLE");
+        }
+
+        await connection.execute(
+            "UPDATE shops SET shop_owner_id = ? WHERE id = ?",
+            [shopOwnerId, shopId]
+        );
+        await connection.commit();
+        return { shop_id: shopId, shop_owner_id: shopOwnerId };
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
 };
 
 // ======================================

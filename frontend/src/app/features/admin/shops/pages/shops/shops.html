@@ -11,15 +11,25 @@
       </p>
     </div>
 
-    <button
-      type="button"
-      (click)="loadShops()"
-      [disabled]="isLoading()"
-      class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#E8EAE5] bg-white px-4 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
-    >
-      <span>↻</span>
-      Refresh
-    </button>
+    <div class="flex flex-col gap-2 sm:flex-row">
+      <button
+        type="button"
+        (click)="openCreateShop()"
+        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#168B45] px-4 text-sm font-semibold text-white transition hover:bg-[#116F37]"
+      >
+        <span aria-hidden="true">+</span>
+        Create Shop
+      </button>
+      <button
+        type="button"
+        (click)="loadShops()"
+        [disabled]="isLoading()"
+        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#E8EAE5] bg-white px-4 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+      >
+        <span aria-hidden="true">↻</span>
+        Refresh
+      </button>
+    </div>
   </div>
 
   <!-- Notifications -->
@@ -120,14 +130,17 @@
     } @else {
 
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[850px] text-left text-sm">
+        <table class="w-full min-w-[1250px] text-left text-sm">
 
           <thead class="bg-[#F7F8F5] text-xs uppercase tracking-wide text-gray-500">
             <tr>
               <th class="px-5 py-4 font-semibold">Shop</th>
-              <th class="px-5 py-4 font-semibold">Contact</th>
-              <th class="px-5 py-4 font-semibold">Location</th>
+              <th class="px-5 py-4 font-semibold">Shop Owner</th>
+              <th class="px-5 py-4 font-semibold">Shop Contact</th>
+              <th class="px-5 py-4 font-semibold">Address</th>
               <th class="px-5 py-4 font-semibold">Status</th>
+              <th class="px-5 py-4 font-semibold">Availability</th>
+              <th class="px-5 py-4 font-semibold">Orders</th>
               <th class="px-5 py-4 font-semibold">Registered</th>
               <th class="px-5 py-4 text-right font-semibold">Actions</th>
             </tr>
@@ -164,16 +177,39 @@
                   </div>
                 </td>
 
-                <!-- Contact -->
+                <!-- Assigned owner -->
+                <td class="px-5 py-4">
+                  <p class="font-semibold text-gray-700">{{ shop.shop_owner_name }}</p>
+                  <p class="mt-1 text-xs text-gray-500">{{ shop.shop_owner_email }}</p>
+                  <p class="mt-1 text-xs text-gray-500">{{ shop.shop_owner_phone }}</p>
+                </td>
+
+                <!-- Shop contact -->
                 <td class="px-5 py-4">
                   <p class="text-gray-700">{{ shop.email }}</p>
                   <p class="mt-1 text-xs text-gray-500">{{ shop.phone }}</p>
                 </td>
 
-                <!-- Location -->
+                <!-- Address -->
+                <td class="max-w-64 px-5 py-4">
+                  <p class="text-gray-700">{{ shop.address_line }}</p>
+                  <p class="mt-1 text-xs text-gray-500">{{ shop.city }}, {{ shop.state }} {{ shop.postal_code }}</p>
+                </td>
+
                 <td class="px-5 py-4">
-                  <p class="text-gray-700">{{ shop.city }}</p>
-                  <p class="mt-1 text-xs text-gray-500">{{ shop.state }}</p>
+                  <p class="text-gray-700">{{ shop.availability_mode }}</p>
+                  @if (shop.temporary_closed_until) {
+                    <p class="mt-1 text-xs text-amber-700">Temporarily closed</p>
+                  }
+                </td>
+
+                <td class="px-5 py-4">
+                  <span
+                    class="inline-flex rounded-full px-3 py-1 text-xs font-semibold"
+                    [class]="shop.accepting_orders ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'"
+                  >
+                    {{ shop.accepting_orders ? 'Accepting' : 'Paused' }}
+                  </span>
                 </td>
 
                 <!-- Status -->
@@ -230,7 +266,7 @@
       <div class="flex flex-col justify-between gap-3 border-t border-[#E8EAE5] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
 
         <p class="text-xs text-gray-500">
-          Page {{ currentPage() }}
+          Showing {{ shops().length }} of {{ totalShops() }} shops · Page {{ currentPage() }}
         </p>
 
         <div class="flex items-center gap-2">
@@ -247,7 +283,7 @@
           <button
             type="button"
             (click)="goToNextPage()"
-            [disabled]="shops().length < pageSize || isLoading()"
+            [disabled]="currentPage() * pageSize >= totalShops() || isLoading()"
             class="rounded-lg bg-[#168B45] px-4 py-2 text-sm font-semibold text-white hover:bg-[#116F37] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Next
@@ -318,9 +354,15 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
           <div class="rounded-xl bg-[#F7F8F5] p-4">
-            <p class="text-xs font-medium text-gray-500">Owner ID</p>
+            <p class="text-xs font-medium text-gray-500">Assigned Shop Owner</p>
             <p class="mt-1 font-semibold text-[#252525]">
-              #{{ shop.shop_owner_id }}
+              {{ shop.shop_owner_name }} (#{{ shop.shop_owner_id }})
+            </p>
+            <p class="mt-1 break-all text-sm text-gray-600">{{ shop.shop_owner_email }}</p>
+            <p class="mt-1 text-sm text-gray-600">{{ shop.shop_owner_phone }}</p>
+            <p class="mt-2 text-xs text-gray-500">
+              {{ isVerified(shop.shop_owner_email_verified) ? 'Email verified' : 'Email not verified' }}
+              · Owner account {{ shop.shop_owner_status }}
             </p>
           </div>
 
@@ -396,16 +438,199 @@
 
       </div>
 
-      <div class="flex justify-end border-t border-[#E8EAE5] px-5 py-4 sm:px-6">
-        <button
-          type="button"
-          (click)="closeShopDetails()"
-          class="rounded-lg bg-[#168B45] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#116F37]"
-        >
-          Close
-        </button>
+      <div class="space-y-4 border-t border-[#E8EAE5] px-5 py-4 sm:px-6">
+        <div class="rounded-xl bg-[#F7F8F5] p-4">
+          <h3 class="font-semibold text-[#252525]">Change Shop Owner</h3>
+          <p class="mt-1 text-xs text-gray-500">
+            Only active, email-verified Shop Owners can be assigned. Owners may manage multiple shops under the existing business rules.
+          </p>
+          @if (eligibleOwners().length > 0) {
+            <div class="mt-3 grid gap-3 sm:grid-cols-[1fr_auto]">
+              <select
+                [value]="assignmentOwnerId()"
+                (change)="assignmentOwnerId.set(+$any($event.target).value)"
+                class="min-h-11 w-full rounded-lg border border-[#E8EAE5] bg-white px-3 text-sm"
+                aria-label="Select eligible Shop Owner"
+              >
+                @for (owner of eligibleOwners(); track owner.user_id) {
+                  <option [value]="owner.user_id">
+                    {{ owner.full_name }} · {{ owner.email }} · {{ owner.assigned_shop_count }} assigned
+                  </option>
+                }
+              </select>
+              <button
+                type="button"
+                (click)="assignOwner()"
+                [disabled]="!assignmentOwnerId() || assignmentOwnerId() === shop.shop_owner_id || isAssigningOwner()"
+                class="min-h-11 rounded-lg bg-[#168B45] px-4 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {{ isAssigningOwner() ? 'Saving...' : 'Assign Owner' }}
+              </button>
+            </div>
+          } @else {
+            <p class="mt-3 text-sm text-amber-800">
+              No eligible owners are available. An owner must complete the invitation, verify their email, and be approved.
+              <a routerLink="/admin/shop-owners" (click)="closeShopDetails()" class="font-semibold underline">Go to Shop Owner Management</a>.
+            </p>
+          }
+          @if (ownerLoadError()) {
+            <p class="mt-2 text-sm text-red-700">{{ ownerLoadError() }}</p>
+          }
+        </div>
+        <div class="flex flex-col-reverse justify-between gap-3 sm:flex-row">
+          <button
+            type="button"
+            (click)="openEditShop(shop)"
+            class="min-h-10 rounded-lg border border-[#E8EAE5] px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+          >
+            Edit Shop Information
+          </button>
+          <button
+            type="button"
+            (click)="closeShopDetails()"
+            class="min-h-10 rounded-lg bg-[#168B45] px-5 text-sm font-semibold text-white hover:bg-[#116F37]"
+          >
+            Close
+          </button>
+        </div>
       </div>
 
+    </section>
+  </div>
+}
+
+@if (isShopFormOpen()) {
+  <div
+    class="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-3 sm:p-5"
+    (click)="closeShopForm()"
+  >
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shop-form-title"
+      class="max-h-[94vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="sticky top-0 z-10 flex items-center justify-between border-b border-[#E8EAE5] bg-white px-5 py-4 sm:px-6">
+        <div>
+          <h2 id="shop-form-title" class="text-lg font-bold text-[#252525]">
+            {{ editingShop() ? 'Edit Shop' : 'Create Shop' }}
+          </h2>
+          <p class="mt-1 text-xs text-gray-500">Fields marked * are required.</p>
+        </div>
+        <button type="button" (click)="closeShopForm()" aria-label="Close form" class="flex size-9 items-center justify-center rounded-lg text-xl text-gray-500 hover:bg-gray-100">×</button>
+      </div>
+
+      <form [formGroup]="shopForm" (ngSubmit)="saveShop()" class="space-y-4 p-5 sm:p-6">
+        @if (errorMessage()) {
+          <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+            {{ errorMessage() }}
+          </div>
+        }
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <label for="admin-shop-name" class="mb-1.5 block text-sm font-semibold text-gray-700">Shop name *</label>
+            <input id="admin-shop-name" formControlName="shop_name" required maxlength="150" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
+            @if (shopForm.controls.shop_name.touched && shopForm.controls.shop_name.invalid) {
+              <p class="mt-1 text-xs text-red-600">Enter a shop name between 2 and 150 characters.</p>
+            }
+          </div>
+          <div class="sm:col-span-2">
+            <label for="admin-shop-description" class="mb-1.5 block text-sm font-semibold text-gray-700">Description</label>
+            <textarea id="admin-shop-description" formControlName="description" rows="3" maxlength="2000" class="w-full rounded-lg border border-[#E8EAE5] px-3 py-2.5 text-sm focus:border-[#168B45] focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label for="admin-shop-phone" class="mb-1.5 block text-sm font-semibold text-gray-700">Shop phone *</label>
+            <input id="admin-shop-phone" formControlName="phone" type="tel" required maxlength="15" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
+            @if (shopForm.controls.phone.touched && shopForm.controls.phone.invalid) {
+              <p class="mt-1 text-xs text-red-600">Enter 10 to 15 digits.</p>
+            }
+          </div>
+          <div>
+            <label for="admin-shop-email" class="mb-1.5 block text-sm font-semibold text-gray-700">Shop email *</label>
+            <input id="admin-shop-email" formControlName="email" type="email" required maxlength="150" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
+            @if (shopForm.controls.email.touched && shopForm.controls.email.invalid) {
+              <p class="mt-1 text-xs text-red-600">Enter a valid shop email address.</p>
+            }
+          </div>
+          <div class="sm:col-span-2">
+            <label for="admin-shop-address" class="mb-1.5 block text-sm font-semibold text-gray-700">Address *</label>
+            <input id="admin-shop-address" formControlName="address_line" required maxlength="255" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
+            @if (shopForm.controls.address_line.touched && shopForm.controls.address_line.invalid) {
+              <p class="mt-1 text-xs text-red-600">Address is required and must be 255 characters or fewer.</p>
+            }
+          </div>
+          <div>
+            <label for="admin-shop-city" class="mb-1.5 block text-sm font-semibold text-gray-700">City *</label>
+            <input id="admin-shop-city" formControlName="city" required maxlength="100" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
+            @if (shopForm.controls.city.touched && shopForm.controls.city.invalid) {
+              <p class="mt-1 text-xs text-red-600">City is required.</p>
+            }
+          </div>
+          <div>
+            <label for="admin-shop-state" class="mb-1.5 block text-sm font-semibold text-gray-700">State *</label>
+            <input id="admin-shop-state" formControlName="state" required maxlength="100" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
+            @if (shopForm.controls.state.touched && shopForm.controls.state.invalid) {
+              <p class="mt-1 text-xs text-red-600">State is required.</p>
+            }
+          </div>
+          <div>
+            <label for="admin-shop-postal" class="mb-1.5 block text-sm font-semibold text-gray-700">Postal code *</label>
+            <input id="admin-shop-postal" formControlName="postal_code" required maxlength="10" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
+            @if (shopForm.controls.postal_code.touched && shopForm.controls.postal_code.invalid) {
+              <p class="mt-1 text-xs text-red-600">Postal code must contain 3 to 10 letters, numbers, spaces or hyphens.</p>
+            }
+          </div>
+          @if (!editingShop()) {
+            <div class="sm:col-span-2">
+              <label for="eligible-owner-search" class="mb-1.5 block text-sm font-semibold text-gray-700">Find an eligible Shop Owner</label>
+              <input
+                id="eligible-owner-search"
+                type="search"
+                [value]="ownerSearch()"
+                (input)="onOwnerSearch($any($event.target).value)"
+                placeholder="Search name, email or phone"
+                class="mb-2 min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none"
+              />
+              @if (isOwnersLoading()) {
+                <p class="text-sm text-gray-500">Loading eligible owners...</p>
+              } @else if (eligibleOwners().length > 0) {
+                <select formControlName="shop_owner_id" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] bg-white px-3 text-sm">
+                  <option [ngValue]="0">Select a Shop Owner</option>
+                  @for (owner of eligibleOwners(); track owner.user_id) {
+                    <option [ngValue]="owner.user_id">
+                      {{ owner.full_name }} · {{ owner.email }} · {{ owner.assigned_shop_count }} assigned
+                    </option>
+                  }
+                </select>
+                @if (shopForm.controls.shop_owner_id.touched && shopForm.controls.shop_owner_id.invalid) {
+                  <p class="mt-1 text-xs text-red-600">Choose an eligible Shop Owner.</p>
+                }
+              } @else if (!ownerLoadError()) {
+                <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+                  No eligible Shop Owners found. The owner must verify their invitation and be approved first.
+                  <a routerLink="/admin/shop-owners" (click)="closeShopForm()" class="font-semibold underline">Open Shop Owner Management</a>.
+                </p>
+              }
+              @if (ownerLoadError()) {
+                <div class="mt-2 flex flex-wrap items-center gap-3 text-sm text-red-700">
+                  <span>{{ ownerLoadError() }}</span>
+                  <button type="button" (click)="retryLoadEligibleOwners()" class="font-semibold underline">Retry</button>
+                  <a routerLink="/admin/shop-owners" (click)="closeShopForm()" class="font-semibold underline">Shop Owner Management</a>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="flex flex-col-reverse gap-3 border-t border-[#E8EAE5] pt-4 sm:flex-row sm:justify-end">
+          <button type="button" (click)="closeShopForm()" [disabled]="isSaving()" class="min-h-11 rounded-lg border border-[#E8EAE5] px-5 text-sm font-semibold text-gray-700">Cancel</button>
+          <button type="submit" [disabled]="isSaving() || isOwnersLoading() || (!editingShop() && eligibleOwners().length === 0)" class="min-h-11 rounded-lg bg-[#168B45] px-5 text-sm font-semibold text-white disabled:opacity-50">
+            {{ isSaving() ? 'Saving...' : editingShop() ? 'Save Changes' : 'Create Shop' }}
+          </button>
+        </div>
+      </form>
     </section>
   </div>
 }

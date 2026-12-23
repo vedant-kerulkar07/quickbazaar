@@ -7,6 +7,11 @@ export type AdminShopStatus =
 export interface AdminShop {
   shop_id: number;
   shop_owner_id: number;
+  shop_owner_name: string;
+  shop_owner_email: string;
+  shop_owner_phone: string;
+  shop_owner_status: 'active' | 'inactive' | 'blocked' | 'pending';
+  shop_owner_email_verified: boolean | number;
   shop_name: string;
   slug: string;
   description: string | null;
@@ -41,6 +46,7 @@ export interface AdminShopsResponse {
   success: boolean;
   message: string;
   count: number;
+  total?: number;
   page: number;
   limit: number;
   shops: AdminShop[];
@@ -59,4 +65,29 @@ export interface UpdateAdminShopStatusRequest {
 export interface UpdateAdminShopStatusResponse {
   success: boolean;
   message: string;
+}
+
+export interface AdminShopFormData {
+  shop_name: string;
+  description: string;
+  phone: string;
+  email: string;
+  address_line: string;
+  city: string;
+  state: string;
+  postal_code: string;
+}
+
+export interface CreateAdminShopRequest extends AdminShopFormData {
+  shop_owner_id: number;
+}
+
+export interface AdminShopActionResponse {
+  success: boolean;
+  message: string;
+  shop: AdminShop;
+}
+
+export interface AssignAdminShopOwnerRequest {
+  shop_owner_id: number;
 }

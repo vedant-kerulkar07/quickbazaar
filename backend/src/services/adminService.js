@@ -9,6 +9,9 @@ import {
     getUserByEmail,
     updateUserStatus,
     createShopOwner,
+    getAdminShopOwners,
+    getAdminShopOwnerById,
+    getEligibleAdminShopOwners,
     resendShopOwnerInvitation,
     getAdminOrders,
     getAdminOrderById,
@@ -357,6 +360,106 @@ export const resendShopOwnerInvitationService = async (shopOwnerId) => {
         status: "pending",
         email_verified: 0,
         message: "A new Shop Owner invitation email has been sent."
+    };
+};
+
+export const getAdminShopOwnersService = async (filters = {}) => {
+    const {
+        search = "",
+        status = "",
+        verification = "",
+        assignment = "",
+        page = 1,
+        limit = 10
+    } = filters;
+
+    if (
+        typeof search !== "string" ||
+        typeof status !== "string" ||
+        typeof verification !== "string" ||
+        typeof assignment !== "string"
+    ) {
+        throw createError("Invalid Shop Owner filters.");
+    }
+    if (search.length > 100) {
+        throw createError("Search cannot exceed 100 characters.");
+    }
+    if (status && !allowedStatuses.includes(status)) {
+        throw createError("Invalid Shop Owner status.");
+    }
+    if (!["", "verified", "unverified"].includes(verification)) {
+        throw createError("Invalid verification filter.");
+    }
+    if (!["", "assigned", "unassigned"].includes(assignment)) {
+        throw createError("Invalid assignment filter.");
+    }
+
+    const currentPage = Number(page);
+    const pageLimit = Number(limit);
+    if (
+        !Number.isInteger(currentPage) ||
+        currentPage < 1 ||
+        !Number.isInteger(pageLimit) ||
+        pageLimit < 1 ||
+        pageLimit > 100
+    ) {
+        throw createError("Invalid pagination values.");
+    }
+
+    const result = await getAdminShopOwners({
+        search: search.trim(),
+        status,
+        verification,
+        assignment,
+        page: currentPage,
+        limit: pageLimit
+    });
+    return {
+        ...result,
+        page: currentPage,
+        limit: pageLimit
+    };
+};
+
+export const getAdminShopOwnerDetailsService = async (shopOwnerId) => {
+    const id = Number(shopOwnerId);
+    if (!Number.isSafeInteger(id) || id < 1) {
+        throw createError("Invalid Shop Owner ID.");
+    }
+
+    const owner = await getAdminShopOwnerById(id);
+    if (!owner) {
+        throw createError("Shop Owner not found.", 404);
+    }
+    return owner;
+};
+
+export const getEligibleAdminShopOwnersService = async (filters = {}) => {
+    const search = filters.search ?? "";
+    const page = Number(filters.page ?? 1);
+    const limit = Number(filters.limit ?? 50);
+
+    if (typeof search !== "string" || search.length > 100) {
+        throw createError("Invalid Shop Owner search.");
+    }
+    if (
+        !Number.isInteger(page) ||
+        page < 1 ||
+        !Number.isInteger(limit) ||
+        limit < 1 ||
+        limit > 100
+    ) {
+        throw createError("Invalid pagination values.");
+    }
+
+    return {
+        ...(await getEligibleAdminShopOwners({
+            search: search.trim(),
+            page,
+            limit
+        })),
+        page,
+        limit
     };
 };
 

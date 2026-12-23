@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { getOwnerOrdersService } from "../src/services/ownerOrderService.js";
+import { getOwnerReportsService } from "../src/services/ownerReportService.js";
+import {
+    assignShopOwnerService,
+    createAdminShopService
+} from "../src/services/shopService.js";
+import {
+    getAdminShopOwnersService,
+    getEligibleAdminShopOwnersService
+} from "../src/services/adminService.js";
+
+test("owner order filters reject malformed and reversed date ranges", async () => {
+    await assert.rejects(
+        getOwnerOrdersService(1, { dateFrom: "2026-02-31" }),
+        /Invalid start date/
+    );
+    await assert.rejects(
+        getOwnerOrdersService(1, {
+            dateFrom: "2026-12-24",
+            dateTo: "2026-12-23"
+        }),
+        /Start date cannot be later/
+    );
+});
+
+test("owner reports reject invalid dates and reversed ranges", async () => {
+    await assert.rejects(
+        getOwnerReportsService(1, { date_from: "2026-13-01" }),
+        /Invalid start date/
+    );
+    await assert.rejects(
+        getOwnerReportsService(1, {
+            date_from: "2026-12-24",
+            date_to: "2026-12-23"
+        }),
+        /Start date cannot be later/
+    );
+});
+
+test("admin shop actions reject invalid owner and shop input before database access", async () => {
+    await assert.rejects(
+        createAdminShopService({ shop_owner_id: 0 }),
+        /Select an eligible Shop Owner/
+    );
+    await assert.rejects(
+        createAdminShopService({ shop_owner_id: 1 }),
+        /Shop phone and email are required/
+    );
+    await assert.rejects(
+        assignShopOwnerService("invalid", 1),
+        /Invalid shop ID/
+    );
+    await assert.rejects(
+        assignShopOwnerService(1, "invalid"),
+        /Select an eligible Shop Owner/
+    );
+});
+
+test("Admin Shop Owner searches validate filters and pagination", async () => {
+    await assert.rejects(
+        getAdminShopOwnersService({ status: "unknown" }),
+        /Invalid Shop Owner status/
+    );
+    await assert.rejects(
+        getAdminShopOwnersService({ assignment: "many" }),
+        /Invalid assignment filter/
+    );
+    await assert.rejects(
+        getEligibleAdminShopOwnersService({ search: "x".repeat(101) }),
+        /Invalid Shop Owner search/
+    );
+});

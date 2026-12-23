@@ -13,3 +13,11 @@ export const API_CONFIG = {
     },
   },
 };
+
+const publicApiOrigin = API_CONFIG.baseUrl.replace(/\/api\/?$/, '');
+
+export const getApiAssetUrl = (path: string | null): string => {
+  if (!path) return '';
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${publicApiOrigin}${path.startsWith('/') ? '' : '/'}${path}`;
+};

@@ -14,7 +14,13 @@ export class ShopOwnerLayoutComponent {
   readonly navigationItems = [
     { route: '/owner/dashboard', label: 'Dashboard', icon: '▦' },
     { route: '/owner/shop', label: 'Shop Profile', icon: '▣' },
+    { route: '/owner/business-hours', label: 'Business Hours', icon: '◷' },
+    { route: '/owner/holidays', label: 'Holidays', icon: '▤' },
+    { route: '/owner/delivery-slots', label: 'Delivery Slots', icon: '◴' },
     { route: '/owner/products', label: 'Products', icon: '◫' },
+    { route: '/owner/inventory', label: 'Inventory', icon: '▥' },
+    { route: '/owner/reports', label: 'Reports', icon: '▧' },
+    { route: '/owner/notifications', label: 'Notifications', icon: '◉' },
     { route: '/owner/orders', label: 'Orders', icon: '▢' },
   ];
 

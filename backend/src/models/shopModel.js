@@ -21,12 +21,18 @@ export const getAllShops = async ({
                 OR s.city LIKE ?
                 OR s.email LIKE ?
                 OR s.phone LIKE ?
+                OR u.full_name LIKE ?
+                OR u.email LIKE ?
+                OR u.phone LIKE ?
             )
         `;
 
         const searchValue = `%${search}%`;
 
         values.push(
+            searchValue,
+            searchValue,
+            searchValue,
             searchValue,
             searchValue,
             searchValue,
@@ -44,6 +50,7 @@ export const getAllShops = async ({
         SELECT
             COUNT(*) AS total
         FROM shops s
+        INNER JOIN users u ON u.id = s.shop_owner_id
         ${whereClause}
         `,
         values
@@ -54,6 +61,11 @@ export const getAllShops = async ({
         SELECT
             s.id AS shop_id,
             s.shop_owner_id,
+            u.full_name AS shop_owner_name,
+            u.email AS shop_owner_email,
+            u.phone AS shop_owner_phone,
+            u.status AS shop_owner_status,
+            u.email_verified AS shop_owner_email_verified,
             s.shop_name,
             s.slug,
             s.description,
@@ -76,6 +88,7 @@ export const getAllShops = async ({
             s.created_at,
             s.updated_at
         FROM shops s
+        INNER JOIN users u ON u.id = s.shop_owner_id
         ${whereClause}
         ORDER BY s.created_at DESC
         LIMIT ? OFFSET ?
@@ -83,7 +96,10 @@ export const getAllShops = async ({
         [...values, Number(limit), Number(offset)]
     );
 
-    return shops;
+    return {
+        shops,
+        total: Number(rows[0]?.total || 0)
+    };
 };
 
 // ======================================
@@ -95,6 +111,11 @@ export const getShopById = async (shopId) => {
         SELECT
             s.id AS shop_id,
             s.shop_owner_id,
+            u.full_name AS shop_owner_name,
+            u.email AS shop_owner_email,
+            u.phone AS shop_owner_phone,
+            u.status AS shop_owner_status,
+            u.email_verified AS shop_owner_email_verified,
             s.shop_name,
             s.slug,
             s.description,
@@ -117,6 +138,7 @@ export const getShopById = async (shopId) => {
             s.created_at,
             s.updated_at
         FROM shops s
+        INNER JOIN users u ON u.id = s.shop_owner_id
         WHERE s.id = ?
         LIMIT 1
         `,

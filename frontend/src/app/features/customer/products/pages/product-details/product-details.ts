@@ -7,6 +7,7 @@ import {
 
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { getApiAssetUrl } from '../../../../../core/config/api.config';
 
 import { ProductService } from
   '../../services/product.service';
@@ -62,16 +63,24 @@ export class ProductDetailsComponent implements OnInit {
       .subscribe({
         next: (response) => {
           if (response.success && response.data) {
-            this.product.set(response.data);
+            const product = {
+              ...response.data,
+              product_image: getApiAssetUrl(response.data.product_image),
+              images: response.data.images.map((image) => ({
+                ...image,
+                image_url: getApiAssetUrl(image.image_url),
+              })),
+            };
+            this.product.set(product);
 
-            const primaryImage = response.data.images?.find(
+            const primaryImage = product.images?.find(
               (image) => Boolean(image.is_primary)
             );
 
             this.selectedImage.set(
               primaryImage?.image_url ||
-              response.data.images?.[0]?.image_url ||
-              response.data.product_image ||
+              product.images?.[0]?.image_url ||
+              product.product_image ||
               ''
             );
           } else {

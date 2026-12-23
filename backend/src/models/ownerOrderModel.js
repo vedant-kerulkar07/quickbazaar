@@ -9,6 +9,9 @@ export const getOwnerOrders = async (
     {
         shopId = null,
         status = "",
+        search = "",
+        dateFrom = "",
+        dateTo = "",
         page = 1,
         limit = 10
     } = {}
@@ -26,6 +29,27 @@ export const getOwnerOrders = async (
     if (status) {
         whereClause += " AND so.order_status = ?";
         params.push(status);
+    }
+
+    if (search) {
+        whereClause += ` AND (
+            so.shop_order_number LIKE ?
+            OR o.order_number LIKE ?
+            OR o.delivery_full_name LIKE ?
+            OR o.delivery_phone LIKE ?
+        )`;
+        const term = `%${search}%`;
+        params.push(term, term, term, term);
+    }
+
+    if (dateFrom) {
+        whereClause += " AND so.created_at >= ?";
+        params.push(`${dateFrom} 00:00:00`);
+    }
+
+    if (dateTo) {
+        whereClause += " AND so.created_at < DATE_ADD(?, INTERVAL 1 DAY)";
+        params.push(`${dateTo} 00:00:00`);
     }
 
     const [rows] = await pool.execute(
@@ -74,6 +98,7 @@ export const getOwnerOrders = async (
         `SELECT COUNT(*) AS total
          FROM shop_orders so
          INNER JOIN shops s ON so.shop_id = s.id
+         INNER JOIN orders o ON so.order_id = o.id
          ${whereClause}`,
         params
     );

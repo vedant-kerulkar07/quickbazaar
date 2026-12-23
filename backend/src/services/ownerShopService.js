@@ -30,7 +30,7 @@ const validateShopId = (shopId) => {
 // ======================================
 // GENERATE SHOP SLUG
 // ======================================
-const generateSlug = (shopName) => {
+export const generateShopSlug = (shopName) => {
     const baseSlug = shopName
         .toLowerCase()
         .trim()
@@ -43,7 +43,7 @@ const generateSlug = (shopName) => {
 // ======================================
 // VALIDATE SHOP DATA
 // ======================================
-const validateShopData = (data, isUpdate = false) => {
+export const validateShopData = (data, isUpdate = false) => {
     const {
         shop_name,
         description,
@@ -207,7 +207,7 @@ const validateShopData = (data, isUpdate = false) => {
 export const createOwnerShopService = async (ownerId, data) => {
     const shopData = validateShopData(data);
 
-    const slug = generateSlug(shopData.shop_name);
+    const slug = generateShopSlug(shopData.shop_name);
 
     const shopId = await createShop({
         shop_owner_id: ownerId,
@@ -279,7 +279,7 @@ export const updateMyShopService = async (
     let slug = existingShop.slug;
 
     if (shopData.shop_name !== existingShop.shop_name) {
-        slug = generateSlug(shopData.shop_name);
+        slug = generateShopSlug(shopData.shop_name);
     }
 
     await updateOwnerShop(id, ownerId, {

@@ -13,14 +13,18 @@ const COOKIE_NAME = "qb_token";
 
 const getCookieOptions = () => {
     const isProduction = process.env.NODE_ENV === "production";
-
-    const sameSite = process.env.COOKIE_SAME_SITE ||
-        (isProduction ? "none" : "lax");
+    const configuredSameSite = (
+        process.env.COOKIE_SAME_SITE ||
+        (isProduction ? "none" : "lax")
+    ).toLowerCase();
+    const sameSite = ["strict", "lax", "none"].includes(configuredSameSite)
+        ? configuredSameSite
+        : "lax";
 
     return {
         httpOnly: true,
         secure: process.env.COOKIE_SECURE === "true" ||
-            (isProduction && sameSite === "none"),
+            (isProduction || sameSite === "none"),
         sameSite,
         path: "/"
     };

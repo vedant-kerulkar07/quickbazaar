@@ -1,34 +1,357 @@
 <div class="space-y-6">
-  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-    <div><h1 class="text-2xl font-bold text-[#252525]">Shop Dashboard</h1><p class="mt-1 text-sm text-gray-500">Live overview of your shops, stock and orders.</p></div>
-    <button type="button" (click)="refresh()" [disabled]="isLoading()" class="min-h-11 rounded-lg bg-[#168B45] px-5 text-sm font-semibold text-white disabled:opacity-60">Refresh</button>
-  </div>
-  @if (errorMessage()) { <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ errorMessage() }}</div> }
-  @if (isLoading()) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-center text-sm text-gray-500">Loading dashboard...</div> }
-  @else {
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <div class="rounded-xl border border-[#E8EAE5] bg-white p-4 sm:p-5"><p class="text-xs text-gray-500">Shops</p><p class="mt-2 text-2xl font-bold">{{ shops().length }}</p></div>
-      <div class="rounded-xl border border-[#E8EAE5] bg-white p-4 sm:p-5"><p class="text-xs text-gray-500">Recent orders</p><p class="mt-2 text-2xl font-bold">{{ orders().length }}</p></div>
-      <div class="rounded-xl border border-[#E8EAE5] bg-white p-4 sm:p-5"><p class="text-xs text-gray-500">Recent products</p><p class="mt-2 text-2xl font-bold">{{ products().length }}</p></div>
-      <div class="rounded-xl border border-[#E8EAE5] bg-white p-4 sm:p-5"><p class="text-xs text-gray-500">Low stock</p><p class="mt-2 text-2xl font-bold">{{ inventory()?.low_stock_count ?? 0 }}</p></div>
+
+  <!-- Page heading -->
+  <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div>
+      <p class="mb-1 text-sm font-medium text-[#168B45]">Overview</p>
+      <h1 class="text-2xl font-extrabold tracking-tight text-[#252525] sm:text-3xl">
+        Shop Dashboard
+      </h1>
+      <p class="mt-1 text-sm text-gray-500">
+        Monitor your shops, sales, orders and inventory.
+      </p>
     </div>
-    <section class="grid gap-4 lg:grid-cols-2">
-      <div class="rounded-xl border border-[#E8EAE5] bg-white p-5">
-        <h2 class="font-semibold text-[#252525]">Recent orders</h2>
-        @if (orders().length) {
-          <div class="mt-4 space-y-3">@for (order of orders(); track order.shop_order_id) {
-            <div class="rounded-lg bg-[#F7F8F5] p-3"><p class="font-semibold">{{ order.shop_order_number || ('Order #' + order.shop_order_id) }}</p><p class="text-xs text-gray-500">{{ order.order_status }} · ₹{{ order.total_amount }}</p></div>
-          }</div>
-        } @else { <p class="mt-4 text-sm text-gray-500">No recent orders.</p> }
-      </div>
-      <div class="rounded-xl border border-[#E8EAE5] bg-white p-5">
-        <h2 class="font-semibold text-[#252525]">Recent products</h2>
-        @if (products().length) {
-          <div class="mt-4 space-y-3">@for (product of products(); track product.id) {
-            <div class="rounded-lg bg-[#F7F8F5] p-3"><p class="font-semibold">{{ product.product_name }}</p><p class="text-xs text-gray-500">{{ product.status }} · Stock {{ product.stock_quantity }}</p></div>
-          }</div>
-        } @else { <p class="mt-4 text-sm text-gray-500">No products yet.</p> }
-      </div>
-    </section>
+
+    <button type="button" (click)="refresh()" [disabled]="isLoading()"
+      class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#E8EAE5] bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60">
+      <span>{{ isLoading() ? 'Loading...' : '↻ Refresh data' }}</span>
+    </button>
+  </section>
+
+  <!-- Loading state -->
+  @if (isLoading() && !summary()) {
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    @for (item of [1, 2, 3, 4, 5, 6, 7, 8]; track item) {
+    <article class="animate-pulse rounded-2xl border border-[#E8EAE5] bg-white p-5">
+      <div class="mb-5 h-11 w-11 rounded-xl bg-gray-100"></div>
+      <div class="mb-3 h-3 w-24 rounded bg-gray-100"></div>
+      <div class="h-8 w-20 rounded bg-gray-100"></div>
+    </article>
+    }
+  </section>
   }
+
+  <!-- Error state -->
+  @if (errorMessage()) {
+  <section class="rounded-2xl border border-red-200 bg-red-50 p-5">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h2 class="font-bold text-red-700">Unable to load dashboard</h2>
+        <p class="mt-1 text-sm text-red-600">{{ errorMessage() }}</p>
+      </div>
+
+      <button type="button" (click)="refresh()"
+        class="min-h-10 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700">
+        Try again
+      </button>
+    </div>
+  </section>
+  }
+
+  <!-- Dashboard content -->
+  @if (summary(); as stats) {
+
+  <!-- Commerce overview -->
+  <section>
+    <div class="mb-4">
+      <h2 class="text-base font-bold text-[#252525]">Commerce Overview</h2>
+      <p class="mt-1 text-xs text-gray-400">Your shop order and revenue statistics</p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+
+      <article
+        class="rounded-2xl border border-[#E8EAE5] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-xl">🏪</div>
+        <p class="mt-4 text-xs font-semibold text-gray-500">Total Shops</p>
+        <h3 class="mt-1 text-2xl font-extrabold tracking-tight text-[#252525] sm:text-3xl">
+          {{ stats.total_shops | number }}
+        </h3>
+      </article>
+
+      <article
+        class="rounded-2xl border border-[#E8EAE5] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-xl">📦</div>
+        <p class="mt-4 text-xs font-semibold text-gray-500">Total Orders</p>
+        <h3 class="mt-1 text-2xl font-extrabold tracking-tight text-[#252525] sm:text-3xl">
+          {{ stats.total_orders | number }}
+        </h3>
+      </article>
+
+      <article
+        class="rounded-2xl border border-[#E8EAE5] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-xl">🛒</div>
+        <p class="mt-4 text-xs font-semibold text-gray-500">Today's Orders</p>
+        <h3 class="mt-1 text-2xl font-extrabold tracking-tight text-[#252525] sm:text-3xl">
+          {{ stats.today_orders | number }}
+        </h3>
+      </article>
+
+      <article
+        class="rounded-2xl border border-[#E8EAE5] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-xl">⏳</div>
+        <p class="mt-4 text-xs font-semibold text-gray-500">Pending Orders</p>
+        <h3 class="mt-1 text-2xl font-extrabold tracking-tight text-amber-600 sm:text-3xl">
+          {{ stats.pending_orders | number }}
+        </h3>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- Order status -->
+  <section>
+    <h2 class="mb-4 text-base font-bold text-[#252525]">Order Status</h2>
+
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+
+      <article class="rounded-2xl border border-green-100 bg-white p-5 transition hover:shadow-md">
+        <div class="flex items-center gap-3">
+          <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-lg">✓</span>
+          <p class="text-sm font-semibold text-gray-600">Completed Orders</p>
+        </div>
+        <p class="mt-4 text-3xl font-extrabold text-green-600">
+          {{ stats.completed_orders | number }}
+        </p>
+      </article>
+
+      <article class="rounded-2xl border border-amber-100 bg-white p-5 transition hover:shadow-md">
+        <div class="flex items-center gap-3">
+          <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-lg">⏳</span>
+          <p class="text-sm font-semibold text-gray-600">Pending Orders</p>
+        </div>
+        <p class="mt-4 text-3xl font-extrabold text-amber-600">
+          {{ stats.pending_orders | number }}
+        </p>
+      </article>
+
+      <article class="rounded-2xl border border-red-100 bg-white p-5 transition hover:shadow-md">
+        <div class="flex items-center gap-3">
+          <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-lg">✕</span>
+          <p class="text-sm font-semibold text-gray-600">Cancelled Orders</p>
+        </div>
+        <p class="mt-4 text-3xl font-extrabold text-red-600">
+          {{ stats.cancelled_orders | number }}
+        </p>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- Revenue overview -->
+  <section>
+    <h2 class="mb-4 text-base font-bold text-[#252525]">Revenue Overview</h2>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+      <article
+        class="rounded-2xl border border-[#E8EAE5] bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-medium text-gray-500">Today's Completed Revenue</p>
+            <h3 class="mt-3 break-words text-2xl font-extrabold tracking-tight text-[#168B45] sm:text-3xl">
+              ₹{{ stats.today_revenue | number:'1.2-2' }}
+            </h3>
+          </div>
+          <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-green-50 text-2xl">₹</div>
+        </div>
+      </article>
+
+      <article
+        class="rounded-2xl border border-[#E8EAE5] bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-medium text-gray-500">Total Completed Revenue</p>
+            <h3 class="mt-3 break-words text-2xl font-extrabold tracking-tight text-[#252525] sm:text-3xl">
+              ₹{{ stats.total_revenue | number:'1.2-2' }}
+            </h3>
+          </div>
+          <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-2xl">📈</div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- Inventory overview -->
+  <section>
+    <h2 class="mb-4 text-base font-bold text-[#252525]">Inventory Overview</h2>
+
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+
+      <article
+        class="rounded-2xl border border-[#E8EAE5] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-xl">🛍️</div>
+        <p class="mt-4 text-xs font-semibold text-gray-500">Total Products</p>
+        <h3 class="mt-1 text-2xl font-extrabold text-[#252525] sm:text-3xl">
+          {{ stats.total_products | number }}
+        </h3>
+      </article>
+
+      <article
+        class="rounded-2xl border border-[#E8EAE5] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-xl">📦</div>
+        <p class="mt-4 text-xs font-semibold text-gray-500">Units in Stock</p>
+        <h3 class="mt-1 text-2xl font-extrabold text-[#252525] sm:text-3xl">
+          {{ stats.total_stock_quantity | number }}
+        </h3>
+      </article>
+
+      <article
+        class="rounded-2xl border border-amber-100 bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-xl">⚠️</div>
+        <p class="mt-4 text-xs font-semibold text-gray-500">Low Stock Products</p>
+        <h3 class="mt-1 text-2xl font-extrabold text-amber-600 sm:text-3xl">
+          {{ stats.low_stock_products | number }}
+        </h3>
+      </article>
+
+      <article
+        class="rounded-2xl border border-red-100 bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-xl">🚫</div>
+        <p class="mt-4 text-xs font-semibold text-gray-500">Out of Stock</p>
+        <h3 class="mt-1 text-2xl font-extrabold text-red-600 sm:text-3xl">
+          {{ stats.out_of_stock_products | number }}
+        </h3>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- Recent activity -->
+  <section class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+
+    <!-- Recent orders -->
+    <article class="min-w-0 overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white">
+      <div class="flex items-center justify-between border-b border-[#E8EAE5] px-5 py-4">
+        <div>
+          <h2 class="font-bold text-[#252525]">Recent Orders</h2>
+          <p class="mt-1 text-xs text-gray-400">Latest activity from your shops</p>
+        </div>
+        <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+          {{ orders().length }} orders
+        </span>
+      </div>
+
+      @if (orders().length) {
+      <div class="divide-y divide-[#E8EAE5]">
+        @for (order of orders(); track order.shop_order_id) {
+        <div class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-5 py-4 transition hover:bg-[#F9FAF8]">
+          <div class="min-w-0">
+            <p class="truncate text-sm font-bold text-[#252525]">
+              {{ order.shop_order_number || ('Order #' + order.shop_order_id) }}
+            </p>
+            <p class="mt-1 text-xs text-gray-500">
+              {{ order.order_status }} · {{ order.created_at | date:'mediumDate' }}
+            </p>
+          </div>
+          <p class="shrink-0 text-sm font-bold text-[#252525]">
+            ₹{{ order.total_amount | number:'1.2-2' }}
+          </p>
+        </div>
+        }
+      </div>
+      } @else {
+      <div class="px-5 py-10 text-center">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-gray-50 text-2xl">📦</div>
+        <p class="mt-3 text-sm font-semibold text-gray-600">No orders yet</p>
+        <p class="mt-1 text-xs text-gray-400">Your recent orders will appear here.</p>
+      </div>
+      }
+    </article>
+
+    <!-- Recent products -->
+    <article class="min-w-0 overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white">
+      <div class="flex items-center justify-between border-b border-[#E8EAE5] px-5 py-4">
+        <div>
+          <h2 class="font-bold text-[#252525]">Recent Products</h2>
+          <p class="mt-1 text-xs text-gray-400">Your latest inventory items</p>
+        </div>
+        <span class="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
+          {{ products().length }} products
+        </span>
+      </div>
+
+      @if (products().length) {
+      <div class="divide-y divide-[#E8EAE5]">
+        @for (product of products(); track product.id) {
+        <div class="flex min-w-0 items-center justify-between gap-3 px-5 py-4 transition hover:bg-[#F9FAF8]">
+          <div class="min-w-0">
+            <p class="truncate text-sm font-bold text-[#252525]">{{ product.product_name }}</p>
+            <p class="mt-1 text-xs text-gray-500">{{ product.status }}</p>
+          </div>
+          <div class="shrink-0 text-right">
+            <p class="text-xs font-semibold text-gray-500">Stock</p>
+            <p class="mt-1 text-sm font-bold text-[#252525]">{{ product.stock_quantity | number }}</p>
+          </div>
+        </div>
+        }
+      </div>
+      } @else {
+      <div class="px-5 py-10 text-center">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-gray-50 text-2xl">🛍️</div>
+        <p class="mt-3 text-sm font-semibold text-gray-600">No products yet</p>
+        <p class="mt-1 text-xs text-gray-400">Your products will appear here.</p>
+      </div>
+      }
+    </article>
+
+  </section>
+
+  <!-- Shop availability -->
+  <section class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white">
+
+    <div class="flex flex-col justify-between gap-2 border-b border-[#E8EAE5] px-5 py-4 sm:flex-row sm:items-center">
+      <div>
+        <h2 class="font-bold text-[#252525]">Shop Availability</h2>
+        <p class="mt-1 text-xs text-gray-400">Current order acceptance status of your shops</p>
+      </div>
+      <span class="text-xs font-medium text-gray-400">{{ shops().length }} shops</span>
+    </div>
+
+    @if (shops().length) {
+    <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+      @for (shop of shops(); track shop.id) {
+      <article
+        class="min-w-0 rounded-xl border border-[#E8EAE5] bg-[#F9FAF8] p-4 transition hover:border-[#C8E5D2] hover:bg-white hover:shadow-sm">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="truncate text-sm font-bold text-[#252525]">{{ shop.shop_name }}</h3>
+            <p class="mt-1 text-xs text-gray-500">{{ shop.availability_mode }}</p>
+          </div>
+
+          @if (shop.accepting_orders) {
+          <span class="shrink-0 rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-semibold text-green-700">
+            Open
+          </span>
+          } @else {
+          <span class="shrink-0 rounded-full bg-red-100 px-2.5 py-1 text-[11px] font-semibold text-red-700">
+            Closed
+          </span>
+          }
+        </div>
+
+        <div class="mt-4 flex items-center gap-2 border-t border-[#E8EAE5] pt-3">
+          <span class="h-2 w-2 rounded-full" [class.bg-green-500]="shop.accepting_orders"
+            [class.bg-red-500]="!shop.accepting_orders">
+          </span>
+          <p class="text-xs font-medium text-gray-600">
+            {{ shop.accepting_orders ? 'Currently accepting orders' : 'Not accepting orders' }}
+          </p>
+        </div>
+      </article>
+      }
+    </div>
+    } @else {
+    <div class="px-5 py-10 text-center">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-gray-50 text-2xl">🏪</div>
+      <p class="mt-3 text-sm font-semibold text-gray-600">No shops found</p>
+      <p class="mt-1 text-xs text-gray-400">Your shop information will appear here.</p>
+    </div>
+    }
+
+  </section>
+
+  }
+
 </div>

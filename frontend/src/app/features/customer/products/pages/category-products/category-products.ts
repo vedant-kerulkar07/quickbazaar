@@ -11,6 +11,7 @@ import { finalize } from 'rxjs';
 
 import { ProductService } from
   '../../services/product.service';
+import { getApiAssetUrl } from '../../../../../core/config/api.config';
 
 import {
   Product,
@@ -136,7 +137,10 @@ export class CategoryProductsComponent implements OnInit {
       .subscribe({
         next: (response) => {
           if (response.success) {
-            this.products.set(response.data);
+            this.products.set(response.data.map((product) => ({
+              ...product,
+              product_image: getApiAssetUrl(product.product_image),
+            })));
             this.pagination.set(response.pagination);
           } else {
             this.products.set([]);

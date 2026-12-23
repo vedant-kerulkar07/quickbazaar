@@ -336,12 +336,12 @@ export const verifyEmailWithToken = async (tokenHash) => {
 
         const token = tokens[0];
 
-        // Delivery Partners must use the invitation setup flow.
+        // Invited roles must use their role-specific password setup flow.
         const [users] = await connection.execute(
             `SELECT id
              FROM users
              WHERE id = ?
-             AND role != 'delivery_boy'
+             AND role = 'customer'
              FOR UPDATE`,
             [token.user_id]
         );

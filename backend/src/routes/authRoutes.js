@@ -1,4 +1,5 @@
 import express from "express";
+import { rateLimit } from "express-rate-limit";
 
 import {
     registerUser,
@@ -29,20 +30,38 @@ import {
 } from "../controllers/emailVerificationController.js";
 
 const authRoutes = express.Router();
+const loginLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false
+});
+const sensitiveAuthLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false
+});
+const verificationLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: true,
+    legacyHeaders: false
+});
 
 // ==============================
 // PUBLIC AUTH APIs
 // ==============================
 
-authRoutes.post("/register", registerUser);
+authRoutes.post("/register", sensitiveAuthLimit, registerUser);
 
-authRoutes.post("/login", loginUser);
+authRoutes.post("/login", loginLimit, loginUser);
 
 authRoutes.post("/logout", logoutUser);
 
-authRoutes.post("/forgot-password", forgotPassword);
+authRoutes.post("/forgot-password", sensitiveAuthLimit, forgotPassword);
 
-authRoutes.post("/reset-password", resetPassword);
+authRoutes.post("/reset-password", sensitiveAuthLimit, resetPassword);
 
 // ==============================
 // DELIVERY PARTNER REGISTRATION
@@ -51,10 +70,12 @@ authRoutes.post("/reset-password", resetPassword);
 // Verify invitation and create password
 authRoutes.post(
     "/delivery-partner/setup-password",
+    sensitiveAuthLimit,
     setupDeliveryBoyPassword
 );
 authRoutes.post(
     "/shop-owner/setup-password",
+    sensitiveAuthLimit,
     setupShopOwnerPassword
 );
 
@@ -64,11 +85,13 @@ authRoutes.post(
 
 authRoutes.get(
     "/verify-email/:token",
+    verificationLimit,
     verifyEmail
 );
 
 authRoutes.post(
     "/resend-verification-public",
+    sensitiveAuthLimit,
     resendVerificationEmailByEmail
 );
 
@@ -89,12 +112,14 @@ authRoutes.put("/change-password", protect, changePassword);
 authRoutes.post(
     "/send-verification",
     protect,
+    sensitiveAuthLimit,
     sendVerificationEmail
 );
 
 authRoutes.post(
     "/resend-verification",
     protect,
+    sensitiveAuthLimit,
     resendVerificationEmail
 );
 

@@ -1,19 +1,54 @@
 <div class="space-y-5">
-  <div><h1 class="text-2xl font-bold text-[#252525]">Shop Orders</h1><p class="mt-1 text-sm text-gray-500">Review and process incoming orders.</p></div>
-  @if (error()) { <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error() }}</div> }
+  <header><h1 class="text-2xl font-bold text-[#252525]">Shop Orders</h1><p class="mt-1 text-sm text-gray-500">Review customer orders and follow the allowed fulfilment steps.</p></header>
+  @if (error()) { <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error() }}</div> }
+  @if (message()) { <div role="status" class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">{{ message() }}</div> }
+  <form (ngSubmit)="load()" class="grid gap-3 rounded-xl border border-[#E8EAE5] bg-white p-4 sm:grid-cols-2 xl:grid-cols-6">
+    <label class="text-sm font-medium xl:col-span-2">Search<input name="search" [(ngModel)]="search" placeholder="Order number, customer or phone" class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3" /></label>
+    <label class="text-sm font-medium">Shop<select name="shopId" [(ngModel)]="shopId" class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] bg-white px-3"><option value="">All shops</option>@for (shop of shops(); track shop.id) { <option [value]="shop.id">{{ shop.shop_name }}</option> }</select></label>
+    <label class="text-sm font-medium">Status<select name="status" [(ngModel)]="status" class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] bg-white px-3"><option value="">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="processing">Processing</option><option value="ready_for_pickup">Ready for pickup</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
+    <label class="text-sm font-medium">From<input type="date" name="dateFrom" [(ngModel)]="dateFrom" [max]="dateTo || undefined" class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3" /></label>
+    <label class="text-sm font-medium">To<input type="date" name="dateTo" [(ngModel)]="dateTo" [min]="dateFrom || undefined" class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3" /></label>
+    <div class="flex justify-end sm:col-span-2 xl:col-span-6"><button type="submit" class="min-h-11 rounded-lg bg-[#168B45] px-5 text-sm font-semibold text-white">Apply filters</button></div>
+  </form>
   @if (isLoading()) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-sm text-gray-500">Loading orders...</div> }
-  @else if (!orders().length) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-center text-sm text-gray-500">No orders found.</div> }
-  @else { <div class="space-y-3">@for (order of orders(); track order.shop_order_id) {
-    <article class="rounded-xl border border-[#E8EAE5] bg-white p-4 sm:p-5">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div><p class="font-semibold">{{ order.shop_order_number || ('Order #' + order.shop_order_id) }}</p><p class="mt-1 text-xs text-gray-500">{{ order.delivery_full_name }} · {{ order.payment_status }} · ₹{{ order.total_amount }}</p></div>
-        <span class="w-fit rounded-full bg-[#FFF7DC] px-3 py-1 text-xs font-semibold text-[#7A5A00]">{{ order.order_status }}</span>
-      </div>
-      <div class="mt-4 flex flex-wrap gap-2">
-        @if (order.order_status === 'pending') { <button type="button" (click)="updateStatus(order,'confirmed')" class="min-h-10 rounded-lg bg-[#168B45] px-4 text-sm font-semibold text-white">Accept</button><button type="button" (click)="updateStatus(order,'cancelled')" class="min-h-10 rounded-lg border border-red-200 px-4 text-sm font-semibold text-red-600">Reject</button> }
-        @if (order.order_status === 'confirmed') { <button type="button" (click)="updateStatus(order,'processing')" class="min-h-10 rounded-lg bg-[#168B45] px-4 text-sm font-semibold text-white">Start Preparing</button> }
-        @if (order.order_status === 'processing') { <button type="button" (click)="updateStatus(order,'ready_for_pickup')" class="min-h-10 rounded-lg bg-[#168B45] px-4 text-sm font-semibold text-white">Mark Ready</button> }
-      </div>
-    </article>
-  }</div> }
+  @else if (!orders().length) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-center text-sm text-gray-500">No orders match these filters.</div> }
+  @else {
+    <section class="space-y-3">
+      @for (order of orders(); track order.shop_order_id) {
+        <article class="rounded-xl border border-[#E8EAE5] bg-white p-4 sm:p-5">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0"><p class="break-words font-semibold">{{ order.shop_order_number || ('Order #' + order.shop_order_id) }}</p><p class="mt-1 text-sm text-gray-500">{{ order.delivery_full_name }} · {{ order.delivery_phone }} · {{ order.created_at | date:'medium' }}</p><p class="mt-1 text-sm text-gray-500">{{ order.payment_method }} · {{ order.payment_status }} · ₹{{ order.total_amount }}</p></div>
+            <span class="w-fit rounded-full bg-[#FFF7DC] px-3 py-1 text-xs font-semibold text-[#7A5A00]">{{ order.order_status }}</span>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button type="button" (click)="openDetails(order)" class="min-h-10 rounded-lg border border-[#E8EAE5] px-4 text-sm font-semibold">Details</button>
+            @if (order.order_status === 'pending') { <button type="button" (click)="updateStatus(order,'confirmed')" class="min-h-10 rounded-lg bg-[#168B45] px-4 text-sm font-semibold text-white">Accept</button><button type="button" (click)="updateStatus(order,'cancelled')" class="min-h-10 rounded-lg border border-red-200 px-4 text-sm font-semibold text-red-700">Reject</button> }
+            @if (order.order_status === 'confirmed') { <button type="button" (click)="updateStatus(order,'processing')" class="min-h-10 rounded-lg bg-[#168B45] px-4 text-sm font-semibold text-white">Start preparing</button> }
+            @if (order.order_status === 'processing') { <button type="button" (click)="updateStatus(order,'ready_for_pickup')" class="min-h-10 rounded-lg bg-[#168B45] px-4 text-sm font-semibold text-white">Mark ready</button> }
+          </div>
+        </article>
+      }
+    </section>
+    <nav aria-label="Order pages" class="flex items-center justify-between rounded-xl border border-[#E8EAE5] bg-white p-4"><span class="text-sm text-gray-600">Page {{ pagination().page }} of {{ pagination().totalPages }} · {{ pagination().total }} orders</span><div class="flex gap-2"><button type="button" (click)="pageChange(pagination().page - 1)" [disabled]="pagination().page <= 1" class="min-h-10 rounded-lg border border-[#E8EAE5] px-3 text-sm disabled:opacity-50">Previous</button><button type="button" (click)="pageChange(pagination().page + 1)" [disabled]="pagination().page >= pagination().totalPages" class="min-h-10 rounded-lg border border-[#E8EAE5] px-3 text-sm disabled:opacity-50">Next</button></div></nav>
+  }
+  @if (selectedOrder(); as order) {
+    <div class="fixed inset-0 z-[60] flex justify-end bg-black/50" (click)="closeDetails()">
+      <aside role="dialog" aria-modal="true" aria-labelledby="order-details-title" class="h-full w-full max-w-2xl overflow-y-auto bg-white p-5 sm:p-7" (click)="$event.stopPropagation()">
+        <header class="flex items-start justify-between gap-3"><div><h2 id="order-details-title" class="text-xl font-bold">Order {{ order.shop_order_number }}</h2><p class="mt-1 text-sm text-gray-500">{{ order.order_status }}</p></div><button type="button" (click)="closeDetails()" aria-label="Close order details" class="min-h-10 min-w-10 rounded-lg border border-[#E8EAE5]">×</button></header>
+        @if (isDetailsLoading()) { <p class="mt-6 text-sm text-gray-500">Loading order details...</p> }
+        @else {
+          <section class="mt-6 space-y-4">
+            <div class="rounded-xl bg-[#F7F8F5] p-4"><h3 class="font-semibold">Customer</h3><p class="mt-2 text-sm">{{ order.delivery_full_name }} · {{ order.delivery_phone }}</p><p class="mt-1 text-sm">{{ order.delivery_address_line }}@if (order.delivery_landmark) {, {{ order.delivery_landmark }}} · {{ order.delivery_city }}, {{ order.delivery_state }} {{ order.delivery_postal_code }}</p></div>
+            <div class="rounded-xl bg-[#F7F8F5] p-4"><h3 class="font-semibold">Payment</h3><p class="mt-2 text-sm">{{ order.payment_method }} · {{ order.payment_status }}</p></div>
+            <div><h3 class="font-semibold">Items</h3>
+              @if (order.items?.length) { <ul class="mt-2 divide-y divide-[#E8EAE5]">@for (item of order.items; track item.order_item_id) { <li class="flex justify-between gap-3 py-3"><div><p class="font-medium">{{ item.product_name }}</p><p class="text-sm text-gray-500">{{ item.quantity }} × ₹{{ item.unit_price }} / {{ item.unit }}</p></div><p class="font-semibold">₹{{ item.item_total }}</p></li> }</ul> }
+              @else { <p class="mt-2 text-sm text-gray-500">No order items returned.</p> }
+            </div>
+            <dl class="space-y-2 border-t border-[#E8EAE5] pt-4 text-sm"><div class="flex justify-between gap-3"><dt>Subtotal</dt><dd>₹{{ order.subtotal }}</dd></div><div class="flex justify-between gap-3"><dt>Delivery fee</dt><dd>₹{{ order.delivery_fee }}</dd></div><div class="flex justify-between gap-3"><dt>Discount</dt><dd>−₹{{ order.discount_amount }}</dd></div><div class="flex justify-between gap-3 text-base font-bold"><dt>Total</dt><dd>₹{{ order.total_amount }}</dd></div></dl>
+            @if (order.notes) { <p class="rounded-xl border border-[#E8EAE5] p-4 text-sm"><strong>Notes:</strong> {{ order.notes }}</p> }
+          </section>
+        }
+      </aside>
+    </div>
+  }
 </div>

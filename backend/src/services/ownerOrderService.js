@@ -17,6 +17,12 @@ const allowedOrderStatuses = [
     "cancelled"
 ];
 
+const createError = (message, statusCode = 400) => {
+    const error = new Error(message);
+    error.statusCode = statusCode;
+    return error;
+};
+
 // ======================================
 // VALIDATE POSITIVE INTEGER
 // ======================================
@@ -33,10 +39,23 @@ const validateId = (value, message) => {
     const id = Number(value);
 
     if (!Number.isSafeInteger(id) || id <= 0) {
-        throw new Error(message);
+        throw createError(message);
     }
 
     return id;
+};
+
+const validateDate = (value, fieldName) => {
+    if (!value) return "";
+    if (
+        typeof value !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+        Number.isNaN(Date.parse(`${value}T00:00:00Z`)) ||
+        new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) !== value
+    ) {
+        throw createError(`Invalid ${fieldName}`);
+    }
+    return value;
 };
 
 // ======================================
@@ -57,7 +76,7 @@ export const getOwnerOrdersService = async (
         : validateId(query.limit, "Invalid limit");
 
     if (limit > 100) {
-        throw new Error("Limit cannot exceed 100");
+        throw createError("Limit cannot exceed 100");
     }
 
     const shopId = query.shopId
@@ -70,12 +89,27 @@ export const getOwnerOrdersService = async (
         status &&
         !allowedOrderStatuses.includes(status)
     ) {
-        throw new Error("Invalid order status");
+        throw createError("Invalid order status");
+    }
+
+    const search = typeof query.search === "string"
+        ? query.search.trim()
+        : "";
+    if (search.length > 100) {
+        throw createError("Search cannot exceed 100 characters");
+    }
+    const dateFrom = validateDate(query.dateFrom, "start date");
+    const dateTo = validateDate(query.dateTo, "end date");
+    if (dateFrom && dateTo && dateFrom > dateTo) {
+        throw createError("Start date cannot be later than end date");
     }
 
     return await getOwnerOrders(ownerId, {
         shopId,
         status,
+        search,
+        dateFrom,
+        dateTo,
         page,
         limit
     });
@@ -101,7 +135,7 @@ export const getOwnerOrderDetailsService = async (
     );
 
     if (!order) {
-        throw new Error("Order not found");
+        throw createError("Order not found", 404);
     }
 
     return order;
@@ -123,7 +157,7 @@ export const updateOwnerOrderStatusService = async (
     );
 
     if (!allowedOrderStatuses.includes(status)) {
-        throw new Error("Invalid order status");
+        throw createError("Invalid order status");
     }
 
     const order = await getOwnerOrderDetails(
@@ -132,7 +166,7 @@ export const updateOwnerOrderStatusService = async (
     );
 
     if (!order) {
-        throw new Error("Order not found");
+        throw createError("Order not found", 404);
     }
 
     const currentStatus = order.order_status;
@@ -142,7 +176,7 @@ export const updateOwnerOrderStatusService = async (
         currentStatus === "completed" ||
         currentStatus === "cancelled"
     ) {
-        throw new Error(
+        throw createError(
             "Completed or cancelled orders cannot be updated"
         );
     }
@@ -158,7 +192,7 @@ export const updateOwnerOrderStatusService = async (
     if (
         !allowedTransitions[currentStatus]?.includes(status)
     ) {
-        throw new Error(
+        throw createError(
             `Cannot change order status from ${currentStatus} to ${status}`
         );
     }
@@ -172,7 +206,7 @@ export const updateOwnerOrderStatusService = async (
             "delivered"
         ].includes(order.delivery_status)
     ) {
-        throw new Error(
+        throw createError(
             "Order cannot be cancelled after delivery has started"
         );
     }
@@ -193,23 +227,24 @@ export const updateOwnerOrderStatusService = async (
 
     } catch (error) {
         if (error.message === "ORDER_NOT_FOUND") {
-            throw new Error("Order not found");
+            throw createError("Order not found", 404);
         }
 
         if (error.message === "ORDER_ALREADY_FINAL") {
-            throw new Error(
+            throw createError(
                 "Completed or cancelled orders cannot be updated"
             );
         }
 
         if (error.message === "DELIVERY_ALREADY_STARTED") {
-            throw new Error(
+            throw createError(
                 "Order cannot be cancelled after delivery has started"
             );
         }
 
-        throw new Error(
-            "Unable to update order status. Please try again."
+        throw createError(
+            "Unable to update order status. Please try again.",
+            500
         );
     }
 };
