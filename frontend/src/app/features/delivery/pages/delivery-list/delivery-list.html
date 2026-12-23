@@ -1,0 +1,37 @@
+<header class="mb-6">
+  <p class="text-sm font-semibold text-[#168B45]">Delivery workspace</p>
+  <h1 class="mt-1 text-2xl font-extrabold">Deliveries</h1>
+</header>
+@if (successMessage()) { <div class="mb-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">{{ successMessage() }}</div> }
+@if (errorMessage()) {
+  <div class="mb-5 flex justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><span>{{ errorMessage() }}</span><button type="button" class="font-bold underline" (click)="load()">Retry</button></div>
+}
+<section class="qb-card min-w-0 p-4 sm:p-5">
+  @if (isLoading()) {
+    <div class="space-y-3 animate-pulse">@for (item of [1,2,3]; track item) { <div class="h-24 rounded-xl bg-gray-100"></div> }</div>
+  } @else if (orders().length === 0) {
+    <div class="py-12 text-center"><p class="font-semibold text-gray-700">No delivery assignments</p><p class="mt-1 text-sm text-gray-500">New assignments will appear here.</p></div>
+  } @else {
+    <div class="divide-y">
+      @for (order of orders(); track order.shop_order_id) {
+        <article class="flex min-w-0 flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="font-bold">{{ order.shop_order_number }}</h2>
+              <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-bold">{{ order.delivery_status }}</span>
+            </div>
+            <p class="mt-1 text-sm text-gray-600">{{ order.shop_name }} · {{ order.shop_address }}, {{ order.shop_city }}</p>
+            <p class="mt-1 text-xs text-gray-500">{{ order.created_at | date:'medium' }}</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            @if (pending(order)) {
+              <button type="button" class="qb-primary-button min-h-10 px-4" [disabled]="actionId() === order.shop_order_id" (click)="accept(order)">Accept</button>
+              <button type="button" class="qb-secondary-button min-h-10 px-4 text-red-600" [disabled]="actionId() === order.shop_order_id" (click)="reject(order)">Reject</button>
+            }
+            <a [routerLink]="['/delivery/active', order.shop_order_id]" class="qb-secondary-button min-h-10 px-4">Details</a>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

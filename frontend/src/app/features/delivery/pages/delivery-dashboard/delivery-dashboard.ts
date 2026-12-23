@@ -1,56 +1,96 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { DatePipe } from '@angular/common';
-import { forkJoin } from 'rxjs';
-import { API_CONFIG } from '../../../../core/config/api.config';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { finalize, forkJoin } from 'rxjs';
+import { DeliveryService } from '../../services/delivery.service';
+import { DeliveryGpsService } from '../../services/delivery-gps.service';
+import { DeliveryProfile, DeliveryOrder } from '../../models/delivery.model';
 
 @Component({
   standalone: true,
-  imports: [DatePipe],
+  imports: [RouterLink],
   templateUrl: './delivery-dashboard.html',
 })
-export class DeliveryDashboardComponent implements OnInit {
-  private readonly http = inject(HttpClient);
+export class DeliveryDashboardComponent implements OnInit, OnDestroy {
+  private readonly delivery = inject(DeliveryService);
+  readonly gps = inject(DeliveryGpsService);
   readonly isLoading = signal(true);
-  readonly isAvailable = signal(false);
   readonly errorMessage = signal('');
-  readonly profile = signal<any>(null);
-  readonly orders = signal<any[]>([]);
+  readonly profile = signal<DeliveryProfile | null>(null);
+  readonly orders = signal<DeliveryOrder[]>([]);
   readonly earnings = signal<any>({});
-  readonly earningHistory = signal<any[]>([]);
+  readonly history = signal<any[]>([]);
+  readonly todayDeliveries = signal(0);
+  readonly actionLoading = signal(false);
 
   ngOnInit(): void { this.load(); }
+  ngOnDestroy(): void {
+    // The dashboard does not own a tracking session; tracking stops when offline.
+  }
 
   load(): void {
     this.isLoading.set(true);
+    this.errorMessage.set('');
     forkJoin({
-      profile: this.http.get<any>(`${API_CONFIG.baseUrl}/auth/profile`),
-      orders: this.http.get<any>(`${API_CONFIG.baseUrl}/delivery-boy/orders`),
-      earnings: this.http.get<any>(`${API_CONFIG.baseUrl}/delivery-boy-earnings/my/summary`),
-      history: this.http.get<any>(`${API_CONFIG.baseUrl}/delivery-boy-earnings/my/history`),
-    }).subscribe({
-      next: (response) => {
-        this.profile.set(response.profile.user);
-        this.orders.set(response.orders.data || []);
-        this.earnings.set(response.earnings.data || {});
-        this.earningHistory.set(response.history.data || []);
-        this.isLoading.set(false);
+      profile: this.delivery.getProfile(),
+      orders: this.delivery.getOrders(),
+      earnings: this.delivery.getEarningsSummary(),
+      history: this.delivery.getEarningsHistory({ page: 1, limit: 5 }),
+      todayHistory: this.delivery.getHistory({
+        page: 1,
+        limit: 100,
+        status: 'delivered',
+        date_from: new Date().toISOString().slice(0, 10),
+        date_to: new Date().toISOString().slice(0, 10),
+      }),
+    }).pipe(finalize(() => this.isLoading.set(false))).subscribe({
+      next: ({ profile, orders, earnings, history, todayHistory }) => {
+        this.profile.set(profile.data);
+        this.orders.set(orders.data || []);
+        this.earnings.set(earnings.data || {});
+        this.history.set(history.data?.items || []);
+        this.todayDeliveries.set(todayHistory.data.pagination?.total || 0);
       },
-      error: (error) => {
-        this.errorMessage.set(error.error?.message || 'Unable to load dashboard data.');
-        this.isLoading.set(false);
-      },
+      error: (error) => this.errorMessage.set(error.error?.message || 'Unable to load dashboard.'),
     });
   }
 
   toggleAvailability(): void {
-    const next = !this.isAvailable();
-    this.http.patch<any>(
-      `${API_CONFIG.baseUrl}/delivery-boy/location/availability`,
-      { is_available: next }
-    ).subscribe({
-      next: () => this.isAvailable.set(next),
-      error: (error) => this.errorMessage.set(error.error?.message || 'Unable to update availability.'),
+    if (this.actionLoading()) return;
+    this.actionLoading.set(true);
+    const available = !this.isAvailable();
+    if (available) {
+      this.gps.goOnline();
+      window.setTimeout(() => {
+        if (!this.gps.errorMessage()) this.refreshProfile();
+        this.actionLoading.set(false);
+      }, 1200);
+    } else {
+      this.gps.goOffline();
+      window.setTimeout(() => {
+        this.actionLoading.set(false);
+        this.refreshProfile();
+      }, 500);
+    }
+  }
+
+  refreshProfile(): void {
+    this.delivery.getProfile().subscribe({
+      next: (response) => this.profile.set(response.data),
     });
+  }
+
+  isAvailable(): boolean {
+    return Number(this.profile()?.is_available) === 1;
+  }
+  completedOrders(): number {
+    return Number(this.earnings()?.total_deliveries || 0);
+  }
+  activeOrder(): DeliveryOrder | null {
+    return this.orders().find(order =>
+      ['assigned', 'accepted', 'picked_up', 'in_transit'].includes(order.delivery_status)
+    ) || null;
+  }
+  pendingOrders(): DeliveryOrder[] {
+    return this.orders().filter(order => ['assigned'].includes(order.delivery_status));
   }
 }

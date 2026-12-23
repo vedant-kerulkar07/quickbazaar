@@ -1,0 +1,24 @@
+<header class="mb-6"><p class="text-sm font-semibold text-[#168B45]">Updates</p><h1 class="mt-1 text-2xl font-extrabold">Notifications</h1></header>
+@if (errorMessage()) { <div class="mb-5 flex justify-between rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><span>{{ errorMessage() }}</span><button type="button" class="font-bold underline" (click)="load()">Retry</button></div> }
+<section class="qb-card overflow-hidden">
+  @if (isLoading()) { <div class="animate-pulse space-y-3 p-5">@for (item of [1,2,3]; track item) { <div class="h-20 rounded-xl bg-gray-100"></div> }</div> }
+  @else if (notifications().length === 0) { <div class="py-12 text-center"><p class="font-semibold text-gray-700">No notifications</p><p class="mt-1 text-sm text-gray-500">Assignment and payment updates will appear here.</p></div> }
+  @else {
+    <div class="divide-y">
+      @for (item of notifications(); track item.id) {
+        <article class="flex gap-3 p-4 sm:p-5">
+          <span class="mt-1 h-3 w-3 shrink-0 rounded-full"
+            [class]="item.severity === 'warning' ? 'bg-amber-500' : (item.severity === 'success' ? 'bg-green-500' : 'bg-[#168B45]')"></span>
+          <div class="min-w-0"><p class="font-bold">{{ item.title }}</p><p class="mt-1 text-sm text-gray-600">{{ item.message }}</p><p class="mt-2 text-xs text-gray-400">{{ item.occurred_at | date:'medium' }}</p></div>
+        </article>
+      }
+    </div>
+  }
+  @if (totalPages() > 1) {
+    <div class="flex items-center justify-between border-t p-4">
+      <button type="button" class="qb-secondary-button min-h-10" [disabled]="page() === 1" (click)="previous()">Previous</button>
+      <span class="text-sm text-gray-600">Page {{ page() }} of {{ totalPages() }}</span>
+      <button type="button" class="qb-secondary-button min-h-10" [disabled]="page() === totalPages()" (click)="next()">Next</button>
+    </div>
+  }
+</section>

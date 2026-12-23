@@ -8,7 +8,8 @@ import {
     markMyOrderAsPickedUp,
     markMyOrderAsInTransit,
     markMyOrderAsDelivered,
-    markMyOrderAsFailed
+    markMyOrderAsFailed,
+    rejectMyAssignedOrder
 } from "../controllers/deliveryBoyOrderController.js";
 
 import { protect } from "../middleware/authMiddleware.js";
@@ -27,6 +28,11 @@ deliveryBoyOrderRoutes.get("/", getMyAssignedOrders);
 deliveryBoyOrderRoutes.patch(
     "/:orderId/accept",
     acceptMyAssignedOrder
+);
+
+deliveryBoyOrderRoutes.patch(
+    "/:orderId/reject",
+    rejectMyAssignedOrder
 );
 
 // MARK ORDER AS PICKED UP

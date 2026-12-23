@@ -255,19 +255,50 @@ export const updateDeliveryBoyLocation = async (
     try {
         await connection.beginTransaction();
 
-        // VERIFY ACTIVE DELIVERY BOY
+        // VERIFY ACTIVE, VERIFIED AND ONLINE DELIVERY BOY
         const [users] = await connection.execute(
-            `SELECT id
-             FROM users
-             WHERE id = ?
-             AND role = 'delivery_boy'
-             AND status = 'active'
+            `SELECT u.id, dp.is_available
+             FROM users u
+             INNER JOIN delivery_boy_profiles dp
+                ON dp.delivery_boy_id = u.id
+             WHERE u.id = ?
+             AND u.role = 'delivery_boy'
+             AND u.status = 'active'
+             AND u.email_verified = 1
              LIMIT 1`,
             [deliveryBoyId]
         );
 
         if (users.length === 0) {
             throw new Error("DELIVERY_BOY_NOT_ACTIVE");
+        }
+
+        if (Number(users[0].is_available) !== 1) {
+            throw new Error("DELIVERY_BOY_OFFLINE");
+        }
+
+        // Throttle identical updates to one write every five seconds.
+        const [latestLocations] = await connection.execute(
+            `SELECT current_latitude, current_longitude, location_updated_at
+             FROM delivery_boy_profiles
+             WHERE delivery_boy_id = ?
+             FOR UPDATE`,
+            [deliveryBoyId]
+        );
+
+        if (latestLocations.length > 0) {
+            const latest = latestLocations[0];
+            const elapsedMs = latest.location_updated_at
+                ? Date.now() - new Date(latest.location_updated_at).getTime()
+                : Number.POSITIVE_INFINITY;
+            const coordinateDelta =
+                Math.abs(Number(latest.current_latitude) - latitude) +
+                Math.abs(Number(latest.current_longitude) - longitude);
+
+            if (elapsedMs >= 0 && elapsedMs < 5000 && coordinateDelta < 0.00001) {
+                await connection.commit();
+                return true;
+            }
         }
 
         // UPDATE LATEST GPS LOCATION
@@ -760,4 +791,52 @@ export const resendDeliveryBoyInvitation = async ({
     } finally {
         connection.release();
     }
+};
+
+export const getActiveDeliveryTracking = async () => {
+    const [rows] = await pool.execute(
+        `SELECT
+            u.id AS delivery_boy_id,
+            u.full_name,
+            dp.is_available,
+            dp.current_latitude,
+            dp.current_longitude,
+            dp.location_updated_at,
+            CASE
+                WHEN dp.location_updated_at IS NULL THEN 'not_available'
+                WHEN dp.location_updated_at >=
+                    DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 MINUTE)
+                THEN 'live'
+                ELSE 'stale'
+            END AS location_status,
+            so.id AS shop_order_id,
+            so.shop_order_number,
+            so.delivery_status,
+            s.id AS shop_id,
+            s.shop_name,
+            s.address_line AS shop_address,
+            s.city AS shop_city,
+            s.latitude AS shop_latitude,
+            s.longitude AS shop_longitude
+         FROM users u
+         INNER JOIN delivery_boy_profiles dp
+            ON dp.delivery_boy_id = u.id
+         LEFT JOIN shop_orders so
+            ON so.delivery_boy_id = u.id
+            AND so.delivery_status IN (
+                'assigned',
+                'accepted',
+                'picked_up',
+                'in_transit'
+            )
+         LEFT JOIN shops s
+            ON s.id = so.shop_id
+         WHERE u.role = 'delivery_boy'
+         AND u.status = 'active'
+         AND u.email_verified = 1
+         ORDER BY
+            dp.location_updated_at DESC,
+            u.full_name ASC`
+    );
+    return rows;
 };

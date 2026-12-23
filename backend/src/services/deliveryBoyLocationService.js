@@ -9,7 +9,9 @@ import {
 export const updateDeliveryBoyLocationService = async ({
     deliveryBoyId,
     latitude,
-    longitude
+    longitude,
+    accuracy,
+    timestamp
 }) => {
 
     // ======================================
@@ -48,6 +50,37 @@ export const updateDeliveryBoyLocationService = async ({
         Number(longitude) > 180
     ) {
         throw new Error("INVALID_LONGITUDE");
+    }
+
+    if (accuracy !== undefined && accuracy !== null && accuracy !== "") {
+        const parsedAccuracy = Number(accuracy);
+        if (
+            !Number.isFinite(parsedAccuracy) ||
+            parsedAccuracy < 0 ||
+            parsedAccuracy > 1000
+        ) {
+            throw new Error("INVALID_GPS_ACCURACY");
+        }
+    }
+
+    if (timestamp !== undefined && timestamp !== null && timestamp !== "") {
+        const parsedTimestamp = typeof timestamp === "number"
+            ? timestamp
+            : /^\d+$/.test(String(timestamp))
+                ? Number(timestamp)
+                : new Date(timestamp).getTime();
+
+        if (!Number.isFinite(parsedTimestamp)) {
+            throw new Error("INVALID_GPS_TIMESTAMP");
+        }
+
+        const timestampMs = String(parsedTimestamp).length === 10
+            ? parsedTimestamp * 1000
+            : parsedTimestamp;
+        const ageMs = Date.now() - timestampMs;
+        if (ageMs > 5 * 60 * 1000 || ageMs < -30 * 1000) {
+            throw new Error("STALE_GPS_TIMESTAMP");
+        }
     }
 
     // ======================================

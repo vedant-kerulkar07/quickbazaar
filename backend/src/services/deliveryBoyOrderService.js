@@ -6,7 +6,8 @@ import {
     markDeliveryOrderAsPickedUp,
     markDeliveryOrderAsInTransit,
     markDeliveryOrderAsDelivered,
-    markDeliveryOrderAsFailed
+    markDeliveryOrderAsFailed,
+    rejectDeliveryBoyOrder
 } from "../models/deliveryBoyOrderModel.js";
 
 // ======================================
@@ -174,5 +175,31 @@ export const markDeliveryOrderAsFailedService = async (
         deliveryBoyId,
         shopOrderId,
         failureReason.trim()
+    );
+};
+
+export const rejectDeliveryBoyOrderService = async (
+    deliveryBoyId,
+    shopOrderId,
+    reason
+) => {
+    if (!isPositiveInteger(deliveryBoyId)) {
+        throw new Error("INVALID_DELIVERY_BOY_ID");
+    }
+    if (!isPositiveInteger(shopOrderId)) {
+        throw new Error("INVALID_ORDER_ID");
+    }
+    if (reason !== undefined && reason !== null) {
+        if (typeof reason !== "string") {
+            throw new Error("REJECTION_REASON_TOO_LONG");
+        }
+        if (reason.trim().length > 500) {
+            throw new Error("REJECTION_REASON_TOO_LONG");
+        }
+    }
+    return await rejectDeliveryBoyOrder(
+        deliveryBoyId,
+        shopOrderId,
+        typeof reason === "string" ? reason.trim() : null
     );
 };

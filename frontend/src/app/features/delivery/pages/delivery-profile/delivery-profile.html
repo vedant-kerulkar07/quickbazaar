@@ -1,0 +1,45 @@
+<header class="mb-6">
+  <p class="text-sm font-semibold text-[#168B45]">Delivery Partner</p>
+  <h1 class="mt-1 text-2xl font-extrabold">My Profile</h1>
+</header>
+@if (errorMessage()) { <div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ errorMessage() }}</div> }
+@if (successMessage()) { <div class="mb-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">{{ successMessage() }}</div> }
+@if (isLoading()) {
+  <div class="animate-pulse rounded-xl border bg-white p-8"><div class="h-6 w-48 rounded bg-gray-200"></div><div class="mt-6 grid gap-4 sm:grid-cols-2"><div class="h-12 rounded bg-gray-100"></div><div class="h-12 rounded bg-gray-100"></div></div></div>
+} @else {
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <form class="qb-card min-w-0 p-5 sm:p-6" [formGroup]="form" (ngSubmit)="save()">
+      <h2 class="text-lg font-bold">Permitted profile fields</h2>
+      <div class="mt-5 grid gap-4 sm:grid-cols-2">
+        <label class="text-sm font-semibold text-gray-700">Full name
+          <input formControlName="full_name" class="mt-2 min-h-11 w-full rounded-xl border border-[#E8EAE5] px-3 outline-none focus:border-[#168B45]" />
+        </label>
+        <label class="text-sm font-semibold text-gray-700">Phone
+          <input formControlName="phone" class="mt-2 min-h-11 w-full rounded-xl border border-[#E8EAE5] px-3 outline-none focus:border-[#168B45]" />
+        </label>
+        <label class="text-sm font-semibold text-gray-700">Vehicle type
+          <select formControlName="vehicle_type" class="mt-2 min-h-11 w-full rounded-xl border border-[#E8EAE5] px-3 bg-white">
+            <option value="bicycle">Bicycle</option><option value="bike">Bike</option><option value="scooter">Scooter</option><option value="other">Other</option>
+          </select>
+        </label>
+        <label class="text-sm font-semibold text-gray-700">Vehicle registration
+          <input formControlName="vehicle_number" class="mt-2 min-h-11 w-full rounded-xl border border-[#E8EAE5] px-3 outline-none focus:border-[#168B45]" />
+        </label>
+        <label class="text-sm font-semibold text-gray-700 sm:col-span-2">Driving licence number
+          <input formControlName="driving_license_number" class="mt-2 min-h-11 w-full rounded-xl border border-[#E8EAE5] px-3 outline-none focus:border-[#168B45]" />
+        </label>
+      </div>
+      <button type="submit" class="qb-primary-button mt-6" [disabled]="isSaving()">{{ isSaving() ? 'Saving...' : 'Save changes' }}</button>
+    </form>
+    @if (profile(); as profile) {
+      <aside class="qb-card h-fit p-5">
+        <h2 class="text-lg font-bold">Account status</h2>
+        <dl class="mt-4 space-y-3 text-sm">
+          <div><dt class="text-gray-500">Email</dt><dd class="mt-1 break-words font-semibold">{{ profile.email }}</dd></div>
+          <div class="flex justify-between gap-3"><dt class="text-gray-500">Email verified</dt><dd class="font-semibold">{{ verified(profile) ? 'Verified' : 'Not verified' }}</dd></div>
+          <div class="flex justify-between gap-3"><dt class="text-gray-500">Approval status</dt><dd class="font-semibold">{{ profile.status }}</dd></div>
+        </dl>
+      </aside>
+    }
+  </div>
+}

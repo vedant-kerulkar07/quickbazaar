@@ -1,0 +1,29 @@
+<header class="mb-6"><p class="text-sm font-semibold text-[#168B45]">Delivery compensation</p><h1 class="mt-1 text-2xl font-extrabold">Earnings</h1></header>
+@if (errorMessage()) { <div class="mb-5 flex justify-between rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><span>{{ errorMessage() }}</span><button type="button" class="font-bold underline" (click)="load()">Retry</button></div> }
+@if (isLoading()) { <div class="grid animate-pulse gap-4 sm:grid-cols-2 lg:grid-cols-4">@for (item of [1,2,3,4]; track item) { <div class="h-28 rounded-xl bg-gray-200"></div> }</div> }
+@else if (summary(); as earnings) {
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="qb-card p-5"><p class="text-sm text-gray-500">Today</p><p class="mt-2 text-3xl font-extrabold">₹{{ earnings.periods?.today || 0 }}</p></div>
+    <div class="qb-card p-5"><p class="text-sm text-gray-500">Last 7 days</p><p class="mt-2 text-3xl font-extrabold">₹{{ earnings.periods?.week || 0 }}</p></div>
+    <div class="qb-card p-5"><p class="text-sm text-gray-500">This month</p><p class="mt-2 text-3xl font-extrabold">₹{{ earnings.periods?.month || 0 }}</p></div>
+    <div class="qb-card p-5"><p class="text-sm text-gray-500">Total earnings</p><p class="mt-2 text-3xl font-extrabold">₹{{ earnings.total_earnings || 0 }}</p></div>
+  </div>
+  <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <section class="qb-card p-5"><h2 class="text-lg font-bold">Payment status</h2><dl class="mt-4 space-y-3 text-sm"><div class="flex justify-between"><dt class="text-gray-500">Pending</dt><dd class="font-bold">₹{{ earnings.pending_earnings || 0 }}</dd></div><div class="flex justify-between"><dt class="text-gray-500">Paid</dt><dd class="font-bold">₹{{ earnings.paid_earnings || 0 }}</dd></div><div class="flex justify-between"><dt class="text-gray-500">Pending records</dt><dd class="font-bold">{{ pending().length }}</dd></div><div class="flex justify-between"><dt class="text-gray-500">Paid records</dt><dd class="font-bold">{{ paid().length }}</dd></div></dl></section>
+    <section class="qb-card p-5"><h2 class="text-lg font-bold">Delivery count</h2><p class="mt-4 text-4xl font-extrabold">{{ earnings.total_deliveries || 0 }}</p><p class="mt-1 text-sm text-gray-500">Completed delivery earnings</p></section>
+  </div>
+  <section class="qb-card mt-6 min-w-0 p-5">
+    <h2 class="text-lg font-bold">Delivery-wise earnings</h2>
+    @if (history().length === 0) { <p class="mt-4 text-sm text-gray-500">No earnings history.</p> }
+    @else {
+      <div class="mt-4 divide-y">
+        @for (item of history(); track item.earning_id) {
+          <div class="flex flex-wrap items-center justify-between gap-3 py-4">
+            <div><p class="font-bold">{{ item.shop_order_number }}</p><p class="mt-1 text-xs text-gray-500">{{ item.created_at | date:'mediumDate' }}</p></div>
+            <div class="text-right"><p class="font-bold">₹{{ item.total_amount }}</p><p class="text-xs text-gray-500">{{ item.payment_status }}</p></div>
+          </div>
+        }
+      </div>
+    }
+  </section>
+}

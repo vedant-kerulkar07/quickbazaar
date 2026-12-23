@@ -6,8 +6,39 @@ import {
     markDeliveryOrderAsPickedUpService,
     markDeliveryOrderAsInTransitService,
     markDeliveryOrderAsDeliveredService,
-    markDeliveryOrderAsFailedService
+    markDeliveryOrderAsFailedService,
+    rejectDeliveryBoyOrderService
 } from "../services/deliveryBoyOrderService.js";
+
+export const rejectMyAssignedOrder = async (req, res) => {
+    try {
+        await rejectDeliveryBoyOrderService(
+            req.user.user_id,
+            req.params.orderId,
+            req.body?.reason
+        );
+        return res.status(200).json({
+            success: true,
+            message: "Delivery assignment rejected and released."
+        });
+    } catch (error) {
+        const statusCode =
+            error.message === "INVALID_ORDER_ID" ||
+            error.message === "REJECTION_REASON_TOO_LONG"
+                ? 400
+                : error.message === "ORDER_NOT_FOUND"
+                    ? 404
+                    : error.message === "ORDER_NOT_ASSIGNED_TO_YOU"
+                        ? 403
+                        : error.message === "ORDER_CANNOT_BE_REJECTED"
+                            ? 409
+                            : 500;
+        return res.status(statusCode).json({
+            success: false,
+            message: error.message || "Failed to reject delivery assignment"
+        });
+    }
+};
 
 // ======================================
 // GET MY ASSIGNED ORDERS

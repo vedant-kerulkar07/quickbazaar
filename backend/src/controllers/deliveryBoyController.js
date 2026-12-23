@@ -8,7 +8,8 @@ import {
     updateDeliveryBoyAvailabilityService,
     getAllDeliveryBoyPerformanceService,
     getDeliveryBoyPerformanceByIdService,
-    resendDeliveryBoyInvitationService
+    resendDeliveryBoyInvitationService,
+    getActiveDeliveryTrackingService
 } from "../services/deliveryBoyService.js";
 
 export const resendDeliveryBoyInvitation = async (req, res) => {
@@ -281,6 +282,23 @@ export const getDeliveryBoyPerformance = async (req, res) => {
         return res.status(statusCode).json({
             success: false,
             message: error.message
+        });
+    }
+};
+
+export const getAdminActiveDeliveryTracking = async (req, res) => {
+    try {
+        const tracking = await getActiveDeliveryTrackingService();
+        return res.status(200).json({
+            success: true,
+            message: "Active delivery tracking fetched successfully",
+            data: tracking
+        });
+    } catch (error) {
+        console.error("GET ACTIVE DELIVERY TRACKING ERROR:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Unable to fetch active delivery tracking"
         });
     }
 };

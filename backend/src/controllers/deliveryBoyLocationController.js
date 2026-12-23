@@ -14,7 +14,9 @@ export const updateDeliveryBoyLocation = async (req, res) => {
         const result = await updateDeliveryBoyLocationService({
             deliveryBoyId: req.user.user_id,
             latitude: req.body.latitude,
-            longitude: req.body.longitude
+            longitude: req.body.longitude,
+            accuracy: req.body.accuracy,
+            timestamp: req.body.timestamp
         });
 
         return res.status(200).json({
@@ -35,7 +37,10 @@ export const updateDeliveryBoyLocation = async (req, res) => {
         const validationErrors = [
             "INVALID_DELIVERY_BOY_ID",
             "INVALID_LATITUDE",
-            "INVALID_LONGITUDE"
+            "INVALID_LONGITUDE",
+            "INVALID_GPS_ACCURACY",
+            "INVALID_GPS_TIMESTAMP",
+            "STALE_GPS_TIMESTAMP"
         ];
 
         if (validationErrors.includes(error.message)) {
@@ -69,6 +74,13 @@ export const updateDeliveryBoyLocation = async (req, res) => {
             });
         }
 
+        if (error.message === "DELIVERY_BOY_OFFLINE") {
+            return res.status(409).json({
+                success: false,
+                message: "Delivery Partner is offline"
+            });
+        }
+
         // ======================================
         // SERVER ERROR
         // ======================================
@@ -81,10 +93,55 @@ export const updateDeliveryBoyLocation = async (req, res) => {
 
 export const updateMyDeliveryAvailability = async (req, res) => {
     try {
-        await updateDeliveryBoyAvailabilityService(
-            req.user.user_id,
-            req.body.is_available
-        );
+        const isAvailable =
+            req.body.is_available === true ||
+            req.body.is_available === 1 ||
+            req.body.is_available === "1";
+        const isOffline =
+            req.body.is_available === false ||
+            req.body.is_available === 0 ||
+            req.body.is_available === "0";
+
+        if (!isAvailable && !isOffline) {
+            throw new Error("Availability must be true or false.");
+        }
+
+        if (isAvailable) {
+            await updateDeliveryBoyAvailabilityService(
+                req.user.user_id,
+                true,
+                {
+                    latitude: req.body.latitude,
+                    longitude: req.body.longitude
+                }
+            );
+
+            if (
+                req.body.latitude !== undefined &&
+                req.body.longitude !== undefined
+            ) {
+                try {
+                    await updateDeliveryBoyLocationService({
+                        deliveryBoyId: req.user.user_id,
+                        latitude: req.body.latitude,
+                        longitude: req.body.longitude,
+                        accuracy: req.body.accuracy,
+                        timestamp: req.body.timestamp
+                    });
+                } catch (error) {
+                    await updateDeliveryBoyAvailabilityService(
+                        req.user.user_id,
+                        false
+                    );
+                    throw error;
+                }
+            }
+        } else {
+            await updateDeliveryBoyAvailabilityService(
+                req.user.user_id,
+                false
+            );
+        }
 
         return res.status(200).json({
             success: true,

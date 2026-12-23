@@ -55,6 +55,21 @@ export const autoAssignDeliveryBoyToOrder = async (
     try {
         await connection.beginTransaction();
 
+        // A partner with GPS stale beyond two minutes cannot receive assignments.
+        await connection.execute(
+            `UPDATE delivery_boy_profiles dp
+             INNER JOIN users u ON u.id = dp.delivery_boy_id
+             SET dp.is_available = 0
+             WHERE dp.is_available = 1
+             AND u.status = 'active'
+             AND u.email_verified = 1
+             AND (
+                dp.location_updated_at IS NULL
+                OR dp.location_updated_at <
+                    DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 MINUTE)
+             )`
+        );
+
         // ======================================
         // LOCK ORDER
         // ======================================
@@ -137,6 +152,8 @@ export const autoAssignDeliveryBoyToOrder = async (
              AND dp.is_available = 1
              AND dp.current_latitude IS NOT NULL
              AND dp.current_longitude IS NOT NULL
+             AND dp.location_updated_at >=
+                DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 MINUTE)
 
              AND NOT EXISTS (
                 SELECT 1
@@ -155,7 +172,7 @@ export const autoAssignDeliveryBoyToOrder = async (
                 FROM delivery_assignment_history history
                 WHERE history.shop_order_id = ?
                 AND history.delivery_boy_id = u.id
-                AND history.assignment_status = 'failed'
+                AND history.assignment_status IN ('failed', 'rejected')
              )
 
              ORDER BY distance_km ASC, u.id ASC`,

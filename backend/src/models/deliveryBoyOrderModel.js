@@ -603,3 +603,85 @@ export const markDeliveryOrderAsFailed = async (
         connection.release();
     }
 };
+
+export const rejectDeliveryBoyOrder = async (
+    deliveryBoyId,
+    shopOrderId,
+    reason = null
+) => {
+    const connection = await pool.getConnection();
+
+    try {
+        await connection.beginTransaction();
+
+        const [rows] = await connection.execute(
+            `SELECT id, delivery_boy_id, delivery_status
+             FROM shop_orders
+             WHERE id = ?
+             FOR UPDATE`,
+            [shopOrderId]
+        );
+
+        if (rows.length === 0) {
+            throw new Error("ORDER_NOT_FOUND");
+        }
+
+        const order = rows[0];
+        if (Number(order.delivery_boy_id) !== Number(deliveryBoyId)) {
+            throw new Error("ORDER_NOT_ASSIGNED_TO_YOU");
+        }
+        if (order.delivery_status !== "assigned") {
+            throw new Error("ORDER_CANNOT_BE_REJECTED");
+        }
+
+        const [result] = await connection.execute(
+            `UPDATE shop_orders
+             SET delivery_status = 'pending',
+                 delivery_boy_id = NULL,
+                 order_status = 'ready_for_pickup',
+                 notes = CONCAT_WS(
+                    '\n',
+                    NULLIF(notes, ''),
+                    ?
+                 )
+             WHERE id = ?
+             AND delivery_boy_id = ?
+             AND delivery_status = 'assigned'`,
+            [
+                reason
+                    ? `Delivery assignment rejected by delivery boy ${deliveryBoyId}: ${reason}`
+                    : `Delivery assignment rejected by delivery boy ${deliveryBoyId}`,
+                shopOrderId,
+                deliveryBoyId
+            ]
+        );
+
+        if (result.affectedRows !== 1) {
+            throw new Error("ORDER_CANNOT_BE_REJECTED");
+        }
+
+        await updateAssignmentHistory(connection, {
+            shopOrderId,
+            deliveryBoyId,
+            previousStatus: "assigned",
+            newStatus: "rejected",
+            failureReason: reason,
+            completed: true
+        });
+
+        await connection.execute(
+            `UPDATE delivery_boy_profiles
+             SET is_available = 1
+             WHERE delivery_boy_id = ?`,
+            [deliveryBoyId]
+        );
+
+        await connection.commit();
+        return true;
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
+};

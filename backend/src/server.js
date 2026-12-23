@@ -6,6 +6,9 @@ import pool from "./config/database.js";
 import {
     startDeliveryAssignmentJob
 } from "./jobs/deliveryAssignmentJob.js";
+import {
+    startDeliveryLocationRetentionJob
+} from "./jobs/deliveryLocationRetentionJob.js";
 
 dotenv.config();
 
@@ -23,6 +26,7 @@ const startServer = async () => {
 
         // Start automatic delivery assignment
         startDeliveryAssignmentJob();
+        startDeliveryLocationRetentionJob();
 
         // Start Express server
         app.listen(PORT, () => {

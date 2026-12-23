@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/guards/admin.guard';
 import { shopOwnerGuard } from './core/guards/shop-owner.guard';
+import { deliveryPartnerGuard } from './core/guards/delivery-partner.guard';
 
 export const routes: Routes = [
   {
@@ -41,10 +42,46 @@ export const routes: Routes = [
         .then((m) => m.SetupShopOwnerPasswordComponent),
   },
   {
-    path: 'delivery/dashboard',
+    path: 'delivery',
+    canActivate: [deliveryPartnerGuard],
     loadComponent: () =>
-      import('./features/delivery/pages/delivery-dashboard/delivery-dashboard')
-        .then((m) => m.DeliveryDashboardComponent),
+      import('./layouts/delivery-partner-layout/delivery-partner-layout')
+        .then((m) => m.DeliveryPartnerLayoutComponent),
+    children: [
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/delivery/pages/delivery-dashboard/delivery-dashboard').then(m => m.DeliveryDashboardComponent),
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./features/delivery/pages/delivery-profile/delivery-profile').then(m => m.DeliveryProfileComponent),
+      },
+      {
+        path: 'deliveries',
+        loadComponent: () => import('./features/delivery/pages/delivery-list/delivery-list').then(m => m.DeliveryListComponent),
+      },
+      {
+        path: 'active',
+        loadComponent: () => import('./features/delivery/pages/active-delivery/active-delivery').then(m => m.ActiveDeliveryComponent),
+      },
+      {
+        path: 'active/:orderId',
+        loadComponent: () => import('./features/delivery/pages/active-delivery/active-delivery').then(m => m.ActiveDeliveryComponent),
+      },
+      {
+        path: 'history',
+        loadComponent: () => import('./features/delivery/pages/delivery-history/delivery-history').then(m => m.DeliveryHistoryComponent),
+      },
+      {
+        path: 'earnings',
+        loadComponent: () => import('./features/delivery/pages/delivery-earnings/delivery-earnings').then(m => m.DeliveryEarningsComponent),
+      },
+      {
+        path: 'notifications',
+        loadComponent: () => import('./features/delivery/pages/delivery-notifications/delivery-notifications').then(m => m.DeliveryNotificationsComponent),
+      },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+    ],
   },
 
   // Shop Owner section

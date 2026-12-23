@@ -11,7 +11,8 @@ import {
     updateDeliveryBoyAvailability,
     getAllDeliveryBoyPerformance,
     getDeliveryBoyPerformance,
-    resendDeliveryBoyInvitation
+    resendDeliveryBoyInvitation,
+    getAdminActiveDeliveryTracking
 } from "../controllers/deliveryBoyController.js";
 
 import { protect } from "../middleware/authMiddleware.js";
@@ -41,6 +42,11 @@ deliveryBoyRoutes.post(
     "/accounts",
     invitationLimit,
     createDeliveryBoyAccount
+);
+
+deliveryBoyRoutes.get(
+    "/active-tracking",
+    getAdminActiveDeliveryTracking
 );
 
 // Approve a Delivery Partner account

@@ -12,7 +12,8 @@ import {
     getAllDeliveryBoyPerformance,
     getDeliveryBoyPerformanceById,
     findDeliveryBoyByContact,
-    resendDeliveryBoyInvitation
+    resendDeliveryBoyInvitation,
+    getActiveDeliveryTracking
 } from "../models/deliveryBoyModel.js";
 
 import {
@@ -462,7 +463,8 @@ export const updateDeliveryBoyProfileService = async (
 // ======================================
 export const updateDeliveryBoyAvailabilityService = async (
     deliveryBoyId,
-    isAvailable
+    isAvailable,
+    location = null
 ) => {
     if (!isPositiveInteger(deliveryBoyId)) {
         throw createError("Invalid delivery boy ID.");
@@ -480,6 +482,48 @@ export const updateDeliveryBoyAvailabilityService = async (
 
     if (!deliveryBoy.profile_id) {
         throw createError("Delivery boy profile not found.", 404);
+    }
+
+    if (deliveryBoy.status !== "active" || Number(deliveryBoy.email_verified) !== 1) {
+        throw createError(
+            "Only active and email-verified Delivery Partners can change availability.",
+            403
+        );
+    }
+
+    if (isAvailable) {
+        let recentLocation = Boolean(
+            deliveryBoy.current_latitude !== null &&
+            deliveryBoy.current_longitude !== null &&
+            deliveryBoy.location_updated_at &&
+            new Date(deliveryBoy.location_updated_at).getTime() >=
+                Date.now() - 2 * 60 * 1000
+        );
+
+        if (location?.latitude !== undefined && location?.longitude !== undefined) {
+            if (
+                !Number.isFinite(Number(location.latitude)) ||
+                Number(location.latitude) < -90 ||
+                Number(location.latitude) > 90 ||
+                !Number.isFinite(Number(location.longitude)) ||
+                Number(location.longitude) < -180 ||
+                Number(location.longitude) > 180
+            ) {
+                throw createError("A recent valid GPS location is required.", 400);
+            }
+            recentLocation = true;
+        }
+
+        if (!recentLocation) {
+            throw createError(
+                "A recent valid GPS location is required before going online.",
+                400
+            );
+        }
+    }
+
+    if (Number(deliveryBoy.is_available) === (isAvailable ? 1 : 0)) {
+        return true;
     }
 
     const updated = await updateDeliveryBoyAvailability(
@@ -520,4 +564,8 @@ export const getDeliveryBoyPerformanceByIdService = async (
     }
 
     return performance;
+};
+
+export const getActiveDeliveryTrackingService = async () => {
+    return await getActiveDeliveryTracking();
 };

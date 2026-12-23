@@ -45,6 +45,27 @@ New endpoints:
 
 No database migration was added. Reports and notifications use existing `shops`, `shop_orders`, `shop_order_items`, and `products` data. Notifications are a live alert feed rather than a persistent read/unread inbox. Inventory movement history is not available in the existing schema or APIs and was not introduced; current stock adjustments continue through the existing owner-scoped endpoint.
 
+## Delivery Partner completion
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/delivery-boy/profile` | Authenticated partner's permitted profile and account verification details. |
+| `PUT /api/delivery-boy/profile` | Update partner-controlled personal and vehicle fields only. Admin-controlled fields are rejected. |
+| `PATCH /api/delivery-boy/orders/:orderId/reject` | Reject an assigned-but-not-yet-accepted order owned by the authenticated partner, release it and make the partner eligible again. |
+| `GET /api/delivery-boy/history?page=&limit=&status=&date_from=&date_to=` | Paginated, partner-owned delivery history using existing assignment records. |
+| `GET /api/delivery-boy-earnings/my/summary?date_from=&date_to=` | Overall earnings plus actual daily, 7-day and monthly totals. |
+| `GET /api/delivery-boy-earnings/my/history?page=&limit=&date_from=&date_to=&payment_status=` | Paginated, filtered earnings history. |
+| `GET /api/delivery-boy/notifications?page=&limit=` | Paginated partner assignment, delivery and payment alerts derived from existing records. |
+| `GET /api/admin/delivery-boys/active-tracking` | Admin-only active partner/delivery/location view. |
+
+Existing location updates remain `PUT /api/delivery-boy/location`. Updates require an active, verified and online partner. Normal updates accept optional `accuracy` and `timestamp` metadata; invalid or more than five-minute-old timestamp values are rejected. The operational stale threshold is two minutes for assignment and customer/Admin tracking. A partner is marked offline automatically when stale GPS data is encountered by assignment processing, and the partner must have a location less than two minutes old before going online.
+
+Browser GPS can be inaccurate or falsified. The backend enforces ranges, freshness, accuracy limits, online ownership and update throttling, but it cannot cryptographically prove physical location. Anomaly detection should be extended with trusted device attestation or geofencing if stronger fraud prevention is required.
+
+Location history is retained by `LOCATION_HISTORY_RETENTION_DAYS`, defaulting to 90 days (minimum 7, maximum 365). The scheduled cleanup preserves records associated with active deliveries and does not delete active delivery business records. Set the environment variable explicitly when policy requires a different retention period.
+
+The assignment rejection migration is [20261223_delivery_partner_rejection.sql](database/migrations/20261223_delivery_partner_rejection.sql). It is required because the live `delivery_assignment_history.assignment_status` enum does not contain `rejected`. Run it manually against a backup/test database before deployment; it is not executed automatically.
+
 ## Authentication hardening
 
 - JWTs are signed and verified with HS256 explicitly.

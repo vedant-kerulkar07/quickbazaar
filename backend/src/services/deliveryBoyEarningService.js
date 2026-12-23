@@ -35,22 +35,35 @@ const validateEarningId = (earningId) => {
 // GET DELIVERY BOY EARNINGS SUMMARY
 // ======================================
 export const getDeliveryBoyEarningsSummaryService = async (
-    deliveryBoyId
+    deliveryBoyId,
+    query = {}
 ) => {
     validateDeliveryBoyId(deliveryBoyId);
-
-    return await getDeliveryBoyEarningsSummary(deliveryBoyId);
+    if (query.date_from && !/^\d{4}-\d{2}-\d{2}$/.test(query.date_from)) {
+        throw new Error("INVALID_START_DATE");
+    }
+    if (query.date_to && !/^\d{4}-\d{2}-\d{2}$/.test(query.date_to)) {
+        throw new Error("INVALID_END_DATE");
+    }
+    return await getDeliveryBoyEarningsSummary(deliveryBoyId, query);
 };
 
 // ======================================
 // GET DELIVERY BOY EARNINGS HISTORY
 // ======================================
 export const getDeliveryBoyEarningsHistoryService = async (
-    deliveryBoyId
+    deliveryBoyId,
+    query = {}
 ) => {
     validateDeliveryBoyId(deliveryBoyId);
-
-    return await getDeliveryBoyEarningsHistory(deliveryBoyId);
+    const page = Number(query.page ?? 1);
+    const limit = Number(query.limit ?? 20);
+    if (!Number.isInteger(page) || page < 1) throw new Error("INVALID_PAGE");
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("INVALID_LIMIT");
+    if (query.date_from && !/^\d{4}-\d{2}-\d{2}$/.test(query.date_from)) throw new Error("INVALID_START_DATE");
+    if (query.date_to && !/^\d{4}-\d{2}-\d{2}$/.test(query.date_to)) throw new Error("INVALID_END_DATE");
+    if (query.payment_status && !["pending", "paid"].includes(query.payment_status)) throw new Error("INVALID_PAYMENT_STATUS");
+    return await getDeliveryBoyEarningsHistory(deliveryBoyId, query);
 };
 
 // ======================================

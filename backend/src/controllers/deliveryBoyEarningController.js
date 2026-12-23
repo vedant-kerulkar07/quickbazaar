@@ -17,7 +17,8 @@ export const getMyEarningsSummary = async (req, res) => {
 
         const earnings =
             await getDeliveryBoyEarningsSummaryService(
-                deliveryBoyId
+                deliveryBoyId,
+                req.query
             );
 
         return res.status(200).json({
@@ -46,7 +47,8 @@ export const getMyEarningsHistory = async (req, res) => {
 
         const earnings =
             await getDeliveryBoyEarningsHistoryService(
-                deliveryBoyId
+                deliveryBoyId,
+                req.query
             );
 
         return res.status(200).json({
