@@ -1,0 +1,30 @@
+<div class="min-h-screen bg-[#F7F8F5]">
+  @if (isSidebarOpen()) {
+    <button class="fixed inset-0 z-40 bg-black/40 lg:hidden" (click)="closeSidebar()" aria-label="Close navigation"></button>
+  }
+  <aside class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-[#E8EAE5] bg-white transition-transform lg:translate-x-0"
+    [class.-translate-x-full]="!isSidebarOpen()">
+    <div class="flex h-20 items-center gap-3 border-b border-[#E8EAE5] px-6">
+      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F8CB46] text-xl font-extrabold">Q</div>
+      <div><h1 class="text-lg font-extrabold text-[#252525]">QuickBazaar</h1><p class="text-xs text-gray-500">Shop Owner</p></div>
+    </div>
+    <nav class="flex-1 space-y-1 px-4 py-6">
+      @for (item of navigationItems; track item.route) {
+        <a [routerLink]="item.route" routerLinkActive="bg-[#FFF7DC] text-[#168B45] font-semibold"
+          (click)="closeSidebar()" class="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-gray-600 hover:bg-gray-50">
+          <span class="w-5 text-center">{{ item.icon }}</span>{{ item.label }}
+        </a>
+      }
+    </nav>
+  </aside>
+  <div class="min-h-screen lg:pl-64">
+    <header class="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-[#E8EAE5] bg-white px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center gap-3">
+        <button type="button" (click)="toggleSidebar()" class="min-h-10 min-w-10 rounded-lg border border-[#E8EAE5] lg:hidden" aria-label="Open navigation">☰</button>
+        <h2 class="text-base font-bold text-[#252525] sm:text-lg">Shop Owner Panel</h2>
+      </div>
+      <button type="button" (click)="logout()" class="min-h-10 rounded-lg border border-[#E8EAE5] px-4 text-sm font-semibold text-gray-600 hover:bg-red-50 hover:text-red-600">Logout</button>
+    </header>
+    <main class="mx-auto w-full max-w-[1600px] p-4 sm:p-6 lg:p-8"><router-outlet /></main>
+  </div>
+</div>

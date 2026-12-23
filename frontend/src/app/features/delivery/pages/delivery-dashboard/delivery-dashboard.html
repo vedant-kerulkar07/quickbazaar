@@ -1,0 +1,54 @@
+<main class="min-h-screen bg-[#F7F8F5] p-4 sm:p-6 lg:p-8">
+  <div class="mx-auto max-w-7xl">
+    <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="text-sm font-semibold text-[#168B45]">Delivery Partner</p>
+        <h1 class="mt-1 text-2xl font-extrabold text-[#252525]">Dashboard</h1>
+      </div>
+      <button type="button" (click)="toggleAvailability()" [class]="isAvailable() ? 'rounded-full bg-[#168B45] px-5 py-3 text-sm font-bold text-white' : 'rounded-full border border-gray-300 bg-white px-5 py-3 text-sm font-bold text-gray-700'">
+        {{ isAvailable() ? 'Available' : 'Unavailable' }}
+      </button>
+    </header>
+    @if (errorMessage()) { <div class="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ errorMessage() }}</div> }
+    @if (isLoading()) { <div class="rounded-xl border bg-white p-10 text-center text-gray-500">Loading dashboard...</div> }
+    @else {
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-xl border border-[#E8EAE5] bg-white p-5"><p class="text-sm text-gray-500">Total deliveries</p><p class="mt-2 text-3xl font-extrabold">{{ earnings().total_deliveries || 0 }}</p></div>
+        <div class="rounded-xl border border-[#E8EAE5] bg-white p-5"><p class="text-sm text-gray-500">Active assignments</p><p class="mt-2 text-3xl font-extrabold">{{ orders().length }}</p></div>
+        <div class="rounded-xl border border-[#E8EAE5] bg-white p-5"><p class="text-sm text-gray-500">Pending earnings</p><p class="mt-2 text-3xl font-extrabold">₹{{ earnings().pending_earnings || 0 }}</p></div>
+        <div class="rounded-xl border border-[#E8EAE5] bg-white p-5"><p class="text-sm text-gray-500">Paid earnings</p><p class="mt-2 text-3xl font-extrabold">₹{{ earnings().paid_earnings || 0 }}</p></div>
+      </div>
+
+      <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+        <section class="rounded-xl border border-[#E8EAE5] bg-white p-5">
+          <h2 class="text-lg font-bold">Assigned deliveries</h2>
+          @if (orders().length === 0) { <p class="mt-4 text-sm text-gray-500">No assigned deliveries.</p> }
+          @else {
+            <div class="mt-4 divide-y">
+              @for (order of orders(); track order.shop_order_id || order.id) {
+                <div class="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <div><p class="font-bold">{{ order.shop_order_number || 'Delivery order' }}</p><p class="text-xs text-gray-500">{{ order.delivery_status || order.assignment_status }}</p></div>
+                  <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-bold">{{ order.assignment_status || 'assigned' }}</span>
+                </div>
+              }
+            </div>
+          }
+        </section>
+        <aside class="rounded-xl border border-[#E8EAE5] bg-white p-5">
+          <h2 class="text-lg font-bold">Profile</h2>
+          @if (profile()) { <dl class="mt-4 space-y-3 text-sm"><div><dt class="text-gray-500">Name</dt><dd class="font-semibold">{{ profile().full_name }}</dd></div><div><dt class="text-gray-500">Email</dt><dd class="break-words font-semibold">{{ profile().email }}</dd></div><div><dt class="text-gray-500">Phone</dt><dd class="font-semibold">{{ profile().phone }}</dd></div></dl> }
+        </aside>
+      </div>
+
+      <section class="mt-6 rounded-xl border border-[#E8EAE5] bg-white p-5">
+        <h2 class="text-lg font-bold">Earnings history</h2>
+        @if (earningHistory().length === 0) { <p class="mt-4 text-sm text-gray-500">No earnings recorded.</p> }
+        @else {
+          <div class="mt-4 overflow-x-auto">
+            <table class="min-w-[560px] w-full text-left text-sm"><thead class="border-b text-xs uppercase text-gray-500"><tr><th class="py-3">Order</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>@for (item of earningHistory(); track item.earning_id) { <tr class="border-b last:border-0"><td class="py-3 font-semibold">{{ item.shop_order_number }}</td><td>₹{{ item.total_amount }}</td><td>{{ item.payment_status }}</td><td>{{ item.created_at | date:'mediumDate' }}</td></tr> }</tbody></table>
+          </div>
+        }
+      </section>
+    }
+  </div>
+</main>

@@ -1,4 +1,3 @@
-
 import {
     getMyBusinessHoursService,
     saveMyBusinessHoursService
@@ -24,7 +23,7 @@ const handleError = (res, error) => {
 // ======================================
 // GET MY SHOP BUSINESS HOURS
 // ======================================
-export const getMyShopBusinessHours = async (req, res) => {
+export const getMyBusinessHours = async (req, res) => {
     try {
         const { id: shopId } = req.params;
 
@@ -37,20 +36,21 @@ export const getMyShopBusinessHours = async (req, res) => {
             success: true,
             data: hours
         });
+
     } catch (error) {
         return handleError(res, error);
     }
 };
 
 // ======================================
-// SAVE MY SHOP BUSINESS HOURS
+// UPDATE MY SHOP BUSINESS HOURS
 // ======================================
-export const saveMyShopBusinessHours = async (req, res) => {
+export const updateMyBusinessHours = async (req, res) => {
     try {
         const { id: shopId } = req.params;
         const { hours } = req.body;
 
-        await saveMyBusinessHoursService(
+        const updatedHours = await saveMyBusinessHoursService(
             shopId,
             req.user.user_id,
             hours
@@ -58,8 +58,10 @@ export const saveMyShopBusinessHours = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: "Shop business hours saved successfully."
+            message: "Shop business hours saved successfully.",
+            data: updatedHours
         });
+
     } catch (error) {
         return handleError(res, error);
     }

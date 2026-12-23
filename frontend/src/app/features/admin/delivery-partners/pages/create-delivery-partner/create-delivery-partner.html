@@ -1,0 +1,202 @@
+<section class="mx-auto w-full max-w-4xl space-y-6">
+
+  <!-- Page Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+    <div>
+      <h1 class="text-xl font-extrabold tracking-tight text-[#252525] sm:text-2xl">
+        Create Delivery Partner
+      </h1>
+
+      <p class="mt-1 text-sm text-gray-500">
+        Add a new delivery partner and send an account invitation.
+      </p>
+    </div>
+
+    <a routerLink="/admin/delivery-partners"
+      class="inline-flex w-fit items-center gap-2 rounded-xl border border-[#E8EAE5] bg-white px-4 py-2.5 text-sm font-semibold text-[#252525] transition hover:border-[#168B45] hover:text-[#168B45]">
+      <span>←</span>
+      Back to partners
+    </a>
+
+  </div>
+
+  <!-- Information Banner -->
+  <div class="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
+    <span class="text-lg">ⓘ</span>
+
+    <div>
+      <p class="text-sm font-bold text-blue-900">
+        Account approval process
+      </p>
+
+      <p class="mt-1 text-xs leading-5 text-blue-800">
+        The delivery partner will receive an email invitation to create their password.
+        Their account will remain pending until an Admin approves it.
+      </p>
+    </div>
+  </div>
+
+  <!-- Create Form -->
+  <form [formGroup]="form" (ngSubmit)="submit()"
+    class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm">
+
+    <!-- Form Heading -->
+    <div class="border-b border-[#E8EAE5] px-5 py-5 sm:px-7">
+      <h2 class="text-base font-bold text-[#252525]">
+        Partner information
+      </h2>
+
+      <p class="mt-1 text-xs text-gray-500">
+        Enter the partner's personal and vehicle details.
+      </p>
+    </div>
+
+    <div class="space-y-7 p-5 sm:p-7">
+
+      <!-- Success Message -->
+      @if (successMessage()) {
+      <div class="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+        <span class="font-bold">✓</span>
+        <p>{{ successMessage() }}</p>
+      </div>
+      }
+
+      <!-- Error Message -->
+      @if (errorMessage()) {
+      <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <span class="font-bold">!</span>
+        <p>{{ errorMessage() }}</p>
+      </div>
+      }
+
+      <!-- Personal Information -->
+      <div class="space-y-4">
+
+        <div>
+          <h3 class="text-sm font-bold text-[#252525]">
+            Personal details
+          </h3>
+
+          <p class="mt-1 text-xs text-gray-500">
+            Basic contact information of the delivery partner.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
+          <!-- Full Name -->
+          <label class="block text-sm font-semibold text-gray-700">
+            Full name
+            <span class="text-red-500">*</span>
+
+            <input type="text" formControlName="full_name" placeholder="Enter full name" autocomplete="name"
+              class="mt-2 w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAF8] px-4 py-3 text-sm text-[#252525] outline-none transition placeholder:text-gray-400 focus:border-[#168B45] focus:bg-white focus:ring-2 focus:ring-[#168B45]/10">
+          </label>
+
+          <!-- Email -->
+          <label class="block text-sm font-semibold text-gray-700">
+            Email address
+            <span class="text-red-500">*</span>
+
+            <input type="email" formControlName="email" placeholder="partner@example.com" autocomplete="email"
+              class="mt-2 w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAF8] px-4 py-3 text-sm text-[#252525] outline-none transition placeholder:text-gray-400 focus:border-[#168B45] focus:bg-white focus:ring-2 focus:ring-[#168B45]/10">
+          </label>
+
+          <!-- Phone -->
+          <label class="block text-sm font-semibold text-gray-700 sm:col-span-2">
+            Phone number
+            <span class="text-red-500">*</span>
+
+            <input type="tel" formControlName="phone" placeholder="Enter phone number" autocomplete="tel"
+              class="mt-2 w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAF8] px-4 py-3 text-sm text-[#252525] outline-none transition placeholder:text-gray-400 focus:border-[#168B45] focus:bg-white focus:ring-2 focus:ring-[#168B45]/10 sm:max-w-[calc(50%-0.625rem)]">
+          </label>
+
+        </div>
+      </div>
+
+      <!-- Vehicle Information -->
+      <div class="space-y-4 border-t border-[#F0F1ED] pt-6">
+
+        <div>
+          <h3 class="text-sm font-bold text-[#252525]">
+            Vehicle details
+          </h3>
+
+          <p class="mt-1 text-xs text-gray-500">
+            Information about the vehicle used for deliveries.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
+          <!-- Vehicle Type -->
+          <label class="block text-sm font-semibold text-gray-700">
+            Vehicle type
+            <span class="text-red-500">*</span>
+
+            <select formControlName="vehicle_type"
+              class="mt-2 w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAF8] px-4 py-3 text-sm text-[#252525] outline-none transition focus:border-[#168B45] focus:bg-white focus:ring-2 focus:ring-[#168B45]/10">
+              <option value="bike">Bike</option>
+              <option value="bicycle">Bicycle</option>
+              <option value="scooter">Scooter</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+
+          <!-- Vehicle Number -->
+          <label class="block text-sm font-semibold text-gray-700">
+            Vehicle number
+            <span class="font-normal text-gray-400">(Optional)</span>
+
+            <input type="text" formControlName="vehicle_number" placeholder="e.g. MH12AB1234"
+              class="mt-2 w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAF8] px-4 py-3 text-sm uppercase text-[#252525] outline-none transition placeholder:normal-case placeholder:text-gray-400 focus:border-[#168B45] focus:bg-white focus:ring-2 focus:ring-[#168B45]/10">
+          </label>
+
+          <!-- Driving Licence -->
+          <label class="block text-sm font-semibold text-gray-700 sm:col-span-2">
+            Driving licence number
+            <span class="font-normal text-gray-400">(Optional)</span>
+
+            <input type="text" formControlName="driving_license_number" placeholder="Enter driving licence number"
+              class="mt-2 w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAF8] px-4 py-3 text-sm uppercase text-[#252525] outline-none transition placeholder:normal-case placeholder:text-gray-400 focus:border-[#168B45] focus:bg-white focus:ring-2 focus:ring-[#168B45]/10 sm:max-w-[calc(50%-0.625rem)]">
+          </label>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Form Footer -->
+    <div
+      class="flex flex-col-reverse gap-3 border-t border-[#E8EAE5] bg-[#FAFAF8] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+
+      <p class="text-xs text-gray-500">
+        <span class="text-red-500">*</span>
+        Required fields
+      </p>
+
+      <div class="flex flex-col gap-3 sm:flex-row">
+
+        <a routerLink="/admin/delivery-partners"
+          class="inline-flex items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50">
+          Cancel
+        </a>
+
+        <button type="submit" [disabled]="isLoading()"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#168B45] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#11743A] focus:outline-none focus:ring-2 focus:ring-[#168B45] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
+          @if (isLoading()) {
+          <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
+          Creating...
+          } @else {
+          Create & send invitation
+          }
+        </button>
+
+      </div>
+
+    </div>
+
+  </form>
+
+</section>

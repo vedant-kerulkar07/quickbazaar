@@ -1,0 +1,110 @@
+<header class="sticky top-0 z-50 border-b border-[#E8EAE5] bg-white">
+
+  <div class="mx-auto flex min-h-[76px] max-w-[1440px] items-center gap-5 px-4 sm:px-6 lg:px-10">
+
+    <!-- Brand -->
+    <a
+      routerLink="/customer/home"
+      class="flex shrink-0 items-center gap-2.5"
+      aria-label="QuickBazaar home"
+    >
+      <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F8CB46] text-2xl font-black text-[#168B45]">
+        Q
+      </div>
+
+      <span class="hidden text-xl font-extrabold tracking-tight text-[#252525] sm:block">
+        Quick<span class="text-[#168B45]">Bazaar</span>
+      </span>
+    </a>
+
+    <!-- Delivery Location -->
+    <button
+      type="button"
+      class="hidden min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-[#F7F8F5] md:flex"
+    >
+      <svg viewBox="0 0 24 24" fill="none" class="h-6 w-6 shrink-0 text-[#168B45]" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/>
+        <circle cx="12" cy="10" r="2.5"/>
+      </svg>
+
+      <span class="min-w-0">
+        <span class="block text-[11px] font-medium text-gray-500">Deliver to</span>
+        <span class="block truncate text-sm font-bold text-[#252525]">Select your location</span>
+      </span>
+
+      <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4 shrink-0 text-gray-500" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 9 6 6 6-6"/>
+      </svg>
+    </button>
+
+    <!-- Search -->
+    <button
+      type="button"
+      class="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl border border-[#E8EAE5] bg-[#F7F8F5] px-4 text-left transition hover:border-[#168B45]/40 hover:bg-white"
+    >
+      <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5 shrink-0 text-gray-500" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/>
+        <path d="m20 20-4-4"/>
+      </svg>
+
+      <span class="truncate text-sm text-gray-500">
+        Search for products, brands and more
+      </span>
+
+      <span class="ml-auto hidden text-xs text-gray-400 lg:block">Search</span>
+    </button>
+
+    <!-- Account -->
+    <button
+      type="button"
+      class="hidden shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-[#252525] transition hover:bg-[#F7F8F5] sm:flex"
+    >
+      <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5 text-[#168B45]" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M5 21a7 7 0 0 1 14 0"/>
+      </svg>
+      Account
+    </button>
+
+    <!-- Cart -->
+    <button
+      type="button"
+      class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#168B45] text-white transition hover:bg-[#116F37]"
+      aria-label="Shopping cart"
+    >
+      <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 3h2l2.5 12.5a2 2 0 0 0 2 1.5h7.8a2 2 0 0 0 2-1.5L21 8H6"/>
+        <circle cx="10" cy="21" r="1"/>
+        <circle cx="18" cy="21" r="1"/>
+      </svg>
+
+      <span class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-[#F8CB46] px-1 text-[10px] font-bold text-[#252525]">
+        0
+      </span>
+    </button>
+
+  </div>
+
+  <!-- Mobile delivery location -->
+  <div class="border-t border-[#E8EAE5] px-4 py-2.5 md:hidden">
+    <button type="button" class="flex w-full items-center gap-2 text-left">
+      <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5 shrink-0 text-[#168B45]" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/>
+        <circle cx="12" cy="10" r="2.5"/>
+      </svg>
+
+      <span class="text-xs font-medium text-gray-500">Deliver to:</span>
+      <span class="truncate text-xs font-bold text-[#252525]">Select your location</span>
+
+      <svg viewBox="0 0 24 24" fill="none" class="ml-auto h-4 w-4 shrink-0 text-gray-500" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 9 6 6 6-6"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Mobile Categories -->
+  <div class="border-t border-[#E8EAE5] px-4 py-2.5 lg:hidden">
+    <app-category-drawer />
+  </div>
+
+</header>

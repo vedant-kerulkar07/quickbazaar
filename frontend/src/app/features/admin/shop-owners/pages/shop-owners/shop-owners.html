@@ -1,0 +1,232 @@
+<div class="mx-auto max-w-5xl space-y-6">
+
+  <!-- Page heading -->
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight text-[#252525]">
+      Shop Owner Management
+    </h1>
+    <p class="mt-1 text-sm text-gray-500">
+      Create and manage Shop Owner accounts for QuickBazaar.
+    </p>
+  </div>
+
+  <!-- Success message -->
+  @if (successMessage()) {
+    <div class="rounded-xl border border-green-200 bg-green-50 p-4">
+      <p class="text-sm font-semibold text-green-800">
+        {{ successMessage() }}
+      </p>
+    </div>
+  }
+
+  <!-- Error message -->
+  @if (errorMessage()) {
+    <div class="rounded-xl border border-red-200 bg-red-50 p-4">
+      <p class="text-sm font-medium text-red-700">
+        {{ errorMessage() }}
+      </p>
+    </div>
+  }
+
+  <!-- Create account form -->
+  <section class="rounded-xl border border-[#E8EAE5] bg-white p-5 sm:p-7">
+
+    <div class="mb-6 border-b border-[#E8EAE5] pb-5">
+      <h2 class="text-lg font-semibold text-[#252525]">
+        Create Shop Owner Account
+      </h2>
+      <p class="mt-1 text-sm text-gray-500">
+        Enter the Shop Owner's details. A secure 15-minute invitation will be emailed automatically.
+      </p>
+    </div>
+
+    <form
+      [formGroup]="ownerForm"
+      (ngSubmit)="createShopOwner()"
+      class="space-y-5"
+    >
+
+      <!-- Full name -->
+      <div>
+        <label for="full_name" class="mb-2 block text-sm font-semibold text-gray-700">
+          Full Name <span class="text-red-500">*</span>
+        </label>
+
+        <input
+          id="full_name"
+          type="text"
+          formControlName="full_name"
+          placeholder="Enter Shop Owner's full name"
+          autocomplete="name"
+          class="min-h-12 w-full rounded-lg border border-[#E8EAE5] px-4 text-sm outline-none transition focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/10"
+        />
+
+        @if (fullName.touched && fullName.invalid) {
+          <p class="mt-1 text-xs text-red-600">
+            @if (fullName.hasError('required')) {
+              Full name is required.
+            } @else if (fullName.hasError('minlength')) {
+              Name must contain at least 2 characters.
+            } @else if (fullName.hasError('maxlength')) {
+              Name cannot exceed 100 characters.
+            }
+          </p>
+        }
+      </div>
+
+      <!-- Email -->
+      <div>
+        <label for="email" class="mb-2 block text-sm font-semibold text-gray-700">
+          Email Address <span class="text-red-500">*</span>
+        </label>
+
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="owner@example.com"
+          autocomplete="email"
+          class="min-h-12 w-full rounded-lg border border-[#E8EAE5] px-4 text-sm outline-none transition focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/10"
+        />
+
+        @if (email.touched && email.invalid) {
+          <p class="mt-1 text-xs text-red-600">
+            @if (email.hasError('required')) {
+              Email address is required.
+            } @else if (email.hasError('email')) {
+              Enter a valid email address.
+            }
+          </p>
+        }
+      </div>
+
+      <!-- Phone -->
+      <div>
+        <label for="phone" class="mb-2 block text-sm font-semibold text-gray-700">
+          Phone Number <span class="text-red-500">*</span>
+        </label>
+
+        <input
+          id="phone"
+          type="tel"
+          formControlName="phone"
+          placeholder="Enter phone number"
+          autocomplete="tel"
+          maxlength="15"
+          class="min-h-12 w-full rounded-lg border border-[#E8EAE5] px-4 text-sm outline-none transition focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/10"
+        />
+
+        @if (phone.touched && phone.invalid) {
+          <p class="mt-1 text-xs text-red-600">
+            @if (phone.hasError('required')) {
+              Phone number is required.
+            } @else if (phone.hasError('pattern')) {
+              Enter 10 to 15 digits without spaces or symbols.
+            }
+          </p>
+        }
+      </div>
+
+      <!-- Information -->
+      <div class="rounded-lg bg-[#F7F8F5] p-4">
+        <p class="text-sm font-medium text-gray-700">
+          Account information
+        </p>
+        <p class="mt-1 text-xs leading-5 text-gray-500">
+          The Shop Owner sets their own password using the secure invitation email.
+          The account remains pending until an administrator approves it.
+        </p>
+      </div>
+
+      <!-- Submit -->
+      <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+
+        <button
+          type="button"
+          (click)="ownerForm.reset()"
+          [disabled]="isLoading()"
+          class="min-h-11 rounded-lg border border-[#E8EAE5] px-5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+        >
+          Clear Form
+        </button>
+
+        <button
+          type="submit"
+          [disabled]="isLoading()"
+          class="min-h-11 rounded-lg bg-[#168B45] px-6 text-sm font-semibold text-white transition hover:bg-[#116f37] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          @if (isLoading()) {
+            Creating Account...
+          } @else {
+            Create Shop Owner
+          }
+        </button>
+
+      </div>
+    </form>
+  </section>
+
+  <!-- Created account details -->
+  @if (createdOwner(); as owner) {
+    <section class="rounded-xl border border-green-200 bg-white p-5 sm:p-7">
+
+      <div class="mb-5 flex items-center gap-3">
+        <div class="flex size-11 items-center justify-center rounded-full bg-green-100 text-xl text-green-700">
+          ✓
+        </div>
+
+        <div>
+          <h2 class="font-semibold text-gray-900">
+            Account Created Successfully
+          </h2>
+          <p class="text-xs text-gray-500">
+            Shop Owner account is ready.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+
+        <div class="rounded-lg bg-[#F7F8F5] p-4">
+          <p class="text-xs text-gray-500">Full Name</p>
+          <p class="mt-1 font-semibold text-gray-800">
+            {{ owner.full_name }}
+          </p>
+        </div>
+
+        <div class="rounded-lg bg-[#F7F8F5] p-4">
+          <p class="text-xs text-gray-500">Email</p>
+          <p class="mt-1 break-all font-semibold text-gray-800">
+            {{ owner.email }}
+          </p>
+        </div>
+
+        <div class="rounded-lg bg-[#F7F8F5] p-4">
+          <p class="text-xs text-gray-500">Phone</p>
+          <p class="mt-1 font-semibold text-gray-800">
+            {{ owner.phone }}
+          </p>
+        </div>
+
+        <div class="rounded-lg bg-[#F7F8F5] p-4">
+          <p class="text-xs text-gray-500">Account Status</p>
+          <p class="mt-1 font-semibold text-green-700">
+            {{ owner.status }}
+          </p>
+        </div>
+
+      </div>
+
+
+      <button
+        type="button"
+        (click)="dismissCreatedOwner()"
+        class="mt-5 min-h-10 rounded-lg border border-[#E8EAE5] px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+      >
+        Close Account Details
+      </button>
+
+    </section>
+  }
+
+</div>

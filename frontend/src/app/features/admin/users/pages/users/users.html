@@ -1,0 +1,264 @@
+<div class="space-y-6">
+
+  <!-- Page heading -->
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-[#252525]">
+        User Management
+      </h1>
+      <p class="mt-1 text-sm text-gray-500">
+        View and manage all QuickBazaar user accounts.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="loadUsers()"
+      [disabled]="isLoading()"
+      class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#E8EAE5] bg-white px-4 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+    >
+      <span>↻</span>
+      Refresh
+    </button>
+  </div>
+
+  <!-- Filters -->
+  <div class="rounded-xl border border-[#E8EAE5] bg-white p-4">
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+
+      <!-- Search -->
+      <div>
+        <label class="mb-2 block text-sm font-medium text-gray-700">
+          Search users
+        </label>
+
+        <input
+          #searchInput
+          type="search"
+          placeholder="Name, email or phone..."
+          [value]="searchTerm()"
+          (input)="onSearchChange(searchInput.value)"
+          class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm outline-none transition focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/10"
+        />
+      </div>
+
+      <!-- Role filter -->
+      <div>
+        <label class="mb-2 block text-sm font-medium text-gray-700">
+          Filter by role
+        </label>
+
+        <select
+          [value]="selectedRole()"
+          (change)="onRoleChange($any($event.target).value)"
+          class="min-h-11 w-full rounded-lg border border-[#E8EAE5] bg-white px-3 text-sm outline-none focus:border-[#168B45]"
+        >
+          <option value="">All roles</option>
+          <option value="customer">Customer</option>
+          <option value="shop_owner">Shop Owner</option>
+          <option value="delivery_boy">Delivery Partner</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+
+      <!-- Status filter -->
+      <div>
+        <label class="mb-2 block text-sm font-medium text-gray-700">
+          Filter by status
+        </label>
+
+        <select
+          [value]="selectedStatus()"
+          (change)="onStatusChange($any($event.target).value)"
+          class="min-h-11 w-full rounded-lg border border-[#E8EAE5] bg-white px-3 text-sm outline-none focus:border-[#168B45]"
+        >
+          <option value="">All statuses</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+          <option value="blocked">Blocked</option>
+          <option value="pending">Pending</option>
+        </select>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Error message -->
+  @if (errorMessage()) {
+    <div class="flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-sm text-red-700">
+        {{ errorMessage() }}
+      </p>
+
+      <button
+        type="button"
+        (click)="loadUsers()"
+        class="text-sm font-semibold text-red-700 underline"
+      >
+        Try again
+      </button>
+    </div>
+  }
+
+  <!-- Users table -->
+  <div class="overflow-hidden rounded-xl border border-[#E8EAE5] bg-white">
+
+    <div class="border-b border-[#E8EAE5] px-4 py-4 sm:px-6">
+      <h2 class="font-semibold text-[#252525]">
+        All Users
+      </h2>
+      <p class="mt-1 text-xs text-gray-500">
+        Manage account access and user information.
+      </p>
+    </div>
+
+    @if (isLoading()) {
+      <div class="space-y-4 p-6">
+        @for (item of [1, 2, 3, 4, 5]; track item) {
+          <div class="h-12 animate-pulse rounded-lg bg-gray-100"></div>
+        }
+      </div>
+    } @else if (users().length === 0 && !errorMessage()) {
+      <div class="px-4 py-16 text-center">
+        <div class="mb-3 text-4xl">👥</div>
+        <h3 class="font-semibold text-gray-800">
+          No users found
+        </h3>
+        <p class="mt-1 text-sm text-gray-500">
+          Try changing your search or filter options.
+        </p>
+      </div>
+    } @else if (users().length > 0) {
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[850px] text-left text-sm">
+
+          <thead class="bg-[#F7F8F5] text-xs uppercase tracking-wide text-gray-500">
+            <tr>
+              <th class="px-6 py-4 font-semibold">User</th>
+              <th class="px-6 py-4 font-semibold">Phone</th>
+              <th class="px-6 py-4 font-semibold">Role</th>
+              <th class="px-6 py-4 font-semibold">Joined</th>
+              <th class="px-6 py-4 font-semibold">Status</th>
+              <th class="px-6 py-4 font-semibold">Account action</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-[#E8EAE5]">
+
+            @for (user of users(); track user.user_id) {
+              <tr class="transition hover:bg-gray-50">
+
+                <!-- User information -->
+                <td class="px-6 py-4">
+                  <div class="font-semibold text-gray-800">
+                    {{ user.full_name }}
+                  </div>
+
+                  <div class="mt-1 text-xs text-gray-500">
+                    {{ user.email }}
+                  </div>
+
+                  @if (user.email_verified) {
+                    <span class="mt-1 inline-block text-xs font-medium text-[#168B45]">
+                      ✓ Email verified
+                    </span>
+                  } @else {
+                    <span class="mt-1 inline-block text-xs text-gray-400">
+                      Email not verified
+                    </span>
+                  }
+                </td>
+
+                <!-- Phone -->
+                <td class="px-6 py-4 text-gray-600">
+                  {{ user.phone }}
+                </td>
+
+                <!-- Role -->
+                <td class="px-6 py-4">
+                  <span class="inline-flex rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">
+                    {{ getRoleLabel(user.role) }}
+                  </span>
+                </td>
+
+                <!-- Joined date -->
+                <td class="px-6 py-4 text-gray-600">
+                  {{ user.created_at | date:'dd MMM yyyy' }}
+                </td>
+
+                <!-- Status -->
+                <td class="px-6 py-4">
+                  <span
+                    class="inline-flex rounded-full px-3 py-1 text-xs font-semibold"
+                    [class.bg-green-50]="user.status === 'active'"
+                    [class.text-green-700]="user.status === 'active'"
+                    [class.bg-red-50]="user.status === 'blocked'"
+                    [class.text-red-700]="user.status === 'blocked'"
+                    [class.bg-yellow-50]="user.status === 'pending'"
+                    [class.text-yellow-700]="user.status === 'pending'"
+                    [class.bg-gray-100]="user.status === 'inactive'"
+                    [class.text-gray-600]="user.status === 'inactive'"
+                  >
+                    {{ getStatusLabel(user.status) }}
+                  </span>
+                </td>
+
+                <!-- Account action -->
+                <td class="px-6 py-4">
+                  <select
+                    #statusSelect
+                    [value]="user.status"
+                    [disabled]="user.role === 'admin' || user.user_id === 2"
+                    (change)="updateUserStatus(user, $any($event.target).value)"
+                    class="min-h-9 rounded-lg border border-[#E8EAE5] bg-white px-2 text-xs font-medium outline-none focus:border-[#168B45] disabled:cursor-not-allowed disabled:bg-gray-100 disabled:opacity-50"
+                  >
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="blocked">Blocked</option>
+                  </select>
+                </td>
+
+              </tr>
+            }
+
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="flex flex-col gap-3 border-t border-[#E8EAE5] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+
+        <p class="text-xs text-gray-500">
+          Page {{ currentPage() }} ·
+          Showing {{ users().length }} users
+        </p>
+
+        <div class="flex items-center gap-2">
+
+          <button
+            type="button"
+            (click)="goToPreviousPage()"
+            [disabled]="currentPage() === 1"
+            class="min-h-9 rounded-lg border border-[#E8EAE5] px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Previous
+          </button>
+
+          <button
+            type="button"
+            (click)="goToNextPage()"
+            [disabled]="users().length < pageSize"
+            class="min-h-9 rounded-lg bg-[#168B45] px-4 text-sm font-medium text-white hover:bg-[#116f37] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Next
+          </button>
+
+        </div>
+      </div>
+
+    }
+
+  </div>
+
+</div>

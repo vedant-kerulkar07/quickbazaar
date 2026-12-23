@@ -1,0 +1,411 @@
+<div class="space-y-6">
+
+  <!-- Page heading -->
+  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div>
+      <h1 class="text-2xl font-bold text-[#252525]">
+        Shops Management
+      </h1>
+      <p class="mt-1 text-sm text-gray-500">
+        View and manage all registered shops on QuickBazaar.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="loadShops()"
+      [disabled]="isLoading()"
+      class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#E8EAE5] bg-white px-4 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+    >
+      <span>↻</span>
+      Refresh
+    </button>
+  </div>
+
+  <!-- Notifications -->
+  @if (successMessage()) {
+    <div class="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+      {{ successMessage() }}
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="flex flex-col justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center">
+      <span>{{ errorMessage() }}</span>
+      <button
+        type="button"
+        (click)="loadShops()"
+        class="font-semibold underline"
+      >
+        Try again
+      </button>
+    </div>
+  }
+
+  <!-- Search and filters -->
+  <section class="rounded-2xl border border-[#E8EAE5] bg-white p-4 sm:p-5">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-[1fr_220px]">
+
+      <div>
+        <label for="shop-search" class="mb-2 block text-sm font-semibold text-gray-700">
+          Search shops
+        </label>
+
+        <div class="relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+            ⌕
+          </span>
+
+          <input
+            id="shop-search"
+            type="search"
+            [value]="searchTerm()"
+            (input)="onSearchChange($any($event.target).value)"
+            placeholder="Search by shop name, city, email or phone..."
+            class="h-11 w-full rounded-lg border border-[#E8EAE5] bg-white pl-10 pr-4 text-sm outline-none transition focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/10"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label for="shop-status" class="mb-2 block text-sm font-semibold text-gray-700">
+          Filter by status
+        </label>
+
+        <select
+          id="shop-status"
+          [value]="selectedStatus()"
+          (change)="onStatusChange($any($event.target).value)"
+          class="h-11 w-full rounded-lg border border-[#E8EAE5] bg-white px-3 text-sm outline-none focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/10"
+        >
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+          <option value="blocked">Blocked</option>
+        </select>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Shops table -->
+  <section class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white">
+
+    <div class="flex flex-col justify-between gap-2 border-b border-[#E8EAE5] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
+      <div>
+        <h2 class="font-bold text-[#252525]">Registered Shops</h2>
+        <p class="mt-1 text-xs text-gray-500">
+          {{ shops().length }} shops on this page
+        </p>
+      </div>
+    </div>
+
+    @if (isLoading()) {
+      <div class="space-y-4 p-5">
+        @for (item of [1, 2, 3, 4, 5]; track item) {
+          <div class="h-14 animate-pulse rounded-lg bg-gray-100"></div>
+        }
+      </div>
+    } @else if (shops().length === 0) {
+      <div class="px-5 py-16 text-center">
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF7DC] text-2xl">
+          ▣
+        </div>
+        <h3 class="mt-4 font-bold text-[#252525]">No shops found</h3>
+        <p class="mt-1 text-sm text-gray-500">
+          Try changing your search or status filter.
+        </p>
+      </div>
+    } @else {
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[850px] text-left text-sm">
+
+          <thead class="bg-[#F7F8F5] text-xs uppercase tracking-wide text-gray-500">
+            <tr>
+              <th class="px-5 py-4 font-semibold">Shop</th>
+              <th class="px-5 py-4 font-semibold">Contact</th>
+              <th class="px-5 py-4 font-semibold">Location</th>
+              <th class="px-5 py-4 font-semibold">Status</th>
+              <th class="px-5 py-4 font-semibold">Registered</th>
+              <th class="px-5 py-4 text-right font-semibold">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-[#E8EAE5]">
+
+            @for (shop of shops(); track shop.shop_id) {
+              <tr class="transition hover:bg-gray-50">
+
+                <!-- Shop -->
+                <td class="px-5 py-4">
+                  <div class="flex items-center gap-3">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#FFF7DC] font-bold text-[#8B6914]">
+                      @if (shop.shop_image) {
+                        <img
+                          [src]="shop.shop_image"
+                          [alt]="shop.shop_name"
+                          class="h-full w-full object-cover"
+                        />
+                      } @else {
+                        {{ shop.shop_name.charAt(0).toUpperCase() }}
+                      }
+                    </div>
+
+                    <div class="min-w-0">
+                      <p class="font-semibold text-[#252525]">
+                        {{ shop.shop_name }}
+                      </p>
+                      <p class="mt-1 text-xs text-gray-400">
+                        ID: #{{ shop.shop_id }}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Contact -->
+                <td class="px-5 py-4">
+                  <p class="text-gray-700">{{ shop.email }}</p>
+                  <p class="mt-1 text-xs text-gray-500">{{ shop.phone }}</p>
+                </td>
+
+                <!-- Location -->
+                <td class="px-5 py-4">
+                  <p class="text-gray-700">{{ shop.city }}</p>
+                  <p class="mt-1 text-xs text-gray-500">{{ shop.state }}</p>
+                </td>
+
+                <!-- Status -->
+                <td class="px-5 py-4">
+                  <span
+                    class="inline-flex rounded-full px-3 py-1 text-xs font-semibold"
+                    [class]="getStatusClass(shop.status)"
+                  >
+                    {{ getStatusLabel(shop.status) }}
+                  </span>
+                </td>
+
+                <!-- Registration date -->
+                <td class="px-5 py-4 text-gray-600">
+                  {{ shop.created_at | date:'dd MMM yyyy' }}
+                </td>
+
+                <!-- Actions -->
+                <td class="px-5 py-4">
+                  <div class="flex items-center justify-end gap-2">
+
+                    <button
+                      type="button"
+                      (click)="viewShop(shop)"
+                      class="rounded-lg border border-[#E8EAE5] px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                    >
+                      View
+                    </button>
+
+                    <select
+                      [value]="shop.status"
+                      [disabled]="isUpdating()"
+                      (change)="updateShopStatus(shop, $any($event.target).value)"
+                      [attr.aria-label]="'Change status for ' + shop.shop_name"
+                      class="max-w-28 rounded-lg border border-[#E8EAE5] bg-white px-2 py-2 text-xs font-semibold text-gray-700 outline-none focus:border-[#168B45] disabled:opacity-50"
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                      <option value="blocked">Blocked</option>
+                    </select>
+
+                  </div>
+                </td>
+
+              </tr>
+            }
+
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="flex flex-col justify-between gap-3 border-t border-[#E8EAE5] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
+
+        <p class="text-xs text-gray-500">
+          Page {{ currentPage() }}
+        </p>
+
+        <div class="flex items-center gap-2">
+
+          <button
+            type="button"
+            (click)="goToPreviousPage()"
+            [disabled]="currentPage() === 1 || isLoading()"
+            class="rounded-lg border border-[#E8EAE5] px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Previous
+          </button>
+
+          <button
+            type="button"
+            (click)="goToNextPage()"
+            [disabled]="shops().length < pageSize || isLoading()"
+            class="rounded-lg bg-[#168B45] px-4 py-2 text-sm font-semibold text-white hover:bg-[#116F37] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Next
+          </button>
+
+        </div>
+      </div>
+
+    }
+
+  </section>
+
+</div>
+
+<!-- Shop details modal -->
+@if (selectedShop(); as shop) {
+  <div
+    class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
+    (click)="closeShopDetails()"
+  >
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shop-details-title"
+      class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+
+      <div class="flex items-center justify-between border-b border-[#E8EAE5] px-5 py-4 sm:px-6">
+        <div>
+          <h2 id="shop-details-title" class="text-lg font-bold text-[#252525]">
+            Shop Details
+          </h2>
+          <p class="mt-1 text-xs text-gray-500">
+            Shop ID: #{{ shop.shop_id }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="closeShopDetails()"
+          aria-label="Close shop details"
+          class="flex h-9 w-9 items-center justify-center rounded-lg text-xl text-gray-500 hover:bg-gray-100"
+        >
+          ×
+        </button>
+      </div>
+
+      <div class="space-y-5 p-5 sm:p-6">
+
+        @if (shop.shop_image) {
+          <img
+            [src]="shop.shop_image"
+            [alt]="shop.shop_name"
+            class="h-44 w-full rounded-xl object-cover"
+          />
+        }
+
+        <div>
+          <h3 class="text-xl font-bold text-[#252525]">
+            {{ shop.shop_name }}
+          </h3>
+          <p class="mt-1 text-sm text-gray-500">
+            {{ shop.description || 'No shop description available.' }}
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+          <div class="rounded-xl bg-[#F7F8F5] p-4">
+            <p class="text-xs font-medium text-gray-500">Owner ID</p>
+            <p class="mt-1 font-semibold text-[#252525]">
+              #{{ shop.shop_owner_id }}
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-[#F7F8F5] p-4">
+            <p class="text-xs font-medium text-gray-500">Status</p>
+            <span
+              class="mt-2 inline-flex rounded-full px-3 py-1 text-xs font-semibold"
+              [class]="getStatusClass(shop.status)"
+            >
+              {{ getStatusLabel(shop.status) }}
+            </span>
+          </div>
+
+          <div class="rounded-xl bg-[#F7F8F5] p-4">
+            <p class="text-xs font-medium text-gray-500">Email</p>
+            <p class="mt-1 break-all text-sm font-semibold text-[#252525]">
+              {{ shop.email }}
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-[#F7F8F5] p-4">
+            <p class="text-xs font-medium text-gray-500">Phone</p>
+            <p class="mt-1 text-sm font-semibold text-[#252525]">
+              {{ shop.phone }}
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-[#F7F8F5] p-4 sm:col-span-2">
+            <p class="text-xs font-medium text-gray-500">Full Address</p>
+            <p class="mt-1 text-sm font-semibold text-[#252525]">
+              {{ shop.address_line }},
+              {{ shop.city }},
+              {{ shop.state }} - {{ shop.postal_code }}
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-[#F7F8F5] p-4">
+            <p class="text-xs font-medium text-gray-500">Availability Mode</p>
+            <p class="mt-1 text-sm font-semibold text-[#252525]">
+              {{ shop.availability_mode }}
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-[#F7F8F5] p-4">
+            <p class="text-xs font-medium text-gray-500">Accepting Orders</p>
+            <p class="mt-1 text-sm font-semibold text-[#252525]">
+              {{ shop.accepting_orders ? 'Yes' : 'No' }}
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-[#F7F8F5] p-4">
+            <p class="text-xs font-medium text-gray-500">Preparation Time</p>
+            <p class="mt-1 text-sm font-semibold text-[#252525]">
+              {{ shop.preparation_time }} minutes
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-[#F7F8F5] p-4">
+            <p class="text-xs font-medium text-gray-500">Timezone</p>
+            <p class="mt-1 text-sm font-semibold text-[#252525]">
+              {{ shop.timezone }}
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-[#F7F8F5] p-4">
+            <p class="text-xs font-medium text-gray-500">Registered On</p>
+            <p class="mt-1 text-sm font-semibold text-[#252525]">
+              {{ shop.created_at | date:'dd MMM yyyy, hh:mm a' }}
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="flex justify-end border-t border-[#E8EAE5] px-5 py-4 sm:px-6">
+        <button
+          type="button"
+          (click)="closeShopDetails()"
+          class="rounded-lg bg-[#168B45] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#116F37]"
+        >
+          Close
+        </button>
+      </div>
+
+    </section>
+  </div>
+}

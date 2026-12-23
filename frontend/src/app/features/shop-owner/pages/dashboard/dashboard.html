@@ -1,0 +1,34 @@
+<div class="space-y-6">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div><h1 class="text-2xl font-bold text-[#252525]">Shop Dashboard</h1><p class="mt-1 text-sm text-gray-500">Live overview of your shops, stock and orders.</p></div>
+    <button type="button" (click)="refresh()" [disabled]="isLoading()" class="min-h-11 rounded-lg bg-[#168B45] px-5 text-sm font-semibold text-white disabled:opacity-60">Refresh</button>
+  </div>
+  @if (errorMessage()) { <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ errorMessage() }}</div> }
+  @if (isLoading()) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-center text-sm text-gray-500">Loading dashboard...</div> }
+  @else {
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div class="rounded-xl border border-[#E8EAE5] bg-white p-4 sm:p-5"><p class="text-xs text-gray-500">Shops</p><p class="mt-2 text-2xl font-bold">{{ shops().length }}</p></div>
+      <div class="rounded-xl border border-[#E8EAE5] bg-white p-4 sm:p-5"><p class="text-xs text-gray-500">Recent orders</p><p class="mt-2 text-2xl font-bold">{{ orders().length }}</p></div>
+      <div class="rounded-xl border border-[#E8EAE5] bg-white p-4 sm:p-5"><p class="text-xs text-gray-500">Recent products</p><p class="mt-2 text-2xl font-bold">{{ products().length }}</p></div>
+      <div class="rounded-xl border border-[#E8EAE5] bg-white p-4 sm:p-5"><p class="text-xs text-gray-500">Low stock</p><p class="mt-2 text-2xl font-bold">{{ inventory()?.low_stock_count ?? 0 }}</p></div>
+    </div>
+    <section class="grid gap-4 lg:grid-cols-2">
+      <div class="rounded-xl border border-[#E8EAE5] bg-white p-5">
+        <h2 class="font-semibold text-[#252525]">Recent orders</h2>
+        @if (orders().length) {
+          <div class="mt-4 space-y-3">@for (order of orders(); track order.shop_order_id) {
+            <div class="rounded-lg bg-[#F7F8F5] p-3"><p class="font-semibold">{{ order.shop_order_number || ('Order #' + order.shop_order_id) }}</p><p class="text-xs text-gray-500">{{ order.order_status }} · ₹{{ order.total_amount }}</p></div>
+          }</div>
+        } @else { <p class="mt-4 text-sm text-gray-500">No recent orders.</p> }
+      </div>
+      <div class="rounded-xl border border-[#E8EAE5] bg-white p-5">
+        <h2 class="font-semibold text-[#252525]">Recent products</h2>
+        @if (products().length) {
+          <div class="mt-4 space-y-3">@for (product of products(); track product.id) {
+            <div class="rounded-lg bg-[#F7F8F5] p-3"><p class="font-semibold">{{ product.product_name }}</p><p class="text-xs text-gray-500">{{ product.status }} · Stock {{ product.stock_quantity }}</p></div>
+          }</div>
+        } @else { <p class="mt-4 text-sm text-gray-500">No products yet.</p> }
+      </div>
+    </section>
+  }
+</div>

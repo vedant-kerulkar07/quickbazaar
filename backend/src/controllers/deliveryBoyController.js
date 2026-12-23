@@ -1,16 +1,101 @@
-
 import {
+    createDeliveryBoyAccountService,
+    approveDeliveryBoyAccountService,
     createDeliveryBoyProfileService,
     getAllDeliveryBoysService,
     getDeliveryBoyDetailsService,
     updateDeliveryBoyProfileService,
     updateDeliveryBoyAvailabilityService,
     getAllDeliveryBoyPerformanceService,
-    getDeliveryBoyPerformanceByIdService
+    getDeliveryBoyPerformanceByIdService,
+    resendDeliveryBoyInvitationService
 } from "../services/deliveryBoyService.js";
+
+export const resendDeliveryBoyInvitation = async (req, res) => {
+    try {
+        const result = await resendDeliveryBoyInvitationService(
+            req.params.deliveryBoyId
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: result.message,
+            data: result
+        });
+    } catch (error) {
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.statusCode
+                ? error.message
+                : "Unable to resend Delivery Partner invitation."
+        });
+    }
+};
+
+// ======================================
+// CREATE DELIVERY BOY ACCOUNT
+// ADMIN
+// ======================================
+export const createDeliveryBoyAccount = async (req, res) => {
+    try {
+        const result = await createDeliveryBoyAccountService(req.body);
+
+        return res.status(201).json({
+            success: true,
+            message: result.message,
+            data: result
+        });
+
+    } catch (error) {
+        console.error("CREATE DELIVERY BOY ACCOUNT ERROR:", error);
+
+        if (error.code === "ER_DUP_ENTRY") {
+            return res.status(409).json({
+                success: false,
+                message: "Email or phone number already exists."
+            });
+        }
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.statusCode
+                ? error.message
+                : "Unable to create Delivery Partner account."
+        });
+    }
+};
+
+// ======================================
+// APPROVE DELIVERY BOY ACCOUNT
+// ADMIN
+// ======================================
+export const approveDeliveryBoy = async (req, res) => {
+    try {
+        const result = await approveDeliveryBoyAccountService(
+            req.params.deliveryBoyId
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: result.message,
+            data: result
+        });
+
+    } catch (error) {
+        console.error("APPROVE DELIVERY BOY ERROR:", error);
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.statusCode
+                ? error.message
+                : "Unable to approve Delivery Partner account."
+        });
+    }
+};
 
 // ======================================
 // CREATE DELIVERY BOY PROFILE
+// EXISTING FUNCTION
 // ======================================
 export const createDeliveryBoy = async (req, res) => {
     try {
@@ -46,9 +131,7 @@ export const createDeliveryBoy = async (req, res) => {
 // ======================================
 export const getDeliveryBoys = async (req, res) => {
     try {
-        const result = await getAllDeliveryBoysService(
-            req.query
-        );
+        const result = await getAllDeliveryBoysService(req.query);
 
         return res.status(200).json({
             success: true,
@@ -123,10 +206,7 @@ export const updateDeliveryBoy = async (req, res) => {
 // ======================================
 // UPDATE DELIVERY BOY AVAILABILITY
 // ======================================
-export const updateDeliveryBoyAvailability = async (
-    req,
-    res
-) => {
+export const updateDeliveryBoyAvailability = async (req, res) => {
     try {
         const { is_available } = req.body;
 
@@ -158,13 +238,9 @@ export const updateDeliveryBoyAvailability = async (
 // GET ALL DELIVERY BOY PERFORMANCE
 // ADMIN
 // ======================================
-export const getAllDeliveryBoyPerformance = async (
-    req,
-    res
-) => {
+export const getAllDeliveryBoyPerformance = async (req, res) => {
     try {
-        const result =
-            await getAllDeliveryBoyPerformanceService();
+        const result = await getAllDeliveryBoyPerformanceService();
 
         return res.status(200).json({
             success: true,
@@ -173,10 +249,7 @@ export const getAllDeliveryBoyPerformance = async (
         });
 
     } catch (error) {
-        console.error(
-            "GET DELIVERY BOY PERFORMANCE ERROR:",
-            error
-        );
+        console.error("GET DELIVERY BOY PERFORMANCE ERROR:", error);
 
         return res.status(500).json({
             success: false,
@@ -189,15 +262,11 @@ export const getAllDeliveryBoyPerformance = async (
 // GET SINGLE DELIVERY BOY PERFORMANCE
 // ADMIN
 // ======================================
-export const getDeliveryBoyPerformance = async (
-    req,
-    res
-) => {
+export const getDeliveryBoyPerformance = async (req, res) => {
     try {
-        const result =
-            await getDeliveryBoyPerformanceByIdService(
-                req.params.deliveryBoyId
-            );
+        const result = await getDeliveryBoyPerformanceByIdService(
+            req.params.deliveryBoyId
+        );
 
         return res.status(200).json({
             success: true,
@@ -207,9 +276,7 @@ export const getDeliveryBoyPerformance = async (
 
     } catch (error) {
         const statusCode =
-            error.message === "Delivery boy not found"
-                ? 404
-                : 400;
+            error.message === "Delivery boy not found" ? 404 : 400;
 
         return res.status(statusCode).json({
             success: false,

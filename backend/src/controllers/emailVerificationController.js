@@ -1,7 +1,8 @@
 import {
     sendVerificationEmailService,
     verifyEmailService,
-    resendVerificationEmailService
+    resendVerificationEmailService,
+    resendVerificationEmailByEmailService
 } from "../services/emailVerificationService.js";
 
 // ======================================
@@ -19,14 +20,13 @@ const handleError = (res, error, action) => {
 
     return res.status(500).json({
         success: false,
-        message: action === "Send Verification Email"
-            ? "Unable to send verification email"
-            : "Unable to verify email"
+        message: `Unable to ${action.toLowerCase()}`
     });
 };
 
 // ======================================
 // SEND VERIFICATION EMAIL
+// AUTHENTICATED USER
 // ======================================
 export const sendVerificationEmail = async (req, res) => {
     try {
@@ -50,6 +50,7 @@ export const sendVerificationEmail = async (req, res) => {
 
 // ======================================
 // VERIFY EMAIL
+// PUBLIC
 // ======================================
 export const verifyEmail = async (req, res) => {
     try {
@@ -73,6 +74,7 @@ export const verifyEmail = async (req, res) => {
 
 // ======================================
 // RESEND VERIFICATION EMAIL
+// AUTHENTICATED USER
 // ======================================
 export const resendVerificationEmail = async (req, res) => {
     try {
@@ -89,7 +91,32 @@ export const resendVerificationEmail = async (req, res) => {
         return handleError(
             res,
             error,
-            "Send Verification Email"
+            "Resend Verification Email"
+        );
+    }
+};
+
+// ======================================
+// PUBLIC RESEND BY EMAIL ADDRESS
+// ======================================
+export const resendVerificationEmailByEmail = async (req, res) => {
+    try {
+        await resendVerificationEmailByEmailService(
+            req.body.email
+        );
+
+        // Generic response prevents account enumeration.
+        return res.status(200).json({
+            success: true,
+            message:
+                "If an account exists and needs verification, a verification email will be sent."
+        });
+
+    } catch (error) {
+        return handleError(
+            res,
+            error,
+            "Resend Verification Email"
         );
     }
 };

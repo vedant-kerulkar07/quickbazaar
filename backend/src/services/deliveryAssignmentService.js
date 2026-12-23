@@ -1,0 +1,55 @@
+
+import {
+    getOrdersReadyForAssignment,
+    autoAssignDeliveryBoyToOrder
+} from "../models/deliveryAssignmentModel.js";
+
+// ======================================
+// RUN AUTOMATIC DELIVERY ASSIGNMENT
+// ======================================
+export const runAutomaticDeliveryAssignmentService = async () => {
+    const orders = await getOrdersReadyForAssignment();
+
+    const results = {
+        total_orders: orders.length,
+        assigned: [],
+        unassigned: [],
+        failed: []
+    };
+
+    for (const order of orders) {
+        try {
+            const assignment = await autoAssignDeliveryBoyToOrder(
+                order.shop_order_id
+            );
+
+            if (assignment) {
+                results.assigned.push({
+                    shop_order_id: order.shop_order_id,
+                    delivery_boy_id: assignment.delivery_boy_id,
+                    delivery_boy_name: assignment.full_name,
+                    distance_km: assignment.distance_km
+                });
+
+            } else {
+                results.unassigned.push({
+                    shop_order_id: order.shop_order_id,
+                    reason: "No suitable delivery boy available"
+                });
+            }
+
+        } catch (error) {
+            console.error(
+                `Assignment failed for order ${order.shop_order_id}:`,
+                error.message
+            );
+
+            results.failed.push({
+                shop_order_id: order.shop_order_id,
+                reason: error.message
+            });
+        }
+    }
+
+    return results;
+};

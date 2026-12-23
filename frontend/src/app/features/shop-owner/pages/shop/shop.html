@@ -1,0 +1,19 @@
+<div class="mx-auto max-w-4xl space-y-5">
+  <div><h1 class="text-2xl font-bold text-[#252525]">Shop Profile</h1><p class="mt-1 text-sm text-gray-500">Manage the information customers see.</p></div>
+  @if (message()) { <div class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">{{ message() }}</div> }
+  @if (error()) { <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error() }}</div> }
+  @if (isLoading()) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-sm text-gray-500">Loading shop...</div> }
+  @else {
+    <form [formGroup]="form" (ngSubmit)="save()" class="grid gap-4 rounded-xl border border-[#E8EAE5] bg-white p-5 sm:grid-cols-2 sm:p-7">
+      <div class="sm:col-span-2"><label class="mb-2 block text-sm font-semibold" for="shop_name">Shop name</label><input id="shop_name" formControlName="shop_name" class="min-h-12 w-full rounded-lg border border-[#E8EAE5] px-4" /></div>
+      <div class="sm:col-span-2"><label class="mb-2 block text-sm font-semibold" for="description">Description</label><textarea id="description" formControlName="description" rows="4" class="w-full rounded-lg border border-[#E8EAE5] px-4 py-3"></textarea></div>
+      <div><label class="mb-2 block text-sm font-semibold" for="phone">Phone</label><input id="phone" formControlName="phone" class="min-h-12 w-full rounded-lg border border-[#E8EAE5] px-4" /></div>
+      <div><label class="mb-2 block text-sm font-semibold" for="email">Email</label><input id="email" type="email" formControlName="email" class="min-h-12 w-full rounded-lg border border-[#E8EAE5] px-4" /></div>
+      <div class="sm:col-span-2"><label class="mb-2 block text-sm font-semibold" for="address">Address</label><input id="address" formControlName="address_line" class="min-h-12 w-full rounded-lg border border-[#E8EAE5] px-4" /></div>
+      <div><label class="mb-2 block text-sm font-semibold" for="city">City</label><input id="city" formControlName="city" class="min-h-12 w-full rounded-lg border border-[#E8EAE5] px-4" /></div>
+      <div><label class="mb-2 block text-sm font-semibold" for="state">State</label><input id="state" formControlName="state" class="min-h-12 w-full rounded-lg border border-[#E8EAE5] px-4" /></div>
+      <div><label class="mb-2 block text-sm font-semibold" for="postal">Postal code</label><input id="postal" formControlName="postal_code" class="min-h-12 w-full rounded-lg border border-[#E8EAE5] px-4" /></div>
+      <div class="sm:col-span-2 flex justify-end"><button type="submit" [disabled]="isSaving() || !shopId()" class="min-h-11 rounded-lg bg-[#168B45] px-6 text-sm font-semibold text-white disabled:opacity-60">{{ isSaving() ? 'Saving...' : 'Save Changes' }}</button></div>
+    </form>
+  }
+</div>

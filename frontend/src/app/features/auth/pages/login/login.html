@@ -1,0 +1,377 @@
+<main class="min-h-screen bg-[#F7F8F5] lg:grid lg:grid-cols-[1.1fr_0.9fr]">
+
+  <!-- LEFT: PROMOTIONAL SECTION -->
+  <section class="relative hidden min-h-screen overflow-hidden bg-[#168B45] px-10 py-10 text-white lg:flex lg:flex-col xl:px-16 2xl:px-24">
+
+    <div class="pointer-events-none absolute -right-32 top-20 h-96 w-96 rounded-full border-[60px] border-white/5"></div>
+    <div class="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-[#F8CB46]/10"></div>
+    <div class="pointer-events-none absolute right-20 top-1/2 h-3 w-3 rounded-full bg-[#F8CB46]"></div>
+    <div class="pointer-events-none absolute right-40 top-[58%] h-2 w-2 rounded-full bg-white/40"></div>
+
+    <a routerLink="/login" class="relative z-10 flex w-fit items-center gap-3">
+      <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F8CB46] text-2xl font-black text-[#168B45]">
+        Q
+      </div>
+      <span class="text-2xl font-extrabold tracking-tight">QuickBazaar</span>
+    </a>
+
+    <div class="relative z-10 my-auto max-w-2xl py-12">
+
+      <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium">
+        <span class="h-2 w-2 rounded-full bg-[#F8CB46]"></span>
+        Your neighbourhood, delivered
+      </span>
+
+      <h1 class="mt-8 text-5xl font-extrabold leading-[1.15] xl:text-6xl 2xl:text-7xl">
+        Everyday essentials.
+        <span class="text-[#F8CB46]">Right at your doorstep.</span>
+      </h1>
+
+      <p class="mt-6 max-w-lg text-lg leading-8 text-white/80">
+        Fresh groceries, daily essentials and everything you need,
+        conveniently delivered from your neighbourhood stores.
+      </p>
+
+      <div class="relative mt-12 overflow-hidden rounded-3xl border border-white/15 bg-white/10 p-7 backdrop-blur-sm xl:p-9">
+
+        <div class="absolute -right-10 -top-10 h-40 w-40 rounded-full border-[25px] border-white/5"></div>
+
+        <div class="relative z-10">
+
+          <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F8CB46] text-[#168B45]">
+            <svg viewBox="0 0 24 24" fill="none" class="h-7 w-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7h11v11H3z"/>
+              <path d="M14 11h4l3 3v4h-7z"/>
+              <circle cx="7.5" cy="18" r="1.5"/>
+              <circle cx="17.5" cy="18" r="1.5"/>
+              <path d="M3 10h11"/>
+            </svg>
+          </div>
+
+          <h2 class="mt-6 text-2xl font-bold xl:text-3xl">
+            Your daily shopping, made simpler.
+          </h2>
+
+          <p class="mt-3 max-w-md text-sm leading-7 text-white/75 xl:text-base">
+            Discover nearby stores, explore everyday products and get your essentials delivered conveniently.
+          </p>
+
+          <div class="mt-7 flex flex-wrap gap-3">
+            <span class="rounded-full border border-white/20 px-4 py-2 text-xs font-medium text-white/90">Fresh products</span>
+            <span class="rounded-full border border-white/20 px-4 py-2 text-xs font-medium text-white/90">Local stores</span>
+            <span class="rounded-full border border-white/20 px-4 py-2 text-xs font-medium text-white/90">Easy ordering</span>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="mt-8 grid grid-cols-3 gap-5 border-t border-white/20 pt-7">
+        <div>
+          <p class="text-lg font-bold">Fresh</p>
+          <p class="mt-1 text-sm text-white/70">Daily essentials</p>
+        </div>
+        <div>
+          <p class="text-lg font-bold">Local</p>
+          <p class="mt-1 text-sm text-white/70">Nearby stores</p>
+        </div>
+        <div>
+          <p class="text-lg font-bold">Easy</p>
+          <p class="mt-1 text-sm text-white/70">Simple ordering</p>
+        </div>
+      </div>
+
+    </div>
+
+    <p class="relative z-10 text-sm text-white/60">
+      © 2026 QuickBazaar. All rights reserved.
+    </p>
+
+  </section>
+
+  <!-- RIGHT: LOGIN SECTION -->
+  <section class="flex min-h-screen items-center justify-center px-5 py-8 sm:px-10 md:px-16 lg:px-10 xl:px-16 2xl:px-20">
+
+    <div class="w-full max-w-[480px]">
+
+      <!-- Mobile brand -->
+      <div class="mb-7 text-center lg:hidden">
+
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F8CB46] text-3xl font-black text-[#168B45] shadow-sm">
+          Q
+        </div>
+
+        <h1 class="mt-3 text-2xl font-extrabold text-[#252525]">
+          Quick<span class="text-[#168B45]">Bazaar</span>
+        </h1>
+
+        <p class="mt-2 text-sm text-gray-500">
+          Your everyday essentials, delivered.
+        </p>
+
+      </div>
+
+      <!-- LOGIN CARD -->
+      <div class="rounded-3xl border border-[#E8EAE5] bg-white p-6 shadow-[0_15px_50px_rgba(37,37,37,0.07)] sm:p-9 lg:p-10">
+
+        <div class="mb-6 hidden h-12 w-12 items-center justify-center rounded-2xl bg-[#F8CB46]/20 text-[#168B45] lg:flex">
+          <svg viewBox="0 0 24 24" fill="none" class="h-6 w-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 8h18l-1.5 12h-15z"/>
+            <path d="M8 9V6a4 4 0 0 1 8 0v3"/>
+          </svg>
+        </div>
+
+        <!-- Desktop heading -->
+        <div class="mb-7 hidden lg:block">
+          <span class="text-xs font-bold uppercase tracking-[0.16em] text-[#168B45]">
+            Welcome to QuickBazaar
+          </span>
+
+          <h2 class="mt-3 text-3xl font-extrabold tracking-tight text-[#252525] xl:text-4xl">
+            Welcome back!
+          </h2>
+
+          <p class="mt-3 text-sm leading-6 text-gray-500">
+            Sign in to discover and order your daily essentials.
+          </p>
+        </div>
+
+        <!-- Mobile heading -->
+        <div class="mb-6 lg:hidden">
+          <h2 class="text-2xl font-extrabold text-[#252525]">
+            Welcome back!
+          </h2>
+
+          <p class="mt-2 text-sm text-gray-500">
+            Sign in to continue to your account.
+          </p>
+        </div>
+
+        <!-- Registration success / verification notice -->
+        @if (noticeMessage()) {
+          <div
+            role="status"
+            class="mb-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              class="mt-0.5 h-5 w-5 shrink-0"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m8 12 2.5 2.5L16 9"/>
+            </svg>
+
+            <span>{{ noticeMessage() }}</span>
+          </div>
+        }
+
+        <!-- Login error -->
+        @if (errorMessage()) {
+          <div
+            role="alert"
+            class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
+            <span class="font-bold">!</span>
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <!-- Resend verification email -->
+        @if (showResendVerification()) {
+          <div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+
+            <div class="flex items-start gap-3">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                class="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 8v4"/>
+                <path d="M12 16h.01"/>
+              </svg>
+
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-amber-900">
+                  Email verification required
+                </p>
+
+                <p class="mt-1 text-sm leading-6 text-amber-800">
+                  Verify your email address before signing in. You can request a new verification link below.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              (click)="resendVerificationEmail()"
+              [disabled]="isResending()"
+              class="mt-4 flex min-h-11 w-full items-center justify-center rounded-lg bg-[#168B45] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#116F37] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              @if (isResending()) {
+                Sending verification email...
+              } @else {
+                Resend verification email
+              }
+            </button>
+
+            @if (resendMessage()) {
+              <p
+                role="status"
+                class="mt-3 text-sm leading-6 text-amber-900"
+              >
+                {{ resendMessage() }}
+              </p>
+            }
+
+          </div>
+        }
+
+        <!-- LOGIN FORM -->
+        <form
+          [formGroup]="loginForm"
+          (ngSubmit)="onSubmit()"
+          class="space-y-5"
+        >
+
+          <!-- Email -->
+          <div>
+
+            <label for="email" class="mb-2 block text-sm font-semibold text-[#252525]">
+              Email address
+            </label>
+
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+              class="h-12 w-full rounded-xl border border-[#E8EAE5] bg-[#FAFBF9] px-4 text-base text-[#252525] outline-none transition placeholder:text-gray-400 focus:border-[#168B45] focus:bg-white focus:ring-4 focus:ring-[#168B45]/10"
+              [class.border-red-400]="email.touched && email.invalid"
+              [attr.aria-invalid]="email.touched && email.invalid"
+            />
+
+            @if (email.touched && email.hasError('required')) {
+              <p class="mt-2 text-xs font-medium text-red-600">
+                Email address is required.
+              </p>
+            }
+
+            @if (email.touched && email.hasError('email')) {
+              <p class="mt-2 text-xs font-medium text-red-600">
+                Please enter a valid email address.
+              </p>
+            }
+
+          </div>
+
+          <!-- Password -->
+          <div>
+
+            <label for="password" class="mb-2 block text-sm font-semibold text-[#252525]">
+              Password
+            </label>
+
+            <input
+              id="password"
+              type="password"
+              formControlName="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              class="h-12 w-full rounded-xl border border-[#E8EAE5] bg-[#FAFBF9] px-4 text-base text-[#252525] outline-none transition placeholder:text-gray-400 focus:border-[#168B45] focus:bg-white focus:ring-4 focus:ring-[#168B45]/10"
+              [class.border-red-400]="password.touched && password.invalid"
+              [attr.aria-invalid]="password.touched && password.invalid"
+            />
+
+            @if (password.touched && password.hasError('required')) {
+              <p class="mt-2 text-xs font-medium text-red-600">
+                Password is required.
+              </p>
+            }
+
+            @if (password.touched && password.hasError('minlength')) {
+              <p class="mt-2 text-xs font-medium text-red-600">
+                Password must contain at least 6 characters.
+              </p>
+            }
+
+          </div>
+
+          <!-- Forgot password -->
+          <div class="flex justify-end pt-1">
+            <a
+              routerLink="/forgot-password"
+              class="text-sm font-semibold text-[#168B45] transition hover:text-[#116F37] hover:underline"
+            >
+              Forgot password?
+            </a>
+          </div>
+
+          <!-- Submit -->
+          <button
+            type="submit"
+            [disabled]="isLoading()"
+            class="flex h-12 w-full items-center justify-center rounded-xl bg-[#168B45] px-5 text-base font-bold text-white shadow-sm transition hover:bg-[#116F37] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            @if (isLoading()) {
+              Signing in...
+            } @else {
+              Sign in to QuickBazaar
+            }
+          </button>
+
+        </form>
+
+        <!-- Divider -->
+        <div class="my-6 flex items-center gap-4">
+          <div class="h-px flex-1 bg-[#E8EAE5]"></div>
+
+          <span class="whitespace-nowrap text-xs font-medium text-gray-400">
+            NEW TO QUICKBAZAAR?
+          </span>
+
+          <div class="h-px flex-1 bg-[#E8EAE5]"></div>
+        </div>
+
+        <!-- Register -->
+        <a
+          routerLink="/register"
+          class="flex h-12 w-full items-center justify-center rounded-xl border border-[#168B45] bg-white px-5 text-base font-bold text-[#168B45] transition hover:bg-[#168B45]/5"
+        >
+          Create a new account
+        </a>
+
+        <!-- Footer -->
+        <p class="mt-7 text-center text-xs leading-6 text-gray-400">
+          By continuing, you agree to QuickBazaar's
+          <a href="#" class="font-semibold text-gray-600 hover:underline">
+            Terms of Service
+          </a>
+          and
+          <a href="#" class="font-semibold text-gray-600 hover:underline">
+            Privacy Policy
+          </a>.
+        </p>
+
+      </div>
+
+      <p class="mt-5 text-center text-xs text-gray-400">
+        © 2026 QuickBazaar. All rights reserved.
+      </p>
+
+    </div>
+
+  </section>
+
+</main>

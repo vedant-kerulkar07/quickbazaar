@@ -1,0 +1,233 @@
+<div class="space-y-6">
+
+  <!-- Page heading -->
+  <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div>
+      <p class="mb-1 text-sm font-medium text-[#168B45]">
+        Overview
+      </p>
+      <h1 class="text-2xl font-extrabold tracking-tight text-[#252525] sm:text-3xl">
+        Dashboard
+      </h1>
+      <p class="mt-1 text-sm text-gray-500">
+        Monitor and manage your QuickBazaar platform.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="loadDashboard()"
+      [disabled]="isLoading()"
+      class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#E8EAE5] bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <span>{{ isLoading() ? 'Loading...' : '↻ Refresh data' }}</span>
+    </button>
+  </section>
+
+  <!-- Loading state -->
+  @if (isLoading() && !stats()) {
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+        <div class="animate-pulse rounded-2xl border border-[#E8EAE5] bg-white p-5">
+          <div class="mb-5 h-10 w-10 rounded-xl bg-gray-100"></div>
+          <div class="mb-3 h-3 w-24 rounded bg-gray-100"></div>
+          <div class="h-8 w-16 rounded bg-gray-100"></div>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- Error state -->
+  @if (errorMessage()) {
+    <section class="rounded-2xl border border-red-200 bg-red-50 p-5">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="font-bold text-red-700">
+            Unable to load dashboard
+          </h2>
+          <p class="mt-1 text-sm text-red-600">
+            {{ errorMessage() }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="loadDashboard()"
+          class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+        >
+          Try again
+        </button>
+      </div>
+    </section>
+  }
+
+  <!-- Dashboard statistics -->
+  @if (stats(); as data) {
+
+    <!-- Order and revenue overview -->
+    <section>
+      <h2 class="mb-4 text-base font-bold text-[#252525]">Commerce Overview</h2>
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-4"><p class="text-xs font-semibold text-gray-500">Total Orders</p><p class="mt-2 text-2xl font-extrabold">{{ data.total_orders ?? 0 | number }}</p></article>
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-4"><p class="text-xs font-semibold text-gray-500">Completed Sales</p><p class="mt-2 text-2xl font-extrabold">₹{{ data.total_sales ?? 0 | number:'1.2-2' }}</p></article>
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-4"><p class="text-xs font-semibold text-gray-500">Completed Orders</p><p class="mt-2 text-2xl font-extrabold text-green-600">{{ data.completed_orders ?? 0 | number }}</p></article>
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-4"><p class="text-xs font-semibold text-gray-500">Pending Orders</p><p class="mt-2 text-2xl font-extrabold text-amber-600">{{ data.pending_orders ?? 0 | number }}</p></article>
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-4"><p class="text-xs font-semibold text-gray-500">Cancelled Orders</p><p class="mt-2 text-2xl font-extrabold text-red-600">{{ data.cancelled_orders ?? 0 | number }}</p></article>
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-4"><p class="text-xs font-semibold text-gray-500">Active Shops</p><p class="mt-2 text-2xl font-extrabold">{{ data.total_shops ?? 0 | number }}</p></article>
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-4"><p class="text-xs font-semibold text-gray-500">Successful Payments</p><p class="mt-2 text-2xl font-extrabold text-green-600">{{ data.successful_payments ?? 0 | number }}</p></article>
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-4"><p class="text-xs font-semibold text-gray-500">Refunds</p><p class="mt-2 text-2xl font-extrabold text-red-600">₹{{ data.refund_total ?? 0 | number:'1.2-2' }}</p></article>
+      </div>
+    </section>
+
+    <!-- Main statistics -->
+    <section>
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="text-base font-bold text-[#252525]">
+          Platform Overview
+        </h2>
+        <span class="text-xs font-medium text-gray-400">
+          Live database statistics
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+        <!-- Total users -->
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+          <div class="flex items-center justify-between">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-xl">
+              👥
+            </div>
+            <span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+              All accounts
+            </span>
+          </div>
+          <p class="mt-5 text-sm font-medium text-gray-500">
+            Total Users
+          </p>
+          <h3 class="mt-1 text-3xl font-extrabold tracking-tight text-[#252525]">
+            {{ data.total_users | number }}
+          </h3>
+        </article>
+
+        <!-- Customers -->
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-xl">
+            🛍️
+          </div>
+          <p class="mt-5 text-sm font-medium text-gray-500">
+            Total Customers
+          </p>
+          <h3 class="mt-1 text-3xl font-extrabold tracking-tight text-[#252525]">
+            {{ data.total_customers | number }}
+          </h3>
+        </article>
+
+        <!-- Shop owners -->
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-xl">
+            🏪
+          </div>
+          <p class="mt-5 text-sm font-medium text-gray-500">
+            Shop Owners
+          </p>
+          <h3 class="mt-1 text-3xl font-extrabold tracking-tight text-[#252525]">
+            {{ data.total_shop_owners | number }}
+          </h3>
+        </article>
+
+        <!-- Delivery partners -->
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-purple-50 text-xl">
+            🚚
+          </div>
+          <p class="mt-5 text-sm font-medium text-gray-500">
+            Delivery Partners
+          </p>
+          <h3 class="mt-1 text-3xl font-extrabold tracking-tight text-[#252525]">
+            {{ data.total_delivery_boys | number }}
+          </h3>
+        </article>
+
+        <!-- Admins -->
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-xl">
+            🛡️
+          </div>
+          <p class="mt-5 text-sm font-medium text-gray-500">
+            Administrators
+          </p>
+          <h3 class="mt-1 text-3xl font-extrabold tracking-tight text-[#252525]">
+            {{ data.total_admins | number }}
+          </h3>
+        </article>
+
+        <!-- Verified users -->
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-xl">
+            ✓
+          </div>
+          <p class="mt-5 text-sm font-medium text-gray-500">
+            Verified Users
+          </p>
+          <h3 class="mt-1 text-3xl font-extrabold tracking-tight text-[#252525]">
+            {{ data.verified_users | number }}
+          </h3>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- Account status -->
+    <section>
+      <h2 class="mb-4 text-base font-bold text-[#252525]">
+        Account Status
+      </h2>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+        <!-- Active -->
+        <article class="rounded-2xl border border-green-100 bg-white p-5">
+          <div class="flex items-center gap-3">
+            <span class="h-3 w-3 rounded-full bg-green-500"></span>
+            <p class="text-sm font-semibold text-gray-600">
+              Active Accounts
+            </p>
+          </div>
+          <p class="mt-4 text-3xl font-extrabold text-green-600">
+            {{ data.active_users | number }}
+          </p>
+        </article>
+
+        <!-- Inactive -->
+        <article class="rounded-2xl border border-amber-100 bg-white p-5">
+          <div class="flex items-center gap-3">
+            <span class="h-3 w-3 rounded-full bg-amber-500"></span>
+            <p class="text-sm font-semibold text-gray-600">
+              Inactive Accounts
+            </p>
+          </div>
+          <p class="mt-4 text-3xl font-extrabold text-amber-600">
+            {{ data.inactive_users | number }}
+          </p>
+        </article>
+
+        <!-- Blocked -->
+        <article class="rounded-2xl border border-red-100 bg-white p-5">
+          <div class="flex items-center gap-3">
+            <span class="h-3 w-3 rounded-full bg-red-500"></span>
+            <p class="text-sm font-semibold text-gray-600">
+              Blocked Accounts
+            </p>
+          </div>
+          <p class="mt-4 text-3xl font-extrabold text-red-600">
+            {{ data.blocked_users | number }}
+          </p>
+        </article>
+
+      </div>
+    </section>
+
+  }
+
+</div>

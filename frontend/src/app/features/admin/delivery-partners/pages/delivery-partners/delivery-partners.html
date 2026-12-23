@@ -1,0 +1,358 @@
+<section class="w-full space-y-6">
+
+  <!-- Page Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-xl font-extrabold tracking-tight text-[#252525] sm:text-2xl">
+        Delivery Partners
+      </h1>
+      <p class="mt-1 text-sm text-gray-500">
+        Create, manage and approve your delivery partner accounts.
+      </p>
+    </div>
+
+    <a
+      routerLink="/admin/delivery-partners/create"
+      class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#168B45] px-5 py-3 text-sm font-bold !text-white shadow-sm transition hover:bg-[#11743A] focus:outline-none focus:ring-2 focus:ring-[#168B45] focus:ring-offset-2 sm:w-auto"
+    >
+      <span class="text-lg leading-none">+</span>
+      Create partner
+    </a>
+  </div>
+
+  <!-- Success Message -->
+  @if (message()) {
+    <div class="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+      <span class="font-bold">✓</span>
+      <p>{{ message() }}</p>
+    </div>
+  }
+
+  <!-- Error Message -->
+  @if (errorMessage()) {
+    <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <span class="font-bold">!</span>
+      <p>{{ errorMessage() }}</p>
+    </div>
+  }
+
+  <!-- Search and Filters -->
+  <div class="rounded-2xl border border-[#E8EAE5] bg-white p-4 sm:p-5">
+
+    <div class="flex flex-col gap-4">
+
+      <!-- Search -->
+      <div class="relative w-full sm:max-w-md">
+        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <circle cx="11" cy="11" r="7"></circle>
+            <path stroke-linecap="round" d="m16 16 4 4"></path>
+          </svg>
+        </span>
+
+        <input
+          type="text"
+          [value]="search()"
+          (input)="onSearch($any($event.target).value)"
+          placeholder="Search name, email or phone"
+          class="w-full rounded-xl border border-[#E5E7EB] bg-[#FAFAF8] py-3 pl-10 pr-4 text-sm text-[#252525] outline-none transition placeholder:text-gray-400 focus:border-[#168B45] focus:bg-white focus:ring-2 focus:ring-[#168B45]/10"
+        >
+      </div>
+
+      <!-- Status Filters -->
+      <div class="flex flex-wrap items-center gap-2">
+        @for (status of ['', 'pending', 'active', 'inactive', 'blocked']; track status) {
+          <button
+            type="button"
+            (click)="setStatus(status)"
+            [class]="selectedStatus() === status
+              ? 'rounded-lg bg-[#252525] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition'
+              : 'rounded-lg border border-[#E8EAE5] bg-white px-4 py-2.5 text-xs font-semibold text-gray-600 transition hover:border-[#168B45] hover:text-[#168B45]'"
+          >
+            {{ status ? status[0].toUpperCase() + status.slice(1) : 'All' }}
+          </button>
+        }
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (isLoading()) {
+    <div class="rounded-2xl border border-[#E8EAE5] bg-white px-5 py-16 text-center">
+      <div class="mx-auto h-9 w-9 animate-spin rounded-full border-4 border-gray-200 border-t-[#168B45]"></div>
+      <p class="mt-4 text-sm font-medium text-gray-500">
+        Loading delivery partners...
+      </p>
+    </div>
+  }
+
+  <!-- Empty State -->
+  @else if (partners().length === 0) {
+    <div class="rounded-2xl border border-[#E8EAE5] bg-white px-5 py-16 text-center">
+      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F0F7F1] text-2xl">
+        <span>👥</span>
+      </div>
+
+      <h3 class="mt-4 text-base font-bold text-[#252525]">
+        No delivery partners found
+      </h3>
+
+      <p class="mt-1 text-sm text-gray-500">
+        Try changing your search or status filter.
+      </p>
+
+      <a
+        routerLink="/admin/delivery-partners/create"
+        class="mt-5 inline-flex rounded-lg bg-[#168B45] px-5 py-2.5 text-sm font-bold !text-white transition hover:bg-[#11743A]"
+      >
+        Create your first partner
+      </a>
+    </div>
+  }
+
+  @else {
+
+    <!-- MOBILE PARTNER CARDS -->
+    <div class="grid grid-cols-1 gap-3 sm:hidden">
+
+      @for (partner of partners(); track partner.delivery_boy_id) {
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-4 shadow-sm">
+
+          <!-- Partner Information -->
+          <div class="flex items-start justify-between gap-3">
+
+            <div class="min-w-0">
+              <h3 class="truncate text-sm font-bold text-[#252525]">
+                {{ partner.full_name }}
+              </h3>
+
+              <p class="mt-1 break-all text-xs text-gray-500">
+                {{ partner.email }}
+              </p>
+
+              <p class="mt-1 text-xs text-gray-500">
+                {{ partner.phone }}
+              </p>
+            </div>
+
+            <span
+              class="shrink-0 rounded-full px-3 py-1 text-[10px] font-bold uppercase"
+              [class]="partner.status === 'active'
+                ? 'bg-green-100 text-green-700'
+                : partner.status === 'pending'
+                ? 'bg-amber-100 text-amber-700'
+                : partner.status === 'blocked'
+                ? 'bg-red-100 text-red-700'
+                : 'bg-gray-100 text-gray-600'"
+            >
+              {{ partner.status }}
+            </span>
+
+          </div>
+
+          <!-- Vehicle Details -->
+          <div class="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-[#F9FAF7] p-3">
+
+            <div class="min-w-0">
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                Vehicle
+              </p>
+              <p class="mt-1 truncate text-xs font-semibold capitalize text-[#252525]">
+                {{ partner.vehicle_type || 'Not set' }}
+              </p>
+            </div>
+
+            <div class="min-w-0">
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                Vehicle number
+              </p>
+              <p class="mt-1 truncate text-xs font-semibold text-[#252525]">
+                {{ partner.vehicle_number || 'Not provided' }}
+              </p>
+            </div>
+
+          </div>
+
+          <!-- Verification -->
+          <div class="mt-3 flex items-center justify-between gap-2">
+            <span class="text-xs text-gray-500">
+              Email verification
+            </span>
+
+            <span
+              [class]="verified(partner)
+                ? 'text-xs font-bold text-green-600'
+                : 'text-xs font-bold text-amber-600'"
+            >
+              {{ verified(partner) ? '✓ Verified' : 'Awaiting setup' }}
+            </span>
+          </div>
+
+          <!-- Created Date -->
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <span class="text-xs text-gray-500">Joined</span>
+            <span class="text-xs font-medium text-gray-600">
+              {{ partner.created_at | date:'mediumDate' }}
+            </span>
+          </div>
+
+          <!-- Actions -->
+          @if (partner.status === 'pending') {
+            <div class="mt-4 border-t border-[#E8EAE5] pt-3">
+
+              @if (verified(partner)) {
+                <button
+                  type="button"
+                  [disabled]="actionId() === partner.delivery_boy_id"
+                  (click)="approve(partner)"
+                  class="w-full rounded-xl bg-[#168B45] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#11743A] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {{ actionId() === partner.delivery_boy_id ? 'Approving...' : 'Approve partner' }}
+                </button>
+              }
+
+              @else {
+                <button
+                  type="button"
+                  [disabled]="actionId() === partner.delivery_boy_id"
+                  (click)="resend(partner)"
+                  class="w-full rounded-xl border border-[#E8EAE5] bg-white px-4 py-3 text-xs font-bold text-[#252525] transition hover:border-[#168B45] hover:text-[#168B45] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {{ actionId() === partner.delivery_boy_id ? 'Sending...' : 'Resend invitation' }}
+                </button>
+              }
+
+            </div>
+          }
+
+        </article>
+      }
+
+    </div>
+
+    <!-- TABLET AND DESKTOP TABLE -->
+    <div class="hidden overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white sm:block">
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[850px] text-left text-sm">
+
+          <thead class="border-b border-[#E8EAE5] bg-[#F9FAF7]">
+            <tr class="text-[11px] font-bold uppercase tracking-wide text-gray-500">
+              <th class="px-5 py-4">Partner</th>
+              <th class="px-5 py-4">Vehicle</th>
+              <th class="px-5 py-4">Email verification</th>
+              <th class="px-5 py-4">Status</th>
+              <th class="px-5 py-4">Created</th>
+              <th class="px-5 py-4">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-[#F0F1ED]">
+
+            @for (partner of partners(); track partner.delivery_boy_id) {
+              <tr class="transition hover:bg-[#FAFBF8]">
+
+                <!-- Partner -->
+                <td class="px-5 py-4">
+                  <p class="font-bold text-[#252525]">
+                    {{ partner.full_name }}
+                  </p>
+                  <p class="mt-1 text-xs text-gray-500">
+                    {{ partner.phone }}
+                  </p>
+                </td>
+
+                <!-- Vehicle -->
+                <td class="px-5 py-4">
+                  <p class="font-semibold capitalize text-[#252525]">
+                    {{ partner.vehicle_type || 'Not set' }}
+                  </p>
+                  <p class="mt-1 text-xs text-gray-500">
+                    {{ partner.vehicle_number || 'No vehicle number' }}
+                  </p>
+                </td>
+
+                <!-- Verification -->
+                <td class="px-5 py-4">
+                  <span
+                    [class]="verified(partner)
+                      ? 'text-xs font-bold text-green-600'
+                      : 'text-xs font-bold text-amber-600'"
+                  >
+                    {{ verified(partner) ? '✓ Verified' : 'Awaiting setup' }}
+                  </span>
+                </td>
+
+                <!-- Status -->
+                <td class="px-5 py-4">
+                  <span
+                    class="inline-flex rounded-full px-3 py-1 text-[10px] font-bold uppercase"
+                    [class]="partner.status === 'active'
+                      ? 'bg-green-100 text-green-700'
+                      : partner.status === 'pending'
+                      ? 'bg-amber-100 text-amber-700'
+                      : partner.status === 'blocked'
+                      ? 'bg-red-100 text-red-700'
+                      : 'bg-gray-100 text-gray-600'"
+                  >
+                    {{ partner.status }}
+                  </span>
+                </td>
+
+                <!-- Created -->
+                <td class="whitespace-nowrap px-5 py-4 text-xs text-gray-500">
+                  {{ partner.created_at | date:'mediumDate' }}
+                </td>
+
+                <!-- Actions -->
+                <td class="px-5 py-4">
+                  <div class="flex items-center gap-2">
+
+                    @if (partner.status === 'pending' && verified(partner)) {
+                      <button
+                        type="button"
+                        [disabled]="actionId() === partner.delivery_boy_id"
+                        (click)="approve(partner)"
+                        class="whitespace-nowrap rounded-lg bg-[#168B45] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#11743A] disabled:opacity-50"
+                      >
+                        {{ actionId() === partner.delivery_boy_id ? 'Approving...' : 'Approve' }}
+                      </button>
+                    }
+
+                    @if (partner.status === 'pending' && !verified(partner)) {
+                      <button
+                        type="button"
+                        [disabled]="actionId() === partner.delivery_boy_id"
+                        (click)="resend(partner)"
+                        class="whitespace-nowrap rounded-lg border border-[#E8EAE5] px-3 py-2 text-xs font-bold text-[#252525] transition hover:border-[#168B45] hover:text-[#168B45] disabled:opacity-50"
+                      >
+                        {{ actionId() === partner.delivery_boy_id ? 'Sending...' : 'Resend' }}
+                      </button>
+                    }
+
+                    @if (partner.status !== 'pending') {
+                      <span class="text-xs text-gray-400">No actions</span>
+                    }
+
+                  </div>
+                </td>
+
+              </tr>
+            }
+
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  }
+
+</section>

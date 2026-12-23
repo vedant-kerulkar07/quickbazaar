@@ -1,0 +1,153 @@
+<div class="min-h-screen bg-[#F7F8F5]">
+
+  <!-- Mobile sidebar overlay -->
+  @if (isSidebarOpen()) {
+    <div
+      class="fixed inset-0 z-40 bg-black/40 lg:hidden"
+      (click)="closeSidebar()"
+    ></div>
+  }
+
+  <!-- Sidebar -->
+  <aside
+    class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-[#E8EAE5] bg-white transition-transform duration-300 lg:translate-x-0"
+    [class.-translate-x-full]="!isSidebarOpen()"
+  >
+
+    <!-- Logo -->
+    <div class="flex h-20 items-center gap-3 border-b border-[#E8EAE5] px-6">
+      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F8CB46] text-xl font-extrabold text-[#252525]">
+        Q
+      </div>
+
+      <div>
+        <h1 class="text-lg font-extrabold tracking-tight text-[#252525]">
+          QuickBazaar
+        </h1>
+        <p class="text-xs font-medium text-gray-500">
+          Administration
+        </p>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="flex-1 overflow-y-auto px-4 py-6">
+
+      <p class="mb-3 px-3 text-[11px] font-bold uppercase tracking-widest text-gray-400">
+        Main Menu
+      </p>
+
+      <nav class="space-y-1">
+
+        @for (item of navigationItems; track item.route) {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="bg-[#FFF7DC] text-[#168B45] font-semibold"
+            [routerLinkActiveOptions]="{ exact: true }"
+            (click)="closeSidebar()"
+            class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-[#168B45]"
+          >
+            <span class="w-5 text-center text-base">
+              @switch (item.icon) {
+                @case ('layout-dashboard') { ▦ }
+                @case ('users') { ♙ }
+                @case ('store') { ▣ }
+                @case ('layers') { ◫ }
+                @case ('truck') { ⇢ }
+                @case ('shopping-bag') { ▢ }
+                @case ('chart-no-axes-combined') { ↗ }
+              }
+            </span>
+
+            <span>{{ item.label }}</span>
+          </a>
+        }
+
+      </nav>
+
+    </div>
+
+    <!-- Sidebar footer -->
+    <div class="border-t border-[#E8EAE5] p-4">
+      <div class="flex items-center gap-3 rounded-xl bg-[#F7F8F5] p-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[#168B45] font-bold text-white">
+          A
+        </div>
+
+        <div class="min-w-0">
+          <p class="truncate text-sm font-semibold text-[#252525]">
+            Administrator
+          </p>
+          <p class="text-xs text-gray-500">
+            Admin Account
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- Main area -->
+  <div class="min-h-screen lg:pl-64">
+
+    <!-- Topbar -->
+    <header class="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-[#E8EAE5] bg-white px-4 sm:px-6 lg:px-8">
+
+      <div class="flex items-center gap-3">
+
+        <!-- Mobile menu button -->
+        <button
+          type="button"
+          (click)="toggleSidebar()"
+          class="flex h-10 w-10 items-center justify-center rounded-lg border border-[#E8EAE5] text-xl text-gray-700 hover:bg-gray-50 lg:hidden"
+          aria-label="Open navigation menu"
+        >
+          ☰
+        </button>
+
+        <div>
+          <h2 class="text-base font-bold text-[#252525] sm:text-lg">
+            Admin Panel
+          </h2>
+          <p class="hidden text-xs text-gray-500 sm:block">
+            Manage your QuickBazaar platform
+          </p>
+        </div>
+
+      </div>
+
+      <div class="flex items-center gap-3">
+
+        <div class="hidden text-right sm:block">
+          <p class="text-sm font-semibold text-[#252525]">
+            Administrator
+          </p>
+          <p class="text-xs text-gray-500">
+            Platform Admin
+          </p>
+        </div>
+
+        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFF1BD] font-bold text-[#252525]">
+          A
+        </div>
+
+        <button
+          type="button"
+          (click)="logout()"
+          class="hidden rounded-lg border border-[#E8EAE5] px-4 py-2 text-sm font-semibold text-gray-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 sm:block"
+        >
+          Logout
+        </button>
+
+      </div>
+
+    </header>
+
+    <!-- Page content -->
+    <main class="mx-auto w-full max-w-[1600px] p-4 sm:p-6 lg:p-8">
+      <router-outlet />
+    </main>
+
+  </div>
+
+</div>

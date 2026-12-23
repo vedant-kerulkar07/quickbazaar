@@ -2,6 +2,9 @@
 import {
     updateDeliveryBoyLocationService
 } from "../services/deliveryBoyLocationService.js";
+import {
+    updateDeliveryBoyAvailabilityService
+} from "../services/deliveryBoyService.js";
 
 // ======================================
 // UPDATE DELIVERY BOY LOCATION
@@ -72,6 +75,28 @@ export const updateDeliveryBoyLocation = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Failed to update delivery boy location"
+        });
+    }
+};
+
+export const updateMyDeliveryAvailability = async (req, res) => {
+    try {
+        await updateDeliveryBoyAvailabilityService(
+            req.user.user_id,
+            req.body.is_available
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Availability updated successfully",
+            data: {
+                is_available: req.body.is_available ? 1 : 0
+            }
+        });
+    } catch (error) {
+        return res.status(error.statusCode || 400).json({
+            success: false,
+            message: error.message || "Unable to update availability"
         });
     }
 };

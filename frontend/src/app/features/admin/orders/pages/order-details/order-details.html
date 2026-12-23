@@ -1,0 +1,47 @@
+<section class="space-y-6">
+  <a routerLink="/admin/orders" class="inline-flex text-sm font-semibold text-[#168B45]">← Back to orders</a>
+  @if (isLoading()) { <div class="rounded-2xl border border-[#E8EAE5] bg-white p-10 text-center text-sm text-gray-500">Loading order details...</div>
+  } @else if (errorMessage()) { <div class="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-700">{{ errorMessage() }}</div>
+  } @else if (order(); as order) {
+    @if (successMessage()) { <div class="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{{ successMessage() }}</div> }
+    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div><p class="text-sm text-gray-500">Order {{ order.order_number }}</p><h1 class="mt-1 text-2xl font-extrabold text-[#252525] sm:text-3xl">₹{{ order.total_amount | number:'1.2-2' }}</h1></div>
+      <div class="flex flex-wrap gap-2">
+        <span class="rounded-full px-3 py-2 text-xs font-bold" [ngClass]="statusClass(order.order_status)">{{ label(order.order_status) }}</span>
+        <span class="rounded-full px-3 py-2 text-xs font-bold" [ngClass]="statusClass(order.payment_status)">{{ label(order.payment_status) }}</span>
+        @if (canCancel()) { <button type="button" (click)="cancelOrder()" [disabled]="isCancelling()" class="min-h-11 rounded-xl border border-red-200 px-4 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60">{{ isCancelling() ? 'Cancelling...' : 'Cancel order' }}</button> }
+      </div>
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-3">
+      <article class="rounded-2xl border border-[#E8EAE5] bg-white p-5"><h2 class="font-bold">Customer</h2><div class="mt-4 space-y-1 text-sm"><p class="font-semibold">{{ order.customer_name }}</p><p class="break-all text-gray-600">{{ order.customer_email }}</p><p class="text-gray-600">{{ order.customer_phone }}</p></div></article>
+      <article class="rounded-2xl border border-[#E8EAE5] bg-white p-5 lg:col-span-2"><h2 class="font-bold">Delivery address</h2><p class="mt-4 text-sm font-semibold">{{ order.delivery_full_name }} · {{ order.delivery_phone }}</p><p class="mt-1 text-sm text-gray-600">{{ order.delivery_address_line }}{{ order.delivery_landmark ? ', ' + order.delivery_landmark : '' }}</p><p class="text-sm text-gray-600">{{ order.delivery_city }}, {{ order.delivery_state }} {{ order.delivery_postal_code }}</p></article>
+    </div>
+
+    @for (shopOrder of order.shop_orders; track shopOrder.id) {
+      <article class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white">
+        <div class="flex flex-col justify-between gap-3 border-b border-[#E8EAE5] p-5 sm:flex-row sm:items-center"><div><h2 class="font-bold">{{ shopOrder.shop_name }}</h2><p class="text-xs text-gray-500">{{ shopOrder.shop_phone || '' }} {{ shopOrder.shop_email ? '· ' + shopOrder.shop_email : '' }}</p></div><div class="flex gap-2"><span class="rounded-full px-2 py-1 text-xs" [ngClass]="statusClass(shopOrder.order_status)">{{ label(shopOrder.order_status) }}</span><span class="rounded-full px-2 py-1 text-xs" [ngClass]="statusClass(shopOrder.delivery_status)">{{ label(shopOrder.delivery_status) }}</span></div></div>
+        @if (shopOrder.delivery_partner_name) { <div class="border-b border-[#E8EAE5] bg-[#F9FAF7] px-5 py-3 text-sm"><span class="font-semibold">Delivery partner:</span> {{ shopOrder.delivery_partner_name }} · {{ shopOrder.delivery_partner_phone }}</div> }
+        <div class="divide-y divide-[#F0F1ED]">
+          @for (item of shopOrder.items; track item.id) {
+            <div class="grid grid-cols-[1fr_auto] gap-3 p-5 text-sm"><div><p class="font-semibold">{{ item.product_name }}</p><p class="mt-1 text-xs text-gray-500">{{ item.quantity }} × ₹{{ item.discount_price || item.unit_price | number:'1.2-2' }} {{ item.unit || '' }}</p></div><p class="font-bold">₹{{ item.item_total | number:'1.2-2' }}</p></div>
+          }
+        </div>
+        <div class="border-t border-[#E8EAE5] bg-[#FCFDFB] p-5 text-sm"><div class="ml-auto max-w-xs space-y-2"><div class="flex justify-between"><span class="text-gray-500">Subtotal</span><span>₹{{ shopOrder.subtotal | number:'1.2-2' }}</span></div><div class="flex justify-between"><span class="text-gray-500">Delivery</span><span>₹{{ shopOrder.delivery_fee | number:'1.2-2' }}</span></div><div class="flex justify-between"><span class="text-gray-500">Discount</span><span>-₹{{ shopOrder.discount_amount | number:'1.2-2' }}</span></div><div class="flex justify-between border-t pt-2 font-bold"><span>Total</span><span>₹{{ shopOrder.total_amount | number:'1.2-2' }}</span></div></div></div>
+      </article>
+    }
+
+    <div class="grid gap-4 lg:grid-cols-2">
+      <article class="rounded-2xl border border-[#E8EAE5] bg-white p-5"><h2 class="font-bold">Payment</h2><div class="mt-4 space-y-2 text-sm"><div class="flex justify-between"><span class="text-gray-500">Method</span><span class="font-semibold">{{ label(order.payment_method) }}</span></div><div class="flex justify-between"><span class="text-gray-500">Status</span><span [ngClass]="statusClass(order.payment_status)" class="rounded-full px-2 py-1 text-xs font-semibold">{{ label(order.payment_status) }}</span></div></div>
+        @for (payment of order.payments; track payment.payment_id) { <div class="mt-4 rounded-xl bg-[#F7F8F5] p-3 text-xs text-gray-600"><p>Payment ID: {{ payment.payment_id }}</p><p>Razorpay: {{ payment.razorpay_payment_id || payment.razorpay_order_id || 'Not available' }}</p><p>Amount: ₹{{ payment.amount | number:'1.2-2' }}</p></div> }
+      </article>
+      <article class="rounded-2xl border border-[#E8EAE5] bg-white p-5"><h2 class="font-bold">Refunds</h2>
+        @if (!order.refunds.length) { <p class="mt-4 text-sm text-gray-500">No refund records.</p> } @else {
+          @for (refund of order.refunds; track refund.refund_id) { <div class="mt-4 rounded-xl border border-[#E8EAE5] p-3"><div class="flex items-center justify-between text-sm"><span class="font-semibold">₹{{ refund.refund_amount | number:'1.2-2' }}</span><span class="rounded-full px-2 py-1 text-xs" [ngClass]="statusClass(refund.refund_status)">{{ label(refund.refund_status) }}</span></div><p class="mt-2 text-xs text-gray-500">{{ refund.razorpay_refund_id || 'Refund reference pending' }}</p><p class="mt-1 text-xs text-gray-500">{{ refund.reason || '' }}</p>@if (refund.refund_status === 'pending') { <button type="button" (click)="processRefund(refund.refund_id)" [disabled]="isProcessingRefund()" class="mt-3 rounded-lg border px-3 py-2 text-xs font-semibold">Process refund</button> }</div> }
+        }
+      </article>
+    </div>
+
+    <article class="rounded-2xl border border-[#E8EAE5] bg-white p-5"><h2 class="font-bold">Lifecycle</h2><div class="mt-4 space-y-3">@for (event of order.status_history; track $index) { <div class="flex items-center gap-3"><span class="h-3 w-3 rounded-full bg-[#168B45]"></span><div><p class="text-sm font-semibold">{{ label(event.status) }}</p><p class="text-xs text-gray-500">Created {{ event.created_at | date:'medium' }} · Updated {{ event.updated_at | date:'medium' }}</p></div></div> }</div></article>
+  }
+</section>

@@ -4,8 +4,15 @@ import {
     getUsersService,
     getUserDetailsService,
     changeUserStatusService,
-    createShopOwnerService
+    createShopOwnerService,
+    approveShopOwnerAccountService,
+    resendShopOwnerInvitationService,
+    getAdminOrdersService,
+    getAdminOrderDetailsService,
+    cancelAdminOrderService,
+    getAdminReportsService
 } from "../services/adminService.js";
+import { processRazorpayRefundService } from "../services/paymentService.js";
 
 // ======================================
 // ERROR HANDLER
@@ -132,8 +139,7 @@ export const createShopOwnerAccount = async (req, res) => {
             success: true,
             message: "Shop owner account created successfully",
             shop_owner: result.shop_owner,
-            temporary_password: result.temporary_password,
-            note: "Share this temporary password securely. The shop owner should change it after logging in."
+            data: result
         });
     } catch (error) {
         return handleError(
@@ -141,5 +147,135 @@ export const createShopOwnerAccount = async (req, res) => {
             error,
             "Failed to create shop owner account"
         );
+    }
+};
+
+export const approveShopOwnerAccount = async (req, res) => {
+    try {
+        const result = await approveShopOwnerAccountService(req.params.shopOwnerId);
+        return res.status(200).json({
+            success: true,
+            message: "Shop Owner account approved successfully.",
+            data: result
+        });
+    } catch (error) {
+        return handleError(res, error, "Unable to approve Shop Owner account.");
+    }
+};
+
+export const resendShopOwnerInvitation = async (req, res) => {
+    try {
+        const result = await resendShopOwnerInvitationService(req.params.shopOwnerId);
+        return res.status(200).json({
+            success: true,
+            message: result.message,
+            data: result
+        });
+    } catch (error) {
+        return handleError(res, error, "Unable to resend Shop Owner invitation.");
+    }
+};
+
+export const getAdminOrders = async (req, res) => {
+    try {
+        const result = await getAdminOrdersService(req.query);
+        return res.status(200).json({
+            success: true,
+            message: "Orders fetched successfully",
+            data: result.orders,
+            pagination: result.pagination
+        });
+    } catch (error) {
+        return handleError(res, error, "Failed to fetch orders");
+    }
+};
+
+export const getAdminOrderDetails = async (req, res) => {
+    try {
+        const order = await getAdminOrderDetailsService(req.params.id);
+        return res.status(200).json({
+            success: true,
+            message: "Order details fetched successfully",
+            data: order
+        });
+    } catch (error) {
+        return handleError(res, error, "Failed to fetch order details");
+    }
+};
+
+export const cancelAdminOrder = async (req, res) => {
+    try {
+        const result = await cancelAdminOrderService(
+            req.params.id,
+            req.body?.reason,
+            req.user.user_id
+        );
+        let refund = null;
+        if (result.refundId) {
+            try {
+                refund = await processRazorpayRefundService(result.refundId);
+            } catch (refundError) {
+                console.error("Admin cancellation refund processing error:", refundError.message);
+                refund = { refundId: result.refundId, refundStatus: "pending" };
+            }
+        }
+        return res.status(200).json({
+            success: true,
+            message: refund?.refundStatus === "processed"
+                ? "Order cancelled and refund processed"
+                : "Order cancelled successfully",
+            data: { ...result, refund }
+        });
+    } catch (error) {
+        return handleError(res, error, "Failed to cancel order");
+    }
+};
+
+export const processAdminRefund = async (req, res) => {
+    try {
+        const result = await processRazorpayRefundService(req.params.refundId);
+        return res.status(200).json({
+            success: true,
+            message: "Refund status updated",
+            data: result
+        });
+    } catch (error) {
+        return handleError(res, error, "Failed to process refund");
+    }
+};
+
+export const getAdminReports = async (req, res) => {
+    try {
+        const reports = await getAdminReportsService(req.query);
+        return res.status(200).json({
+            success: true,
+            message: "Admin reports fetched successfully",
+            data: reports
+        });
+    } catch (error) {
+        return handleError(res, error, "Failed to fetch reports");
+    }
+};
+
+export const exportAdminReport = async (req, res) => {
+    try {
+        const reports = await getAdminReportsService(req.query);
+        const rows = [
+            ["Metric", "Value"],
+            ["Total orders", reports.summary.total_orders],
+            ["Total sales", reports.summary.total_sales],
+            ["Completed orders", reports.summary.completed_orders],
+            ["Pending orders", reports.summary.pending_orders],
+            ["Cancelled orders", reports.summary.cancelled_orders],
+            ["Successful payments", reports.summary.successful_payments],
+            ["Refund total", reports.summary.refund_total]
+        ];
+        reports.dailySales.forEach((row) => rows.push(["Daily revenue", `${row.period},${row.orders},${row.revenue}`]));
+        const csv = rows.map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+        res.setHeader("Content-Type", "text/csv; charset=utf-8");
+        res.setHeader("Content-Disposition", "attachment; filename=\"quickbazaar-report.csv\"");
+        return res.status(200).send(csv);
+    } catch (error) {
+        return handleError(res, error, "Failed to export report");
     }
 };
