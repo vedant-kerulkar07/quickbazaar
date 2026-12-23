@@ -181,6 +181,23 @@ export const validateShopData = (data, isUpdate = false) => {
         throw createError("Invalid longitude");
     }
 
+    const hasLatitude =
+        latitude !== undefined &&
+        latitude !== null &&
+        latitude !== "";
+    const hasLongitude =
+        longitude !== undefined &&
+        longitude !== null &&
+        longitude !== "";
+
+    if (hasLatitude !== hasLongitude) {
+        throw createError("Both latitude and longitude are required");
+    }
+
+    if (!hasLatitude && !hasLongitude) {
+        throw createError("Shop latitude and longitude are required");
+    }
+
     return {
         shop_name: cleanShopName,
         description: description?.trim() || null,

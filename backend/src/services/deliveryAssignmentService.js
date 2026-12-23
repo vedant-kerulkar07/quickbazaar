@@ -46,7 +46,11 @@ export const runAutomaticDeliveryAssignmentService = async () => {
 
             results.failed.push({
                 shop_order_id: order.shop_order_id,
-                reason: error.message
+                reason: error.message,
+                shop_id: order.shop_id,
+                shop_name: order.shop_name,
+                shop_latitude: order.shop_latitude,
+                shop_longitude: order.shop_longitude
             });
         }
     }

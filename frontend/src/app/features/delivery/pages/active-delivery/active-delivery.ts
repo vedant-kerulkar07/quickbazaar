@@ -27,7 +27,9 @@ export class ActiveDeliveryComponent implements OnInit, OnDestroy {
     if (id > 0) this.load(id);
     else this.loadActive();
   }
-  ngOnDestroy(): void {}
+  ngOnDestroy(): void {
+    this.gps.stop();
+  }
 
   loadActive(): void {
     this.delivery.getOrders().pipe(finalize(() => this.isLoading.set(false))).subscribe({

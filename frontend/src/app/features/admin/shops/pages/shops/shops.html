@@ -582,6 +582,64 @@
               <p class="mt-1 text-xs text-red-600">Postal code must contain 3 to 10 letters, numbers, spaces or hyphens.</p>
             }
           </div>
+          <div class="sm:col-span-2 space-y-3 rounded-xl border border-[#E8EAE5] p-4">
+            <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <h3 class="text-sm font-bold text-[#252525]">Shop location *</h3>
+                <p class="mt-1 text-xs text-gray-500">Detect, search, or move the map pin to the actual shop location.</p>
+              </div>
+              <button
+                type="button"
+                (click)="detectMyLocation()"
+                [disabled]="locationLoading()"
+                class="min-h-11 rounded-lg bg-[#168B45] px-4 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {{ locationLoading() ? 'Resolving...' : 'Detect My Location' }}
+              </button>
+            </div>
+
+            <div class="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="search"
+                [value]="addressSearch()"
+                (input)="addressSearch.set($any($event.target).value)"
+                (keydown.enter)="$event.preventDefault(); searchAddress()"
+                placeholder="Search an address or postal code"
+                aria-label="Search shop address"
+                class="min-h-11 min-w-0 flex-1 rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none"
+              />
+              <button type="button" (click)="searchAddress()" [disabled]="locationLoading()" class="min-h-11 rounded-lg border border-[#E8EAE5] px-4 text-sm font-semibold text-gray-700 disabled:opacity-50">
+                Search address
+              </button>
+            </div>
+
+            @if (locationError()) {
+              <p class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">{{ locationError() }}</p>
+            }
+            @if (locationSuccess()) {
+              <p class="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">{{ locationSuccess() }}</p>
+            }
+
+            <app-location-picker
+              [latitude]="shopForm.controls.latitude.value"
+              [longitude]="shopForm.controls.longitude.value"
+              (locationChange)="selectLocation($event)"
+            />
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label for="admin-shop-latitude" class="mb-1.5 block text-xs font-semibold text-gray-700">Latitude *</label>
+                <input id="admin-shop-latitude" type="number" step="0.000001" formControlName="latitude" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
+              </div>
+              <div>
+                <label for="admin-shop-longitude" class="mb-1.5 block text-xs font-semibold text-gray-700">Longitude *</label>
+                <input id="admin-shop-longitude" type="number" step="0.000001" formControlName="longitude" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
+              </div>
+            </div>
+            @if ((shopForm.controls.latitude.touched || shopForm.controls.longitude.touched) && (shopForm.controls.latitude.value === null || shopForm.controls.longitude.value === null)) {
+              <p class="text-xs text-red-600">Select or enter a valid shop latitude and longitude.</p>
+            }
+          </div>
           @if (!editingShop()) {
             <div class="sm:col-span-2">
               <label for="eligible-owner-search" class="mb-1.5 block text-sm font-semibold text-gray-700">Find an eligible Shop Owner</label>

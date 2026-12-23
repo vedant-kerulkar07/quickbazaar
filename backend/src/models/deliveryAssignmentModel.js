@@ -113,7 +113,13 @@ export const autoAssignDeliveryBoyToOrder = async (
         // ======================================
         if (
             order.shop_latitude === null ||
-            order.shop_longitude === null
+            order.shop_longitude === null ||
+            !Number.isFinite(Number(order.shop_latitude)) ||
+            !Number.isFinite(Number(order.shop_longitude)) ||
+            Number(order.shop_latitude) < -90 ||
+            Number(order.shop_latitude) > 90 ||
+            Number(order.shop_longitude) < -180 ||
+            Number(order.shop_longitude) > 180
         ) {
             throw new Error("SHOP_LOCATION_MISSING");
         }
@@ -149,9 +155,12 @@ export const autoAssignDeliveryBoyToOrder = async (
 
              WHERE u.role = 'delivery_boy'
              AND u.status = 'active'
+             AND u.email_verified = 1
              AND dp.is_available = 1
              AND dp.current_latitude IS NOT NULL
              AND dp.current_longitude IS NOT NULL
+             AND dp.current_latitude BETWEEN -90 AND 90
+             AND dp.current_longitude BETWEEN -180 AND 180
              AND dp.location_updated_at >=
                 DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 MINUTE)
 

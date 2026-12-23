@@ -11,17 +11,20 @@ import {
   AdminShopStatus,
 } from '../../../models/admin-shop.model';
 import { EligibleAdminShopOwner } from '../../../models/admin-shop-owner.model';
+import { LocationPickerComponent } from '../../../../../shared/components/location-picker/location-picker';
+import { Coordinates, LocationService } from '../../../../../core/services/location.service';
 
 @Component({
   selector: 'app-admin-shops',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, LocationPickerComponent],
   templateUrl: './shops.html',
   styleUrl: './shops.css',
 })
 export class ShopsComponent implements OnInit {
   private readonly adminService = inject(AdminService);
   private readonly fb = inject(FormBuilder);
+  private readonly locationService = inject(LocationService);
 
   readonly shops = signal<AdminShop[]>([]);
   readonly selectedShop = signal<AdminShop | null>(null);
@@ -41,6 +44,10 @@ export class ShopsComponent implements OnInit {
   readonly ownerLoadError = signal('');
   readonly ownerSearch = signal('');
   readonly assignmentOwnerId = signal<number | null>(null);
+  readonly locationLoading = signal(false);
+  readonly locationError = signal('');
+  readonly locationSuccess = signal('');
+  readonly addressSearch = signal('');
 
   readonly searchTerm = signal('');
   readonly selectedStatus = signal<AdminShopStatus | ''>('');
@@ -57,6 +64,8 @@ export class ShopsComponent implements OnInit {
     city: ['', [Validators.required, Validators.maxLength(100)]],
     state: ['', [Validators.required, Validators.maxLength(100)]],
     postal_code: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9 -]{3,10}$/)]],
+    latitude: [null as number | null, [Validators.required]],
+    longitude: [null as number | null, [Validators.required]],
     shop_owner_id: [0, [Validators.required, Validators.min(1)]],
   });
 
@@ -127,6 +136,8 @@ export class ShopsComponent implements OnInit {
       city: '',
       state: '',
       postal_code: '',
+      latitude: null,
+      longitude: null,
       shop_owner_id: 0,
     });
     this.ownerSearch.set('');
@@ -147,6 +158,8 @@ export class ShopsComponent implements OnInit {
       city: shop.city,
       state: shop.state,
       postal_code: shop.postal_code,
+      latitude: shop.latitude,
+      longitude: shop.longitude,
       shop_owner_id: shop.shop_owner_id,
     });
     this.isShopFormOpen.set(true);
@@ -237,7 +250,74 @@ export class ShopsComponent implements OnInit {
       city: form.city.trim(),
       state: form.state.trim(),
       postal_code: form.postal_code.trim(),
+      latitude: form.latitude,
+      longitude: form.longitude,
     };
+  }
+
+  detectMyLocation(): void {
+    this.locationLoading.set(true);
+    this.locationError.set('');
+    this.locationSuccess.set('');
+    void this.locationService.getBrowserLocation()
+      .then((coordinates) => this.selectLocation(coordinates))
+      .catch((error: unknown) => {
+        this.locationError.set(error instanceof Error ? error.message : 'Unable to detect location.');
+      })
+      .finally(() => this.locationLoading.set(false));
+  }
+
+  selectLocation(coordinates: Coordinates): void {
+    this.locationError.set('');
+    this.locationSuccess.set('');
+    this.locationLoading.set(true);
+
+    this.shopForm.patchValue({
+      latitude: coordinates.latitude,
+      longitude: coordinates.longitude,
+    });
+
+    void this.locationService.reverseGeocode(coordinates)
+      .then((address) => {
+        this.shopForm.patchValue({
+          address_line: address.address_line || this.shopForm.controls.address_line.value,
+          city: address.city || this.shopForm.controls.city.value,
+          state: address.state || this.shopForm.controls.state.value,
+          postal_code: address.postal_code || this.shopForm.controls.postal_code.value,
+        });
+        this.locationSuccess.set(address.display_name
+          ? `Location selected: ${address.display_name}`
+          : 'Location selected. Review the address fields before saving.');
+      })
+      .catch((error: unknown) => {
+        this.locationError.set(error instanceof Error
+          ? `Coordinates selected, but reverse geocoding failed: ${error.message}`
+          : 'Coordinates selected, but reverse geocoding failed.');
+      })
+      .finally(() => this.locationLoading.set(false));
+  }
+
+  searchAddress(): void {
+    const query = this.addressSearch().trim();
+    if (!query) {
+      this.locationError.set('Enter an address to search.');
+      return;
+    }
+
+    this.locationLoading.set(true);
+    this.locationError.set('');
+    void this.locationService.searchAddress(query)
+      .then((coordinates) => {
+        if (!coordinates) {
+          this.locationError.set('No matching location was found. Try a more specific address.');
+          return;
+        }
+        void this.selectLocation(coordinates);
+      })
+      .catch((error: unknown) => {
+        this.locationError.set(error instanceof Error ? error.message : 'Address lookup failed.');
+      })
+      .finally(() => this.locationLoading.set(false));
   }
 
   viewShop(shop: AdminShop): void {

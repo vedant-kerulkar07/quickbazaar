@@ -13,6 +13,24 @@ export class DeliveryGpsService {
   private lastLongitude: number | null = null;
   private onlineRequestInProgress = false;
   private offlineRequestInProgress = false;
+  private trackingEnabled = false;
+  private visibilityStopped = false;
+  private readonly visibilityHandler = () => {
+    if (document.visibilityState === 'hidden') {
+      if (this.watchId !== null) {
+        this.visibilityStopped = true;
+        navigator.geolocation.clearWatch(this.watchId);
+        this.watchId = null;
+      }
+    } else if (this.visibilityStopped) {
+      this.visibilityStopped = false;
+      this.start();
+    }
+  };
+
+  constructor() {
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+  }
 
   readonly status = signal<GpsStatus>('inactive');
   readonly statusMessage = signal('Location tracking is off.');
@@ -23,6 +41,7 @@ export class DeliveryGpsService {
   readonly errorMessage = signal('');
 
   start(): void {
+    if (!this.trackingEnabled) return;
     if (!navigator.geolocation) {
       this.status.set('unavailable');
       this.statusMessage.set('Geolocation is not supported by this browser.');
@@ -40,6 +59,20 @@ export class DeliveryGpsService {
         const longitude = position.coords.longitude;
         const accuracy = position.coords.accuracy;
         const timestamp = position.timestamp;
+        if (
+          !Number.isFinite(latitude) ||
+          !Number.isFinite(longitude) ||
+          latitude < -90 ||
+          latitude > 90 ||
+          longitude < -180 ||
+          longitude > 180 ||
+          !Number.isFinite(accuracy) ||
+          accuracy < 0 ||
+          accuracy > 1000
+        ) {
+          this.errorMessage.set('The browser reported an invalid GPS location.');
+          return;
+        }
         this.latitude.set(latitude);
         this.longitude.set(longitude);
         this.accuracy.set(accuracy);
@@ -92,6 +125,8 @@ export class DeliveryGpsService {
   }
 
   stop(): void {
+    this.trackingEnabled = false;
+    this.visibilityStopped = false;
     if (this.watchId !== null) {
       navigator.geolocation.clearWatch(this.watchId);
       this.watchId = null;
@@ -109,14 +144,32 @@ export class DeliveryGpsService {
     if (this.onlineRequestInProgress) return;
     this.onlineRequestInProgress = true;
     this.errorMessage.set('');
-    this.start();
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+        if (
+          !Number.isFinite(latitude) ||
+          !Number.isFinite(longitude) ||
+          latitude < -90 ||
+          latitude > 90 ||
+          longitude < -180 ||
+          longitude > 180
+        ) {
+          this.onlineRequestInProgress = false;
+          this.stop();
+          this.errorMessage.set('A valid GPS location is required before going online.');
+          return;
+        }
         this.delivery.updateAvailability(true, {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
+          latitude,
+          longitude,
         }).pipe(finalize(() => this.onlineRequestInProgress = false)).subscribe({
+          next: () => {
+            this.trackingEnabled = true;
+            this.start();
+          },
           error: (error) => {
             this.stop();
             this.errorMessage.set(error.error?.message || 'Unable to go online.');
@@ -143,5 +196,10 @@ export class DeliveryGpsService {
       next: () => this.stop(),
       error: (error) => this.errorMessage.set(error.error?.message || 'Unable to go offline.'),
     });
+  }
+
+  destroy(): void {
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
+    this.stop();
   }
 }

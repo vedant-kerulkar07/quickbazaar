@@ -76,6 +76,8 @@ export interface AdminShopFormData {
   city: string;
   state: string;
   postal_code: string;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface CreateAdminShopRequest extends AdminShopFormData {

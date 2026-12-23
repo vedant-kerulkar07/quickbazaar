@@ -7,7 +7,7 @@ import { customerGuard } from './core/guards/customer.guard';
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'login',
+    redirectTo: 'customer/home',
     pathMatch: 'full',
   },
 
@@ -348,6 +348,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/customer/products/pages/category-products/category-products')
             .then((m) => m.CategoryProductsComponent),
+      },
+      {
+        path: 'categories',
+        redirectTo: 'home',
+        pathMatch: 'full',
       },
       {
         path: 'product/:id',

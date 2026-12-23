@@ -1,15 +1,17 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../features/auth/services/auth.service';
+import { DeliveryGpsService } from '../../features/delivery/services/delivery-gps.service';
 
 @Component({
   standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './delivery-partner-layout.html',
 })
-export class DeliveryPartnerLayoutComponent {
+export class DeliveryPartnerLayoutComponent implements OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly gps = inject(DeliveryGpsService);
   readonly isSidebarOpen = signal(false);
   readonly navigationItems = [
     { route: '/delivery/dashboard', label: 'Dashboard', icon: '▦' },
@@ -28,7 +30,11 @@ export class DeliveryPartnerLayoutComponent {
   closeSidebar(): void {
     this.isSidebarOpen.set(false);
   }
+  ngOnDestroy(): void {
+    this.gps.destroy();
+  }
   logout(): void {
+    this.gps.destroy();
     this.auth.logout().subscribe({
       next: () => this.router.navigate(['/login']),
       error: () => this.router.navigate(['/login']),

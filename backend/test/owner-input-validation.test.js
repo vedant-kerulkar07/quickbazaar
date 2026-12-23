@@ -4,8 +4,9 @@ import { getOwnerOrdersService } from "../src/services/ownerOrderService.js";
 import { getOwnerReportsService } from "../src/services/ownerReportService.js";
 import {
     assignShopOwnerService,
-    createAdminShopService
+    createAdminShopService,
 } from "../src/services/shopService.js";
+import { validateShopData } from "../src/services/ownerShopService.js";
 import {
     getAdminShopOwnersService,
     getEligibleAdminShopOwnersService
@@ -55,6 +56,32 @@ test("admin shop actions reject invalid owner and shop input before database acc
     await assert.rejects(
         assignShopOwnerService(1, "invalid"),
         /Select an eligible Shop Owner/
+    );
+});
+
+test("shop location requires a valid coordinate pair", async () => {
+    assert.throws(
+        () => validateShopData({
+            shop_name: "Test Shop",
+            address_line: "1 Main Road",
+            city: "Pune",
+            state: "Maharashtra",
+            postal_code: "411001"
+        }),
+        /latitude and longitude are required/i
+    );
+
+    assert.throws(
+        () => validateShopData({
+            shop_name: "Test Shop",
+            address_line: "1 Main Road",
+            city: "Pune",
+            state: "Maharashtra",
+            postal_code: "411001",
+            latitude: 18.5204,
+            longitude: null
+        }),
+        /Both latitude and longitude/
     );
 });
 

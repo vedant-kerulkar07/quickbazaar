@@ -422,7 +422,8 @@ export const markDeliveryOrderAsDelivered = async (
             `SELECT
                 id,
                 delivery_boy_id,
-                delivery_status
+                delivery_status,
+                order_id
              FROM shop_orders
              WHERE id = ?
              FOR UPDATE`,
@@ -493,6 +494,27 @@ export const markDeliveryOrderAsDelivered = async (
              WHERE delivery_boy_id = ?`,
             [deliveryBoyId]
         );
+
+        const [remainingRows] = await connection.execute(
+            `SELECT COUNT(*) AS remaining_count
+             FROM shop_orders
+             WHERE order_id = ?
+             AND (
+                order_status <> 'completed'
+                OR delivery_status <> 'delivered'
+             )`,
+            [order.order_id]
+        );
+
+        if (Number(remainingRows[0]?.remaining_count || 0) === 0) {
+            await connection.execute(
+                `UPDATE orders
+                 SET order_status = 'completed',
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE id = ?`,
+                [order.order_id]
+            );
+        }
 
         await connection.commit();
 

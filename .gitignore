@@ -1,3 +1,39 @@
-\
-# Added by ggshield
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Dependencies
+node_modules/
+
+# Angular and JavaScript build output
+dist/
+dist-ssr/
+build/
+coverage/
+.angular/
+
+# Logs and runtime files
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# Temporary and local files
+tmp/
+temp/
+*.tmp
+*.local
+.cache/
 .cache_ggshield
+.cache_ggshield/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
