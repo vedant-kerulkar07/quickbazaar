@@ -1,7 +1,7 @@
 <section class="space-y-6">
   <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
     <div><p class="text-sm font-medium text-[#168B45]">Operations</p><h1 class="text-2xl font-extrabold text-[#252525] sm:text-3xl">Order Management</h1></div>
-    <button type="button" (click)="runAssignment()" [disabled]="isAssigning()" class="min-h-11 rounded-xl bg-[#168B45] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{{ isAssigning() ? 'Assigning...' : 'Run delivery assignment' }}</button>
+    <button type="button" (click)="runAssignment()" [disabled]="isAssigning()" class="min-h-11 rounded-xl bg-[#168B45] px-4 py-2 text-sm font-semibold !text-white disabled:opacity-60">{{ isAssigning() ? 'Assigning...' : 'Run delivery assignment' }}</button>
   </div>
 
   @if (successMessage()) { <div class="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{{ successMessage() }}</div> }

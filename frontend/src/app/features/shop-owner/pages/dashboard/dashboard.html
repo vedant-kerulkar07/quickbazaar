@@ -1,49 +1,68 @@
-<div class="space-y-6">
+<div class="min-h-dvh space-y-7 bg-[#FAF8F1] p-3 sm:p-5 lg:p-7">
 
-  <!-- Page heading -->
-  <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+  <!-- Header -->
+  <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
     <div>
-      <p class="mb-1 text-sm font-medium text-[#168B45]">Overview</p>
-      <h1 class="text-2xl font-extrabold tracking-tight text-[#252525] sm:text-3xl">
+      <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#168B45]">
+        Business overview
+      </p>
+      <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-[#123B32] sm:text-3xl">
         Shop Dashboard
       </h1>
       <p class="mt-1 text-sm text-gray-500">
-        Monitor your shops, sales, orders and inventory.
+        Monitor your shops, orders, revenue and inventory performance.
       </p>
     </div>
 
     <button type="button" (click)="refresh()" [disabled]="isLoading()"
-      class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#E8EAE5] bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60">
-      <span>{{ isLoading() ? 'Loading...' : '↻ Refresh data' }}</span>
+      class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#DCE4D9] bg-white px-5 text-sm font-bold text-[#123B32] shadow-sm transition hover:bg-[#F0F5E8] disabled:cursor-not-allowed disabled:opacity-50">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4"
+        [class.animate-spin]="isLoading()">
+        <path d="M20 7v5h-5M4 17v-5h5" />
+        <path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3" />
+      </svg>
+      {{ isLoading() ? 'Refreshing...' : 'Refresh dashboard' }}
     </button>
-  </section>
+  </header>
 
-  <!-- Loading state -->
-  @if (isLoading() && !summary()) {
-  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    @for (item of [1, 2, 3, 4, 5, 6, 7, 8]; track item) {
-    <article class="animate-pulse rounded-2xl border border-[#E8EAE5] bg-white p-5">
-      <div class="mb-5 h-11 w-11 rounded-xl bg-gray-100"></div>
-      <div class="mb-3 h-3 w-24 rounded bg-gray-100"></div>
-      <div class="h-8 w-20 rounded bg-gray-100"></div>
-    </article>
-    }
+  <!-- Error -->
+  @if (errorMessage()) {
+  <section role="alert"
+    class="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-start gap-3">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        class="mt-0.5 size-5 shrink-0 text-red-600">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 8v4m0 4h.01" />
+      </svg>
+      <div>
+        <h2 class="font-bold text-red-800">Unable to load dashboard</h2>
+        <p class="mt-1 text-sm text-red-700">{{ errorMessage() }}</p>
+      </div>
+    </div>
+    <button type="button" (click)="refresh()"
+      class="min-h-10 shrink-0 rounded-xl bg-red-600 px-4 text-sm font-bold !text-white transition hover:bg-red-700">
+      Try again
+    </button>
   </section>
   }
 
-  <!-- Error state -->
-  @if (errorMessage()) {
-  <section class="rounded-2xl border border-red-200 bg-red-50 p-5">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h2 class="font-bold text-red-700">Unable to load dashboard</h2>
-        <p class="mt-1 text-sm text-red-600">{{ errorMessage() }}</p>
-      </div>
-
-      <button type="button" (click)="refresh()"
-        class="min-h-10 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700">
-        Try again
-      </button>
+  <!-- Initial loading -->
+  @if (isLoading() && !summary()) {
+  <section class="space-y-6">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      @for (item of [1,2,3,4,5,6,7,8]; track item) {
+      <article class="animate-pulse rounded-2xl border border-[#E8EAE5] bg-white p-4 sm:p-5">
+        <div class="size-11 rounded-xl bg-gray-100"></div>
+        <div class="mt-5 h-3 w-24 rounded bg-gray-100"></div>
+        <div class="mt-3 h-8 w-20 rounded bg-gray-100"></div>
+      </article>
+      }
+    </div>
+    <div class="grid gap-4 xl:grid-cols-2">
+      @for (item of [1,2]; track item) {
+      <div class="h-64 animate-pulse rounded-2xl border border-[#E8EAE5] bg-white"></div>
+      }
     </div>
   </section>
   }
@@ -52,246 +71,359 @@
   @if (summary(); as stats) {
 
   <!-- Commerce overview -->
-  <section>
-    <div class="mb-4">
-      <h2 class="text-base font-bold text-[#252525]">Commerce Overview</h2>
-      <p class="mt-1 text-xs text-gray-400">Your shop order and revenue statistics</p>
+  <section class="space-y-4">
+    <div>
+      <h2 class="text-lg font-extrabold text-[#123B32]">Commerce overview</h2>
+      <p class="mt-1 text-xs text-gray-500">
+        A snapshot of your shop activity.
+      </p>
     </div>
 
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 
+      <!-- Shops -->
       <article
-        class="rounded-2xl border border-[#E8EAE5] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-xl">🏪</div>
-        <p class="mt-4 text-xs font-semibold text-gray-500">Total Shops</p>
-        <h3 class="mt-1 text-2xl font-extrabold tracking-tight text-[#252525] sm:text-3xl">
+        class="group rounded-2xl border border-[#E8EAE5] bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-md sm:p-5">
+        <div class="flex size-11 items-center justify-center rounded-xl bg-[#EAF1FF] text-[#4169A8]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-6">
+            <path d="M3 10h18l-2-6H5l-2 6Z" />
+            <path d="M5 10v10h14V10M9 20v-6h6v6" />
+            <path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+          </svg>
+        </div>
+        <p class="mt-5 text-xs font-semibold text-gray-500">Total shops</p>
+        <p class="mt-1 text-2xl font-extrabold tabular-nums text-[#123B32] sm:text-3xl">
           {{ stats.total_shops | number }}
-        </h3>
+        </p>
       </article>
 
+      <!-- Total orders -->
       <article
-        class="rounded-2xl border border-[#E8EAE5] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-xl">📦</div>
-        <p class="mt-4 text-xs font-semibold text-gray-500">Total Orders</p>
-        <h3 class="mt-1 text-2xl font-extrabold tracking-tight text-[#252525] sm:text-3xl">
+        class="group rounded-2xl border border-[#E8EAE5] bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-md sm:p-5">
+        <div class="flex size-11 items-center justify-center rounded-xl bg-[#EDEBFF] text-[#6657B5]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-6">
+            <path d="M4 7h16l-1 13H5L4 7Z" />
+            <path d="M9 9V6a3 3 0 0 1 6 0v3" />
+            <path d="M9 13h6" />
+          </svg>
+        </div>
+        <p class="mt-5 text-xs font-semibold text-gray-500">Total orders</p>
+        <p class="mt-1 text-2xl font-extrabold tabular-nums text-[#123B32] sm:text-3xl">
           {{ stats.total_orders | number }}
-        </h3>
+        </p>
       </article>
 
+      <!-- Today's orders -->
       <article
-        class="rounded-2xl border border-[#E8EAE5] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-xl">🛒</div>
-        <p class="mt-4 text-xs font-semibold text-gray-500">Today's Orders</p>
-        <h3 class="mt-1 text-2xl font-extrabold tracking-tight text-[#252525] sm:text-3xl">
+        class="group rounded-2xl border border-[#E8EAE5] bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-md sm:p-5">
+        <div class="flex size-11 items-center justify-center rounded-xl bg-[#E7F5EB] text-[#168B45]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-6">
+            <path d="M4 5h16v15H4z" />
+            <path d="M8 3v4m8-4v4M4 10h16m-11 4 2 2 4-4" />
+          </svg>
+        </div>
+        <p class="mt-5 text-xs font-semibold text-gray-500">Today's orders</p>
+        <p class="mt-1 text-2xl font-extrabold tabular-nums text-[#123B32] sm:text-3xl">
           {{ stats.today_orders | number }}
-        </h3>
+        </p>
       </article>
 
+      <!-- Pending -->
       <article
-        class="rounded-2xl border border-[#E8EAE5] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-xl">⏳</div>
-        <p class="mt-4 text-xs font-semibold text-gray-500">Pending Orders</p>
-        <h3 class="mt-1 text-2xl font-extrabold tracking-tight text-amber-600 sm:text-3xl">
+        class="group rounded-2xl border border-amber-100 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-md sm:p-5">
+        <div class="flex size-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-6">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </div>
+        <p class="mt-5 text-xs font-semibold text-gray-500">Pending orders</p>
+        <p class="mt-1 text-2xl font-extrabold tabular-nums text-amber-600 sm:text-3xl">
           {{ stats.pending_orders | number }}
-        </h3>
-      </article>
-
-    </div>
-  </section>
-
-  <!-- Order status -->
-  <section>
-    <h2 class="mb-4 text-base font-bold text-[#252525]">Order Status</h2>
-
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-
-      <article class="rounded-2xl border border-green-100 bg-white p-5 transition hover:shadow-md">
-        <div class="flex items-center gap-3">
-          <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-lg">✓</span>
-          <p class="text-sm font-semibold text-gray-600">Completed Orders</p>
-        </div>
-        <p class="mt-4 text-3xl font-extrabold text-green-600">
-          {{ stats.completed_orders | number }}
-        </p>
-      </article>
-
-      <article class="rounded-2xl border border-amber-100 bg-white p-5 transition hover:shadow-md">
-        <div class="flex items-center gap-3">
-          <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-lg">⏳</span>
-          <p class="text-sm font-semibold text-gray-600">Pending Orders</p>
-        </div>
-        <p class="mt-4 text-3xl font-extrabold text-amber-600">
-          {{ stats.pending_orders | number }}
-        </p>
-      </article>
-
-      <article class="rounded-2xl border border-red-100 bg-white p-5 transition hover:shadow-md">
-        <div class="flex items-center gap-3">
-          <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-lg">✕</span>
-          <p class="text-sm font-semibold text-gray-600">Cancelled Orders</p>
-        </div>
-        <p class="mt-4 text-3xl font-extrabold text-red-600">
-          {{ stats.cancelled_orders | number }}
         </p>
       </article>
 
     </div>
   </section>
 
-  <!-- Revenue overview -->
-  <section>
-    <h2 class="mb-4 text-base font-bold text-[#252525]">Revenue Overview</h2>
+  <!-- Order and revenue overview -->
+  <section class="grid gap-4 xl:grid-cols-2">
 
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <!-- Order status -->
+    <article class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm">
+      <div class="border-b border-[#E8EAE5] p-5">
+        <h2 class="font-extrabold text-[#123B32]">Order status</h2>
+        <p class="mt-1 text-xs text-gray-500">Breakdown of your order activity.</p>
+      </div>
 
-      <article
-        class="rounded-2xl border border-[#E8EAE5] bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+      <div class="space-y-5 p-5">
+
         <div class="flex items-center justify-between gap-3">
-          <div>
-            <p class="text-sm font-medium text-gray-500">Today's Completed Revenue</p>
-            <h3 class="mt-3 break-words text-2xl font-extrabold tracking-tight text-[#168B45] sm:text-3xl">
-              ₹{{ stats.today_revenue | number:'1.2-2' }}
-            </h3>
+          <div class="flex items-center gap-3">
+            <span class="flex size-10 items-center justify-center rounded-xl bg-green-50 text-green-700">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-5">
+                <path d="m5 12 4 4L19 6" />
+              </svg>
+            </span>
+            <span class="text-sm font-semibold text-gray-600">Completed orders</span>
           </div>
-          <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-green-50 text-2xl">₹</div>
+          <span class="text-xl font-extrabold tabular-nums text-green-700">
+            {{ stats.completed_orders | number }}
+          </span>
         </div>
-      </article>
 
-      <article
-        class="rounded-2xl border border-[#E8EAE5] bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+        <div class="h-px bg-[#EEF0EA]"></div>
+
         <div class="flex items-center justify-between gap-3">
-          <div>
-            <p class="text-sm font-medium text-gray-500">Total Completed Revenue</p>
-            <h3 class="mt-3 break-words text-2xl font-extrabold tracking-tight text-[#252525] sm:text-3xl">
-              ₹{{ stats.total_revenue | number:'1.2-2' }}
-            </h3>
+          <div class="flex items-center gap-3">
+            <span class="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-5">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+            </span>
+            <span class="text-sm font-semibold text-gray-600">Pending orders</span>
           </div>
-          <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-2xl">📈</div>
+          <span class="text-xl font-extrabold tabular-nums text-amber-600">
+            {{ stats.pending_orders | number }}
+          </span>
         </div>
-      </article>
 
-    </div>
+        <div class="h-px bg-[#EEF0EA]"></div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="flex size-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-5">
+                <path d="m7 7 10 10M17 7 7 17" />
+                <circle cx="12" cy="12" r="9" />
+              </svg>
+            </span>
+            <span class="text-sm font-semibold text-gray-600">Cancelled orders</span>
+          </div>
+          <span class="text-xl font-extrabold tabular-nums text-red-600">
+            {{ stats.cancelled_orders | number }}
+          </span>
+        </div>
+
+      </div>
+    </article>
+
+    <!-- Revenue -->
+    <article class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm">
+      <div class="border-b border-[#E8EAE5] p-5">
+        <h2 class="font-extrabold text-[#123B32]">Revenue overview</h2>
+        <p class="mt-1 text-xs text-gray-500">Revenue from completed orders.</p>
+      </div>
+
+      <div class="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
+
+        <div class="rounded-xl bg-[#F0F5E8] p-5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-[#45634A]">Today's revenue</p>
+            <span class="flex size-9 items-center justify-center rounded-lg bg-white text-[#168B45]">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-5">
+                <path d="M12 2v20m5-16H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H6" />
+              </svg>
+            </span>
+          </div>
+          <p class="mt-5 break-words text-2xl font-extrabold tracking-tight text-[#168B45] sm:text-3xl">
+            ₹{{ stats.today_revenue | number:'1.2-2' }}
+          </p>
+        </div>
+
+        <div class="rounded-xl bg-[#F3F4FA] p-5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-[#5B5E7B]">Total revenue</p>
+            <span class="flex size-9 items-center justify-center rounded-lg bg-white text-[#6657B5]">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+                <path d="M3 3v18h18" />
+                <path d="m7 14 4-4 4 3 5-7" />
+              </svg>
+            </span>
+          </div>
+          <p class="mt-5 break-words text-2xl font-extrabold tracking-tight text-[#252525] sm:text-3xl">
+            ₹{{ stats.total_revenue | number:'1.2-2' }}
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-[#E8EAE5] bg-white p-4 sm:col-span-2">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-gray-500">Revenue performance</p>
+              <p class="mt-1 text-sm font-bold text-[#123B32]">
+                Completed order earnings
+              </p>
+            </div>
+            <span
+              class="rounded-full bg-[#E7F0DF] px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-[#315C36]">
+              Revenue
+            </span>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
   </section>
 
   <!-- Inventory overview -->
-  <section>
-    <h2 class="mb-4 text-base font-bold text-[#252525]">Inventory Overview</h2>
+  <section class="space-y-4">
+    <div>
+      <h2 class="text-lg font-extrabold text-[#123B32]">Inventory overview</h2>
+      <p class="mt-1 text-xs text-gray-500">
+        Keep track of product availability and stock levels.
+      </p>
+    </div>
 
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 
-      <article
-        class="rounded-2xl border border-[#E8EAE5] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-xl">🛍️</div>
-        <p class="mt-4 text-xs font-semibold text-gray-500">Total Products</p>
-        <h3 class="mt-1 text-2xl font-extrabold text-[#252525] sm:text-3xl">
+      <article class="rounded-2xl border border-[#E8EAE5] bg-white p-4 shadow-sm sm:p-5">
+        <div class="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+            <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+            <path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8m-9 5v9" />
+          </svg>
+        </div>
+        <p class="mt-4 text-xs font-semibold text-gray-500">Total products</p>
+        <p class="mt-1 text-2xl font-extrabold tabular-nums text-[#123B32]">
           {{ stats.total_products | number }}
-        </h3>
+        </p>
       </article>
 
-      <article
-        class="rounded-2xl border border-[#E8EAE5] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-xl">📦</div>
-        <p class="mt-4 text-xs font-semibold text-gray-500">Units in Stock</p>
-        <h3 class="mt-1 text-2xl font-extrabold text-[#252525] sm:text-3xl">
+      <article class="rounded-2xl border border-[#E8EAE5] bg-white p-4 shadow-sm sm:p-5">
+        <div class="flex size-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+            <path d="M4 7h16v13H4zM8 7V4h8v3m-8 5h8" />
+          </svg>
+        </div>
+        <p class="mt-4 text-xs font-semibold text-gray-500">Units in stock</p>
+        <p class="mt-1 text-2xl font-extrabold tabular-nums text-[#123B32]">
           {{ stats.total_stock_quantity | number }}
-        </h3>
+        </p>
       </article>
 
-      <article
-        class="rounded-2xl border border-amber-100 bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-xl">⚠️</div>
-        <p class="mt-4 text-xs font-semibold text-gray-500">Low Stock Products</p>
-        <h3 class="mt-1 text-2xl font-extrabold text-amber-600 sm:text-3xl">
+      <article class="rounded-2xl border border-amber-100 bg-white p-4 shadow-sm sm:p-5">
+        <div class="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+            <path d="M12 3 2.8 20h18.4L12 3Z" />
+            <path d="M12 9v5m0 3h.01" />
+          </svg>
+        </div>
+        <p class="mt-4 text-xs font-semibold text-gray-500">Low stock</p>
+        <p class="mt-1 text-2xl font-extrabold tabular-nums text-amber-600">
           {{ stats.low_stock_products | number }}
-        </h3>
+        </p>
       </article>
 
-      <article
-        class="rounded-2xl border border-red-100 bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-xl">🚫</div>
-        <p class="mt-4 text-xs font-semibold text-gray-500">Out of Stock</p>
-        <h3 class="mt-1 text-2xl font-extrabold text-red-600 sm:text-3xl">
+      <article class="rounded-2xl border border-red-100 bg-white p-4 shadow-sm sm:p-5">
+        <div class="flex size-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+            <path d="M4 4l16 16M9 9H5v11h14v-4" />
+            <path d="M9 4h10v10" />
+          </svg>
+        </div>
+        <p class="mt-4 text-xs font-semibold text-gray-500">Out of stock</p>
+        <p class="mt-1 text-2xl font-extrabold tabular-nums text-red-600">
           {{ stats.out_of_stock_products | number }}
-        </h3>
+        </p>
       </article>
 
     </div>
   </section>
 
   <!-- Recent activity -->
-  <section class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+  <section class="grid min-w-0 gap-4 xl:grid-cols-2">
 
     <!-- Recent orders -->
-    <article class="min-w-0 overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white">
-      <div class="flex items-center justify-between border-b border-[#E8EAE5] px-5 py-4">
-        <div>
-          <h2 class="font-bold text-[#252525]">Recent Orders</h2>
-          <p class="mt-1 text-xs text-gray-400">Latest activity from your shops</p>
+    <article class="min-w-0 overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm">
+      <div class="flex items-center justify-between gap-3 border-b border-[#E8EAE5] p-5">
+        <div class="min-w-0">
+          <h2 class="font-extrabold text-[#123B32]">Recent orders</h2>
+          <p class="mt-1 text-xs text-gray-500">Latest customer orders.</p>
         </div>
-        <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+        <span class="shrink-0 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">
           {{ orders().length }} orders
         </span>
       </div>
 
       @if (orders().length) {
-      <div class="divide-y divide-[#E8EAE5]">
+      <div class="divide-y divide-[#EEF0EA]">
         @for (order of orders(); track order.shop_order_id) {
-        <div class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-5 py-4 transition hover:bg-[#F9FAF8]">
+        <div class="flex min-w-0 items-center justify-between gap-3 p-4 transition hover:bg-[#FAFBF8] sm:px-5">
           <div class="min-w-0">
-            <p class="truncate text-sm font-bold text-[#252525]">
+            <p class="truncate text-sm font-bold text-[#123B32]">
               {{ order.shop_order_number || ('Order #' + order.shop_order_id) }}
             </p>
             <p class="mt-1 text-xs text-gray-500">
-              {{ order.order_status }} · {{ order.created_at | date:'mediumDate' }}
+              {{ order.created_at | date:'mediumDate' }}
             </p>
+            <span class="mt-2 inline-flex rounded-full bg-[#F0F5E8] px-2.5 py-1 text-[10px] font-bold text-[#315C36]">
+              {{ order.order_status }}
+            </span>
           </div>
-          <p class="shrink-0 text-sm font-bold text-[#252525]">
+          <p class="shrink-0 text-sm font-extrabold text-[#123B32]">
             ₹{{ order.total_amount | number:'1.2-2' }}
           </p>
         </div>
         }
       </div>
       } @else {
-      <div class="px-5 py-10 text-center">
-        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-gray-50 text-2xl">📦</div>
-        <p class="mt-3 text-sm font-semibold text-gray-600">No orders yet</p>
-        <p class="mt-1 text-xs text-gray-400">Your recent orders will appear here.</p>
+      <div class="px-5 py-12 text-center">
+        <div class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#F0F5E8] text-[#315C36]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="size-7">
+            <path d="M4 7h16v13H4zM8 7V4h8v3" />
+          </svg>
+        </div>
+        <p class="mt-3 text-sm font-bold text-[#123B32]">No recent orders</p>
+        <p class="mt-1 text-xs text-gray-500">New orders will appear here.</p>
       </div>
       }
     </article>
 
     <!-- Recent products -->
-    <article class="min-w-0 overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white">
-      <div class="flex items-center justify-between border-b border-[#E8EAE5] px-5 py-4">
-        <div>
-          <h2 class="font-bold text-[#252525]">Recent Products</h2>
-          <p class="mt-1 text-xs text-gray-400">Your latest inventory items</p>
+    <article class="min-w-0 overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm">
+      <div class="flex items-center justify-between gap-3 border-b border-[#E8EAE5] p-5">
+        <div class="min-w-0">
+          <h2 class="font-extrabold text-[#123B32]">Recent products</h2>
+          <p class="mt-1 text-xs text-gray-500">Latest inventory additions.</p>
         </div>
-        <span class="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
+        <span class="shrink-0 rounded-full bg-green-50 px-3 py-1.5 text-xs font-bold text-green-700">
           {{ products().length }} products
         </span>
       </div>
 
       @if (products().length) {
-      <div class="divide-y divide-[#E8EAE5]">
+      <div class="divide-y divide-[#EEF0EA]">
         @for (product of products(); track product.id) {
-        <div class="flex min-w-0 items-center justify-between gap-3 px-5 py-4 transition hover:bg-[#F9FAF8]">
+        <div class="flex min-w-0 items-center justify-between gap-3 p-4 transition hover:bg-[#FAFBF8] sm:px-5">
           <div class="min-w-0">
-            <p class="truncate text-sm font-bold text-[#252525]">{{ product.product_name }}</p>
-            <p class="mt-1 text-xs text-gray-500">{{ product.status }}</p>
+            <p class="truncate text-sm font-bold text-[#123B32]">
+              {{ product.product_name }}
+            </p>
+            <span class="mt-2 inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-bold text-gray-600">
+              {{ product.status }}
+            </span>
           </div>
           <div class="shrink-0 text-right">
-            <p class="text-xs font-semibold text-gray-500">Stock</p>
-            <p class="mt-1 text-sm font-bold text-[#252525]">{{ product.stock_quantity | number }}</p>
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Stock</p>
+            <p class="mt-1 text-sm font-extrabold tabular-nums text-[#123B32]">
+              {{ product.stock_quantity | number }}
+            </p>
           </div>
         </div>
         }
       </div>
       } @else {
-      <div class="px-5 py-10 text-center">
-        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-gray-50 text-2xl">🛍️</div>
-        <p class="mt-3 text-sm font-semibold text-gray-600">No products yet</p>
-        <p class="mt-1 text-xs text-gray-400">Your products will appear here.</p>
+      <div class="px-5 py-12 text-center">
+        <div class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#F0F5E8] text-[#315C36]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="size-7">
+            <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+            <path d="M3 8v9l9 5 9-5V8" />
+          </svg>
+        </div>
+        <p class="mt-3 text-sm font-bold text-[#123B32]">No products yet</p>
+        <p class="mt-1 text-xs text-gray-500">Your latest products will appear here.</p>
       </div>
       }
     </article>
@@ -299,54 +431,68 @@
   </section>
 
   <!-- Shop availability -->
-  <section class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white">
+  <section class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm">
 
-    <div class="flex flex-col justify-between gap-2 border-b border-[#E8EAE5] px-5 py-4 sm:flex-row sm:items-center">
+    <div class="flex flex-col justify-between gap-2 border-b border-[#E8EAE5] p-5 sm:flex-row sm:items-center">
       <div>
-        <h2 class="font-bold text-[#252525]">Shop Availability</h2>
-        <p class="mt-1 text-xs text-gray-400">Current order acceptance status of your shops</p>
+        <h2 class="font-extrabold text-[#123B32]">Shop availability</h2>
+        <p class="mt-1 text-xs text-gray-500">
+          Current order acceptance status across your shops.
+        </p>
       </div>
-      <span class="text-xs font-medium text-gray-400">{{ shops().length }} shops</span>
+      <span class="w-fit rounded-full bg-[#F0F5E8] px-3 py-1.5 text-xs font-bold text-[#315C36]">
+        {{ shops().length }} shops
+      </span>
     </div>
 
     @if (shops().length) {
-    <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div class="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
       @for (shop of shops(); track shop.id) {
       <article
-        class="min-w-0 rounded-xl border border-[#E8EAE5] bg-[#F9FAF8] p-4 transition hover:border-[#C8E5D2] hover:bg-white hover:shadow-sm">
+        class="min-w-0 rounded-xl border border-[#E8EAE5] bg-[#FAFBF8] p-4 transition hover:border-[#C8D9C4] hover:bg-white hover:shadow-sm">
+
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <h3 class="truncate text-sm font-bold text-[#252525]">{{ shop.shop_name }}</h3>
-            <p class="mt-1 text-xs text-gray-500">{{ shop.availability_mode }}</p>
+            <h3 class="truncate text-sm font-extrabold text-[#123B32]">
+              {{ shop.shop_name }}
+            </h3>
+            <p class="mt-1 text-xs text-gray-500">
+              {{ shop.availability_mode }}
+            </p>
           </div>
 
           @if (shop.accepting_orders) {
-          <span class="shrink-0 rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-semibold text-green-700">
+          <span class="shrink-0 rounded-full bg-green-100 px-3 py-1 text-[10px] font-bold text-green-700">
             Open
           </span>
           } @else {
-          <span class="shrink-0 rounded-full bg-red-100 px-2.5 py-1 text-[11px] font-semibold text-red-700">
+          <span class="shrink-0 rounded-full bg-red-100 px-3 py-1 text-[10px] font-bold text-red-700">
             Closed
           </span>
           }
         </div>
 
         <div class="mt-4 flex items-center gap-2 border-t border-[#E8EAE5] pt-3">
-          <span class="h-2 w-2 rounded-full" [class.bg-green-500]="shop.accepting_orders"
-            [class.bg-red-500]="!shop.accepting_orders">
-          </span>
+          <span class="size-2 rounded-full" [class.bg-green-500]="shop.accepting_orders"
+            [class.bg-red-500]="!shop.accepting_orders"></span>
           <p class="text-xs font-medium text-gray-600">
             {{ shop.accepting_orders ? 'Currently accepting orders' : 'Not accepting orders' }}
           </p>
         </div>
+
       </article>
       }
     </div>
     } @else {
-    <div class="px-5 py-10 text-center">
-      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-gray-50 text-2xl">🏪</div>
-      <p class="mt-3 text-sm font-semibold text-gray-600">No shops found</p>
-      <p class="mt-1 text-xs text-gray-400">Your shop information will appear here.</p>
+    <div class="px-5 py-12 text-center">
+      <div class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#F0F5E8] text-[#315C36]">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="size-7">
+          <path d="M3 10h18l-2-6H5l-2 6Z" />
+          <path d="M5 10v10h14V10" />
+        </svg>
+      </div>
+      <p class="mt-3 text-sm font-bold text-[#123B32]">No shops found</p>
+      <p class="mt-1 text-xs text-gray-500">Your shop information will appear here.</p>
     </div>
     }
 

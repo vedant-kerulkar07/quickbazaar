@@ -2,7 +2,7 @@
 <main class="min-h-screen bg-[#F7F8F5] lg:grid lg:grid-cols-[1.1fr_0.9fr]">
 
   <!-- LEFT: PROMOTIONAL SECTION -->
-  <section class="relative hidden min-h-screen overflow-hidden bg-[#168B45] px-10 py-10 text-white lg:flex lg:flex-col xl:px-16 2xl:px-24">
+  <section class="relative hidden min-h-screen overflow-hidden bg-[#168B45] px-10 py-10 !text-white lg:flex lg:flex-col xl:px-16 2xl:px-24">
 
     <div class="pointer-events-none absolute -right-32 top-20 h-96 w-96 rounded-full border-[60px] border-white/5"></div>
     <div class="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-[#F8CB46]/10"></div>
@@ -26,7 +26,7 @@
         <span class="text-[#F8CB46]">Closer than ever.</span>
       </h1>
 
-      <p class="mt-6 max-w-lg text-lg leading-8 text-white/80">
+      <p class="mt-6 max-w-lg text-lg leading-8 !text-white/80">
         Join QuickBazaar and discover convenient shopping
         from your neighbourhood stores.
       </p>
@@ -50,15 +50,15 @@
             A better way to shop locally.
           </h2>
 
-          <p class="mt-3 max-w-md text-sm leading-7 text-white/75 xl:text-base">
+          <p class="mt-3 max-w-md text-sm leading-7 !text-white/75 xl:text-base">
             Find everyday essentials, explore nearby shops
             and enjoy a simpler shopping experience.
           </p>
 
           <div class="mt-7 flex flex-wrap gap-3">
-            <span class="rounded-full border border-white/20 px-4 py-2 text-xs font-medium text-white/90">Easy ordering</span>
-            <span class="rounded-full border border-white/20 px-4 py-2 text-xs font-medium text-white/90">Nearby stores</span>
-            <span class="rounded-full border border-white/20 px-4 py-2 text-xs font-medium text-white/90">Daily essentials</span>
+            <span class="rounded-full border border-white/20 px-4 py-2 text-xs font-medium !text-white/90">Easy ordering</span>
+            <span class="rounded-full border border-white/20 px-4 py-2 text-xs font-medium !text-white/90">Nearby stores</span>
+            <span class="rounded-full border border-white/20 px-4 py-2 text-xs font-medium !text-white/90">Daily essentials</span>
           </div>
 
         </div>
@@ -67,21 +67,21 @@
       <div class="mt-8 grid grid-cols-3 gap-5 border-t border-white/20 pt-7">
         <div>
           <p class="text-lg font-bold">Fresh</p>
-          <p class="mt-1 text-sm text-white/70">Daily essentials</p>
+          <p class="mt-1 text-sm !text-white/70">Daily essentials</p>
         </div>
         <div>
           <p class="text-lg font-bold">Local</p>
-          <p class="mt-1 text-sm text-white/70">Nearby stores</p>
+          <p class="mt-1 text-sm !text-white/70">Nearby stores</p>
         </div>
         <div>
           <p class="text-lg font-bold">Easy</p>
-          <p class="mt-1 text-sm text-white/70">Simple ordering</p>
+          <p class="mt-1 text-sm !text-white/70">Simple ordering</p>
         </div>
       </div>
 
     </div>
 
-    <p class="relative z-10 text-sm text-white/60">
+    <p class="relative z-10 text-sm !text-white/60">
       © 2026 QuickBazaar. All rights reserved.
     </p>
 
@@ -319,7 +319,7 @@
           <button
             type="submit"
             [disabled]="isLoading()"
-            class="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-[#168B45] px-5 text-base font-bold text-white shadow-sm transition hover:bg-[#116F37] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+            class="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-[#168B45] px-5 text-base font-bold !text-white shadow-sm transition hover:bg-[#116F37] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
           >
             @if (isLoading()) {
               Creating account...

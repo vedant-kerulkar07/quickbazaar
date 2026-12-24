@@ -2,7 +2,10 @@
 import {
     createCustomerOrder
 } from "../models/orderModel.js";
-import { getShopAvailability } from "./shopAvailabilityService.js";
+
+import {
+    getShopAvailability
+} from "./shopAvailabilityService.js";
 
 // ======================================
 // CREATE SERVICE ERROR
@@ -127,7 +130,7 @@ export const createCustomerOrderService = async (
     }
 
     // ======================================
-    // CREATE ORDER
+    // CREATE CUSTOMER ORDER
     // ======================================
     try {
         const order = await createCustomerOrder(
@@ -135,18 +138,63 @@ export const createCustomerOrderService = async (
             Number(address_id),
             payment_method,
             notes ? notes.trim() : null,
+
+            // ======================================
+            // VALIDATE SHOP AVAILABILITY
+            // ======================================
             async (shopIds) => {
+                console.log(
+                    "CHECKING SHOP AVAILABILITY FOR ORDER:",
+                    shopIds
+                );
+
                 for (const shopId of shopIds) {
-                    const availability = await getShopAvailability(shopId);
-                    if (!availability.can_order_instantly) {
-                        throw new Error("SHOP_NOT_INSTANTLY_AVAILABLE");
+                    const availability =
+                        await getShopAvailability(shopId);
+
+                    // Diagnostic information
+                    console.log(
+                        "CHECKOUT SHOP AVAILABILITY:",
+                        {
+                            shopId,
+                            availability
+                        }
+                    );
+
+                    // Reject order if shop cannot accept
+                    // instant orders.
+                    if (
+                        !availability ||
+                        !availability.can_order_instantly
+                    ) {
+                        console.error(
+                            "ORDER REJECTED: SHOP NOT AVAILABLE",
+                            {
+                                shopId,
+                                availability
+                            }
+                        );
+
+                        throw new Error(
+                            "SHOP_NOT_INSTANTLY_AVAILABLE"
+                        );
                     }
                 }
+
+                console.log(
+                    "ALL SHOPS AVAILABLE FOR INSTANT ORDER"
+                );
             }
         );
 
         return order;
+
     } catch (error) {
+        console.error(
+            "CREATE CUSTOMER ORDER SERVICE ERROR:",
+            error.message
+        );
+
         handleOrderModelError(error);
     }
 };

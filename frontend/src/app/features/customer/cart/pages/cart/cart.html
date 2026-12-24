@@ -1,207 +1,342 @@
-<div class="mx-auto w-full max-w-[1280px] px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
-  <header class="mb-7 flex flex-wrap items-end justify-between gap-4">
-    <div>
-      <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">
-        Your selections
-      </p>
-      <h1 class="mt-2 text-2xl font-bold tracking-tight text-[var(--qb-ink)] sm:text-3xl">
-        Shopping cart
-      </h1>
-    </div>
-    @if (cart()?.items?.length) {
-      <button
-        type="button"
-        (click)="confirmClear.set(true)"
-        [disabled]="isClearing() || busyItemIds().size > 0"
-        class="min-h-11 rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 text-sm font-semibold text-[var(--qb-muted)] transition hover:border-red-200 hover:text-red-700 disabled:opacity-50"
-      >
-        Clear cart
-      </button>
+<div class="min-h-screen bg-[var(--qb-page,#FAF8F1)]">
+  <main class="mx-auto w-full max-w-[1440px] px-3 py-6 sm:px-6 sm:py-9 lg:px-8">
+
+    <!-- Header -->
+    <header class="mb-7 flex flex-wrap items-end justify-between gap-4 sm:mb-9">
+      <div>
+        <p class="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.16em] text-[var(--qb-primary)]">
+          <span class="size-2 rounded-full bg-[var(--qb-highlight)]"></span>
+          Your shopping bag
+        </p>
+        <h1 class="text-3xl font-extrabold tracking-tight text-[var(--qb-ink)] sm:text-4xl">
+          Shopping cart
+        </h1>
+        <p class="mt-2 text-sm text-[var(--qb-muted)]">
+          Your everyday essentials, ready when you are.
+        </p>
+      </div>
+
+      @if (cart()?.items?.length) {
+        <button
+          type="button"
+          (click)="confirmClear.set(true)"
+          [disabled]="isClearing() || busyItemIds().size > 0"
+          class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-red-200 bg-[var(--qb-surface)] px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/>
+          </svg>
+          Clear cart
+        </button>
+      }
+    </header>
+
+    <!-- Feedback -->
+    @if (actionSuccess()) {
+      <div class="mb-5 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status" aria-live="polite">
+        <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="m5 12 4 4L19 6"/>
+        </svg>
+        {{ actionSuccess() }}
+      </div>
     }
-  </header>
 
-  @if (actionSuccess()) {
-    <p class="mb-5 rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 py-3 text-sm font-medium text-[var(--qb-primary)]" role="status" aria-live="polite">
-      {{ actionSuccess() }}
-    </p>
-  }
-  @if (actionError()) {
-    <p class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-      {{ actionError() }}
-    </p>
-  }
+    @if (actionError()) {
+      <div class="mb-5 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+        <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 8v4m0 4h.01"/>
+        </svg>
+        {{ actionError() }}
+      </div>
+    }
 
-  @if (isLoading()) {
-    <app-loading-state message="Loading your cart..." />
-  } @else if (errorMessage()) {
-    <app-error-state [message]="errorMessage()" (retry)="loadCart()" />
-  } @else if (cart()?.items?.length === 0) {
-    <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-5 py-12 text-center sm:py-16">
-      <app-empty-state
-        title="Your cart is taking a breather"
-        message="Browse products from local shops and add what you need."
-      />
-      <a
-        routerLink="/customer/search"
-        class="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--qb-primary)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--qb-primary-strong)]"
-      >
-        Continue shopping
-      </a>
-    </section>
-  } @else if (cart(); as currentCart) {
-    <div class="grid min-w-0 items-start gap-6 lg:grid-cols-3 lg:gap-8">
-      <section class="min-w-0 space-y-5 lg:col-span-2" aria-label="Cart items">
-        @for (group of shopGroups(); track group.shopId) {
-          <section class="overflow-hidden rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)]">
-            <header class="flex items-center gap-3 border-b border-[var(--qb-border)] bg-[var(--qb-surface-muted)] px-4 py-3 sm:px-5">
-              <span class="flex size-9 items-center justify-center rounded-xl bg-[var(--qb-surface)] text-[var(--qb-primary)]">
-                <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 10h18"/>
-                  <path d="M5 10v10h14V10"/>
-                  <path d="m3 10 2-6h14l2 6"/>
-                  <path d="M9 20v-6h6v6"/>
-                </svg>
-              </span>
-              <h2 class="min-w-0 truncate text-sm font-semibold text-[var(--qb-ink)]">
-                {{ group.shopName }}
-              </h2>
-            </header>
+    <!-- Loading -->
+    @if (isLoading()) {
+      <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 sm:p-8">
+        <app-loading-state message="Preparing your shopping cart..." />
+      </section>
+    }
 
-            <div class="divide-y divide-[var(--qb-border)]">
-              @for (item of group.items; track item.cart_item_id) {
-                <article class="flex min-w-0 gap-3 p-4 sm:gap-5 sm:p-5">
-                  <a
-                    [routerLink]="['/customer/product', item.product_id]"
-                    class="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--qb-surface-muted)] sm:size-24"
-                    [attr.aria-label]="'View ' + item.product_name"
-                  >
-                    @if (item.product_image) {
-                      <img [src]="item.product_image" [alt]="item.product_name" (error)="onCartImageError($event)" class="relative z-10 h-full w-full object-contain p-2" loading="lazy" />
-                    }
-                    <svg viewBox="0 0 24 24" fill="none" class="absolute size-9 text-[var(--qb-primary)]/45" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="m4 7 8-4 8 4-8 4-8-4Z"/>
-                        <path d="M4 7v10l8 4 8-4V7"/>
-                        <path d="M12 11v10"/>
-                      </svg>
-                  </a>
+    <!-- Error -->
+    @else if (errorMessage()) {
+      <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 sm:p-8">
+        <app-error-state [message]="errorMessage()" (retry)="loadCart()" />
+      </section>
+    }
 
-                  <div class="flex min-w-0 flex-1 flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                    <div class="min-w-0">
-                      <a [routerLink]="['/customer/product', item.product_id]" class="line-clamp-2 text-sm font-semibold leading-5 text-[var(--qb-ink)] transition hover:text-[var(--qb-primary)] sm:text-base">
-                        {{ item.product_name }}
-                      </a>
-                      <p class="mt-1 text-xs text-[var(--qb-muted)]">
-                        {{ item.unit }} · {{ item.unit_price | currency:'INR':'symbol':'1.0-2' }} each
-                      </p>
-                      @if (isUnavailable(item)) {
-                        <p class="mt-2 text-xs font-medium text-red-700">
-                          This product or shop is currently unavailable.
-                        </p>
-                      } @else if (item.quantity > item.stock_quantity) {
-                        <p class="mt-2 text-xs font-medium text-amber-800">
-                          Quantity is above the currently available stock. Reduce it to continue.
-                        </p>
-                      }
-                    </div>
+    <!-- Empty cart -->
+    @else if (cart()?.items?.length === 0) {
+      <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-5 py-14 text-center sm:py-20">
+        <div class="mx-auto flex size-24 items-center justify-center rounded-full bg-[var(--qb-highlight)]/20 text-[var(--qb-primary)]">
+          <svg viewBox="0 0 64 64" class="size-14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 15h5l6 29h28l6-21H18"/>
+            <circle cx="25" cy="52" r="3"/>
+            <circle cx="45" cy="52" r="3"/>
+            <path d="M27 30h14m-7-7v14"/>
+          </svg>
+        </div>
 
-                    <div class="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-2">
-                      <span class="text-sm font-bold text-[var(--qb-primary)] sm:text-base">
-                        {{ item.item_total | currency:'INR':'symbol':'1.0-2' }}
-                      </span>
-                      <div class="flex items-center gap-2">
-                        @if (!isUnavailable(item)) {
-                          <app-quantity-stepper
-                            [quantity]="item.quantity"
-                            [max]="maxQuantity(item)"
-                            [disabled]="isItemBusy(item.cart_item_id)"
-                            (quantityChange)="updateQuantity(item, $event)"
-                          />
-                        }
-                        <button
-                          type="button"
-                          (click)="removeItem(item)"
-                          [disabled]="isItemBusy(item.cart_item_id)"
-                          [attr.aria-label]="'Remove ' + item.product_name + ' from cart'"
-                          class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[var(--qb-border)] text-[var(--qb-muted)] transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M4 7h16"/>
-                            <path d="m10 11 0 6M14 11v6"/>
-                            <path d="m5 7 1 14h12l1-14"/>
-                            <path d="M9 7V4h6v3"/>
+        <h2 class="mt-6 text-xl font-extrabold text-[var(--qb-ink)] sm:text-2xl">
+          Your cart is waiting for you!
+        </h2>
+        <p class="mx-auto mt-3 max-w-md text-sm leading-6 text-[var(--qb-muted)]">
+          Discover fresh groceries and everyday essentials from local shops.
+        </p>
+
+        <a
+          routerLink="/customer/search"
+          class="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--qb-primary)] px-7 text-sm font-bold !text-white transition hover:bg-[var(--qb-primary-strong)]"
+        >
+          Start shopping
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 12h14m-6-6 6 6-6 6"/>
+          </svg>
+        </a>
+      </section>
+    }
+
+    <!-- Cart -->
+    @else if (cart(); as currentCart) {
+      <div class="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-3 lg:gap-8">
+
+        <!-- Products -->
+        <section class="min-w-0 space-y-5 lg:col-span-2" aria-label="Cart items">
+
+          @for (group of shopGroups(); track group.shopId) {
+            <article class="overflow-hidden rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] sm:rounded-3xl">
+
+              <!-- Shop -->
+              <header class="flex items-center gap-3 border-b border-[var(--qb-border)] bg-[var(--qb-surface-muted)] px-4 py-4 sm:px-5">
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--qb-primary)]/10 text-[var(--qb-primary)]">
+                  <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <path d="M3 10h18M5 10v10h14V10M3 10l2-6h14l2 6M9 20v-6h6v6"/>
+                  </svg>
+                </span>
+
+                <div class="min-w-0 flex-1">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-[var(--qb-muted)]">Shopping from</p>
+                  <h2 class="truncate text-sm font-extrabold text-[var(--qb-ink)] sm:text-base">
+                    {{ group.shopName }}
+                  </h2>
+                </div>
+                <span class="hidden rounded-full bg-[var(--qb-highlight)]/20 px-3 py-1 text-xs font-bold text-[var(--qb-primary)] sm:inline-flex">
+                  Local shop
+                </span>
+              </header>
+
+              <!-- Items -->
+              <div class="divide-y divide-[var(--qb-border)]">
+                @for (item of group.items; track item.cart_item_id) {
+                  <article class="flex min-w-0 gap-3 p-3 sm:gap-5 sm:p-5">
+
+                    <!-- Image -->
+                    <a
+                      [routerLink]="['/customer/product', item.product_id]"
+                      class="relative size-24 shrink-0 overflow-hidden rounded-xl bg-[var(--qb-surface-muted)] sm:size-28"
+                      [attr.aria-label]="'View ' + item.product_name"
+                    >
+                      @if (item.product_image) {
+                        <img
+                          [src]="item.product_image"
+                          [alt]="item.product_name"
+                          (error)="onCartImageError($event)"
+                          class="absolute inset-0 size-full object-contain p-2 transition-transform duration-300 hover:scale-105"
+                          loading="lazy"
+                        />
+                      } @else {
+                        <div class="flex size-full items-center justify-center text-[var(--qb-primary)]/40">
+                          <svg viewBox="0 0 24 24" class="size-12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                            <path d="m4 7 8-4 8 4-8 4-8-4ZM4 7v10l8 4 8-4V7m-8 4v10"/>
                           </svg>
-                        </button>
+                        </div>
+                      }
+                    </a>
+
+                    <!-- Details -->
+                    <div class="flex min-w-0 flex-1 flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                      <div class="min-w-0">
+                        <a
+                          [routerLink]="['/customer/product', item.product_id]"
+                          class="line-clamp-2 text-sm font-bold leading-5 text-[var(--qb-ink)] transition hover:text-[var(--qb-primary)] sm:text-base"
+                        >
+                          {{ item.product_name }}
+                        </a>
+
+                        <p class="mt-1.5 text-xs text-[var(--qb-muted)]">
+                          {{ item.unit }} · {{ item.unit_price | currency:'INR':'symbol':'1.0-2' }} each
+                        </p>
+
+                        @if (isUnavailable(item)) {
+                          <p class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2 py-1 text-xs font-semibold text-red-700">
+                            <span class="size-1.5 rounded-full bg-red-500"></span>
+                            Currently unavailable
+                          </p>
+                        } @else if (item.quantity > item.stock_quantity) {
+                          <p class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800">
+                            <span class="size-1.5 rounded-full bg-amber-500"></span>
+                            Reduce quantity to available stock
+                          </p>
+                        }
+                      </div>
+
+                      <!-- Price and controls -->
+                      <div class="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end">
+                        <span class="text-base font-extrabold text-[var(--qb-primary)] sm:text-lg">
+                          {{ item.item_total | currency:'INR':'symbol':'1.0-2' }}
+                        </span>
+
+                        <div class="flex items-center gap-2">
+                          @if (!isUnavailable(item)) {
+                            <app-quantity-stepper
+                              [quantity]="item.quantity"
+                              [max]="maxQuantity(item)"
+                              [disabled]="isItemBusy(item.cart_item_id)"
+                              (quantityChange)="updateQuantity(item, $event)"
+                            />
+                          }
+
+                          <button
+                            type="button"
+                            (click)="removeItem(item)"
+                            [disabled]="isItemBusy(item.cart_item_id)"
+                            [attr.aria-label]="'Remove ' + item.product_name + ' from cart'"
+                            class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[var(--qb-border)] text-[var(--qb-muted)] transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 sm:size-11"
+                          >
+                            <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                              <path d="M4 7h16m-10 4v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/>
+                            </svg>
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </article>
-              }
+                  </article>
+                }
+              </div>
+            </article>
+          }
+        </section>
+
+        <!-- Summary -->
+        <aside class="min-w-0 lg:sticky lg:top-24" aria-labelledby="cart-summary-heading">
+          <section class="overflow-hidden rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)]">
+
+            <div class="border-b border-[var(--qb-border)] px-5 py-5 sm:px-6">
+              <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">
+                Almost there
+              </p>
+              <h2 id="cart-summary-heading" class="mt-1 text-xl font-extrabold text-[var(--qb-ink)]">
+                Order summary
+              </h2>
+            </div>
+
+            <div class="space-y-4 p-5 sm:p-6">
+              <div class="flex items-center justify-between text-sm">
+                <span class="text-[var(--qb-muted)]">Total items</span>
+                <span class="font-bold text-[var(--qb-ink)]">{{ currentCart.summary.total_items }}</span>
+              </div>
+
+              <div class="flex items-center justify-between text-sm">
+                <span class="text-[var(--qb-muted)]">Subtotal</span>
+                <span class="font-bold text-[var(--qb-ink)]">
+                  {{ currentCart.summary.subtotal | currency:'INR':'symbol':'1.0-2' }}
+                </span>
+              </div>
+
+              <div class="border-t border-dashed border-[var(--qb-border)] pt-4">
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-sm font-bold text-[var(--qb-ink)]">Cart total</span>
+                  <span class="text-xl font-extrabold text-[var(--qb-primary)]">
+                    {{ currentCart.summary.subtotal | currency:'INR':'symbol':'1.0-2' }}
+                  </span>
+                </div>
+                <p class="mt-3 text-xs leading-5 text-[var(--qb-muted)]">
+                  Delivery charges and applicable taxes are confirmed during checkout.
+                </p>
+              </div>
+
+              <a
+                routerLink="/customer/checkout"
+                class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--qb-primary)] px-4 text-sm font-extrabold !text-white transition hover:bg-[var(--qb-primary-strong)]"
+              >
+                Proceed to checkout
+                <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M5 12h14m-6-6 6 6-6 6"/>
+                </svg>
+              </a>
+
+              <div class="flex items-center justify-center gap-2 text-xs text-[var(--qb-muted)]">
+                <svg viewBox="0 0 24 24" class="size-4 text-[var(--qb-primary)]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="4" y="10" width="16" height="11" rx="2"/>
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                </svg>
+                Secure checkout
+              </div>
             </div>
           </section>
-        }
-      </section>
 
-      <aside class="lg:sticky lg:top-24" aria-labelledby="cart-summary-heading">
-        <section class="rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 sm:p-6">
-          <h2 id="cart-summary-heading" class="text-base font-bold text-[var(--qb-ink)]">
-            Cart summary
-          </h2>
-          <div class="mt-5 flex items-center justify-between text-sm text-[var(--qb-muted)]">
-            <span>Items</span>
-            <span class="font-semibold text-[var(--qb-ink)]">{{ currentCart.summary.total_items }}</span>
-          </div>
-          <div class="mt-4 flex items-center justify-between border-t border-[var(--qb-border)] pt-4 text-sm">
-            <span class="font-semibold text-[var(--qb-ink)]">Subtotal</span>
-            <span class="text-lg font-bold text-[var(--qb-primary)]">
-              {{ currentCart.summary.subtotal | currency:'INR':'symbol':'1.0-2' }}
-            </span>
-          </div>
-          <p class="mt-4 text-xs leading-5 text-[var(--qb-muted)]">
-            Totals are provided by the cart service. Delivery charges and taxes, if applicable, are not calculated here.
-          </p>
           <a
-            routerLink="/customer/checkout"
-            class="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--qb-primary)] px-4 text-sm font-bold text-white transition hover:bg-[var(--qb-primary-strong)]"
+            routerLink="/customer/search"
+            class="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 text-sm font-bold text-[var(--qb-primary)] transition hover:bg-[var(--qb-surface-muted)]"
           >
-            Proceed to checkout
+            <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m15 18-6-6 6-6"/>
+            </svg>
+            Continue shopping
           </a>
-        </section>
-        <a routerLink="/customer/search" class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 text-sm font-semibold text-[var(--qb-primary)] transition hover:bg-[var(--qb-surface-muted)]">
-          Continue shopping
-        </a>
-      </aside>
-    </div>
-  }
+        </aside>
+      </div>
+    }
 
-  @if (confirmClear()) {
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <section
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="clear-cart-title"
-        aria-describedby="clear-cart-description"
-        class="w-full max-w-md rounded-2xl bg-[var(--qb-surface)] p-5 shadow-2xl sm:p-6"
-      >
-        <h2 id="clear-cart-title" class="text-lg font-bold text-[var(--qb-ink)]">
-          Clear your cart?
-        </h2>
-        <p id="clear-cart-description" class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
-          This will remove every item currently in your cart.
-        </p>
-        <div class="mt-6 flex justify-end gap-3">
-          <button type="button" (click)="cancelClear()" [disabled]="isClearing()" class="min-h-11 rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-ink)] disabled:opacity-50">
-            Keep items
-          </button>
-          <button type="button" (click)="clearCart()" [disabled]="isClearing()" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-red-700 px-4 text-sm font-semibold text-white disabled:opacity-50">
-            @if (isClearing()) {
-              <span class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
-              Clearing...
-            } @else {
-              Clear cart
-            }
-          </button>
-        </div>
-      </section>
-    </div>
-  }
+    <!-- Clear confirmation -->
+    @if (confirmClear()) {
+      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+        <section
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="clear-cart-title"
+          aria-describedby="clear-cart-description"
+          class="w-full max-w-md rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-6 shadow-2xl sm:p-7"
+        >
+          <div class="mb-5 flex size-12 items-center justify-center rounded-2xl bg-red-50 text-red-700">
+            <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M4 7h16m-6 4v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/>
+            </svg>
+          </div>
+
+          <h2 id="clear-cart-title" class="text-xl font-extrabold text-[var(--qb-ink)]">
+            Clear your cart?
+          </h2>
+          <p id="clear-cart-description" class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
+            Are you sure you want to remove all items? You can add them again later.
+          </p>
+
+          <div class="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              (click)="cancelClear()"
+              [disabled]="isClearing()"
+              class="min-h-11 rounded-xl border border-[var(--qb-border)] px-5 text-sm font-bold text-[var(--qb-ink)] transition hover:bg-[var(--qb-surface-muted)] disabled:opacity-50"
+            >
+              Keep shopping
+            </button>
+
+            <button
+              type="button"
+              (click)="clearCart()"
+              [disabled]="isClearing()"
+              class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-700 px-5 text-sm font-bold !text-white transition hover:bg-red-800 disabled:opacity-50"
+            >
+              @if (isClearing()) {
+                <span class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
+                Clearing...
+              } @else {
+                Yes, clear cart
+              }
+            </button>
+          </div>
+        </section>
+      </div>
+    }
+  </main>
 </div>

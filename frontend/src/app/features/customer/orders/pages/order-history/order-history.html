@@ -1,77 +1,233 @@
-<div class="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6 sm:py-8">
-  <header class="mb-7 flex flex-wrap items-end justify-between gap-4">
-    <div>
-      <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">
-        Your QuickBazaar activity
-      </p>
-      <h1 class="mt-2 text-2xl font-bold tracking-tight text-[var(--qb-ink)] sm:text-3xl">
-        Your orders
-      </h1>
-      <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
-        Review order status, payment information and purchased items.
-      </p>
-    </div>
-    <a
-      routerLink="/customer/home"
-      class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 text-sm font-semibold text-[var(--qb-primary)] transition hover:bg-[var(--qb-surface-muted)]"
-    >
-      Continue shopping
-    </a>
-  </header>
+<div class="min-h-screen min-w-0 bg-[var(--qb-page,#FAF8F1)]">
+  <div class="mx-auto w-full max-w-6xl px-3 py-6 sm:px-6 sm:py-9 lg:px-8">
 
-  @if (isLoading()) {
-    <app-loading-state message="Loading your orders..." />
-  } @else if (errorMessage()) {
-    <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 py-8 sm:px-8">
-      <app-error-state [message]="errorMessage()" (retry)="loadOrders()" />
-    </section>
-  } @else if (orders().length === 0) {
-    <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-5 py-10 text-center sm:py-14">
-      <app-empty-state
-        title="No orders yet"
-        message="Orders you place will appear here."
-      />
-      <a
-        routerLink="/customer/search"
-        class="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--qb-primary)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--qb-primary-strong)]"
-      >
-        Browse products
-      </a>
-    </section>
-  } @else {
-    <section aria-label="Order history" class="space-y-4">
-      @for (order of orders(); track order.order_id) {
-        <app-customer-order-card [order]="order" />
-      }
-    </section>
-
-    @if (pagination(); as currentPage) {
-      @if (currentPage.totalPages > 1) {
-        <nav class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-4" aria-label="Order history pages">
-          <p class="text-sm text-[var(--qb-muted)]">
-            Page {{ currentPage.page }} of {{ currentPage.totalPages }}
-            <span class="hidden sm:inline"> · {{ currentPage.total }} orders</span>
-          </p>
-          <div class="flex gap-2">
-            <button
-              type="button"
-              (click)="previousPage()"
-              [disabled]="!hasPreviousPage()"
-              class="min-h-11 rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-ink)] transition hover:bg-[var(--qb-surface-muted)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              (click)="nextPage()"
-              [disabled]="!hasNextPage()"
-              class="min-h-11 rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-ink)] transition hover:bg-[var(--qb-surface-muted)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Next
-            </button>
+    <!-- Page heading -->
+    <header class="mb-8">
+      <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div class="min-w-0">
+          <div class="inline-flex items-center gap-2 rounded-full bg-[var(--qb-surface-muted)] px-3 py-1.5">
+            <span class="size-2 rounded-full bg-[var(--qb-primary)]"></span>
+            <span class="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--qb-primary)]">
+              QuickBazaar account
+            </span>
           </div>
-        </nav>
+
+          <h1 class="mt-3 text-2xl font-extrabold tracking-tight text-[var(--qb-ink)] sm:text-3xl lg:text-4xl">
+            My orders
+          </h1>
+
+          <p class="mt-2 max-w-xl text-sm leading-6 text-[var(--qb-muted)] sm:text-base">
+            Track your purchases, check payment details and revisit your order history.
+          </p>
+        </div>
+
+        <a
+          routerLink="/customer/home"
+          class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--qb-primary)] px-5 text-sm font-bold !text-white shadow-sm transition hover:bg-[var(--qb-primary-strong)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--qb-primary)] focus-visible:ring-offset-2"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            class="size-4"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 10.5 12 3l9 7.5"/>
+            <path d="M5 9v11h14V9"/>
+            <path d="M9 20v-6h6v6"/>
+          </svg>
+          Continue shopping
+        </a>
+      </div>
+    </header>
+
+    <!-- Loading -->
+    @if (isLoading()) {
+      <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 shadow-sm sm:p-7">
+        <div class="mb-6 flex items-center gap-3">
+          <span class="size-10 animate-pulse rounded-xl bg-[var(--qb-surface-muted)]"></span>
+          <div class="flex-1 space-y-2">
+            <div class="h-4 w-36 animate-pulse rounded bg-[var(--qb-surface-muted)]"></div>
+            <div class="h-3 w-52 max-w-full animate-pulse rounded bg-[var(--qb-surface-muted)]"></div>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          @for (item of [1, 2, 3]; track item) {
+            <div class="animate-pulse rounded-2xl border border-[var(--qb-border)] p-4 sm:p-5">
+              <div class="flex items-center justify-between gap-4">
+                <div class="space-y-2">
+                  <div class="h-4 w-32 rounded bg-[var(--qb-surface-muted)]"></div>
+                  <div class="h-3 w-24 rounded bg-[var(--qb-surface-muted)]"></div>
+                </div>
+                <div class="h-7 w-24 rounded-full bg-[var(--qb-surface-muted)]"></div>
+              </div>
+              <div class="mt-5 h-16 rounded-xl bg-[var(--qb-surface-muted)]"></div>
+            </div>
+          }
+        </div>
+      </section>
+
+    <!-- Error -->
+    } @else if (errorMessage()) {
+      <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 py-8 shadow-sm sm:px-8 sm:py-10">
+        <app-error-state
+          [message]="errorMessage()"
+          (retry)="loadOrders()"
+        />
+      </section>
+
+    <!-- Empty orders -->
+    } @else if (orders().length === 0) {
+      <section class="overflow-hidden rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] shadow-sm">
+        <div class="flex flex-col items-center px-5 py-12 text-center sm:py-16">
+          <div class="flex size-20 items-center justify-center rounded-3xl bg-[var(--qb-surface-muted)] text-[var(--qb-primary)]">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              class="size-10"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 3h12l2 5H4l2-5Z"/>
+              <path d="M4 8v12h16V8"/>
+              <path d="M9 13h6"/>
+              <path d="M9 17h6"/>
+            </svg>
+          </div>
+
+          <h2 class="mt-6 text-xl font-bold text-[var(--qb-ink)] sm:text-2xl">
+            Your order history starts here
+          </h2>
+
+          <p class="mt-2 max-w-sm text-sm leading-6 text-[var(--qb-muted)]">
+            You haven't placed an order yet. Explore nearby shops and get your everyday essentials delivered.
+          </p>
+
+          <a
+            routerLink="/customer/search"
+            class="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--qb-primary)] px-6 text-sm font-bold !text-white shadow-sm transition hover:bg-[var(--qb-primary-strong)] hover:shadow-md"
+          >
+            Explore products
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              class="size-4"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14"/>
+              <path d="m13 6 6 6-6 6"/>
+            </svg>
+          </a>
+        </div>
+      </section>
+
+    <!-- Orders -->
+    } @else {
+      <section aria-label="Order history">
+
+        <!-- List heading -->
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-[var(--qb-ink)]">
+              Recent orders
+            </h2>
+            <p class="mt-1 text-xs text-[var(--qb-muted)] sm:text-sm">
+              Your purchases and their latest available status.
+            </p>
+          </div>
+
+          @if (pagination(); as pageInfo) {
+            <span class="inline-flex items-center rounded-full border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--qb-muted)]">
+              {{ pageInfo.total }} total orders
+            </span>
+          }
+        </div>
+
+        <!-- Order cards -->
+        <div class="space-y-4">
+          @for (order of orders(); track order.order_id) {
+            <app-customer-order-card [order]="order" />
+          }
+        </div>
+      </section>
+
+      <!-- Pagination -->
+      @if (pagination(); as pageInfo) {
+        @if (pageInfo.totalPages > 1) {
+          <nav
+            class="mt-7 flex flex-col gap-4 rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5"
+            aria-label="Order history pages"
+          >
+            <div class="text-center sm:text-left">
+              <p class="text-sm font-semibold text-[var(--qb-ink)]">
+                Page {{ pageInfo.page }} of {{ pageInfo.totalPages }}
+              </p>
+              <p class="mt-1 text-xs text-[var(--qb-muted)]">
+                Showing {{ orders().length }} orders on this page
+              </p>
+            </div>
+
+            <div class="flex items-center justify-center gap-2">
+              <button
+                type="button"
+                (click)="previousPage()"
+                [disabled]="!hasPreviousPage()"
+                class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 text-sm font-semibold text-[var(--qb-ink)] transition hover:border-[var(--qb-primary)] hover:bg-[var(--qb-surface-muted)] disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  class="size-4"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m15 18-6-6 6-6"/>
+                </svg>
+                Previous
+              </button>
+
+              <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--qb-primary)] text-sm font-bold !text-white">
+                {{ pageInfo.page }}
+              </span>
+
+              <button
+                type="button"
+                (click)="nextPage()"
+                [disabled]="!hasNextPage()"
+                class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 text-sm font-semibold text-[var(--qb-ink)] transition hover:border-[var(--qb-primary)] hover:bg-[var(--qb-surface-muted)] disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
+              >
+                Next
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  class="size-4"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m9 18 6-6-6-6"/>
+                </svg>
+              </button>
+            </div>
+          </nav>
+        }
       }
     }
-  }
+  </div>
 </div>

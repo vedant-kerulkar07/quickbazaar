@@ -1,82 +1,344 @@
-<div class="min-w-0">
-  <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
+<div class="min-w-0 space-y-6">
+
+  <!-- Dashboard heading and availability -->
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
-      <p class="text-sm font-semibold text-[#168B45]">Delivery Partner</p>
-      <h1 class="mt-1 text-2xl font-extrabold text-[#252525]">Dashboard</h1>
+      <p class="text-sm font-semibold text-[#168B45]">Delivery Partner Workspace</p>
+      <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-[#123B32] sm:text-3xl">
+        Dashboard
+      </h1>
+      <p class="mt-2 text-sm text-gray-500">
+        Your delivery activity, availability and earnings at a glance.
+      </p>
     </div>
-    <div class="flex items-center gap-2">
-      <span class="rounded-full px-3 py-2 text-xs font-bold"
-        [class]="isAvailable() ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'">
+
+    <div class="flex flex-wrap items-center gap-3">
+      <span
+        class="inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-bold"
+        [class.bg-green-50]="isAvailable()"
+        [class.text-green-700]="isAvailable()"
+        [class.bg-gray-100]="!isAvailable()"
+        [class.text-gray-600]="!isAvailable()">
+        <span
+          class="size-2 rounded-full"
+          [class.bg-green-500]="isAvailable()"
+          [class.bg-gray-400]="!isAvailable()">
+        </span>
         {{ isAvailable() ? 'Online' : 'Offline' }}
       </span>
-      <button type="button" (click)="toggleAvailability()" [disabled]="actionLoading()"
-        [class]="isAvailable() ? 'qb-secondary-button' : 'qb-primary-button'">
+
+      <button
+        type="button"
+        (click)="toggleAvailability()"
+        [disabled]="actionLoading()"
+        [class]="isAvailable()
+          ? 'min-h-11 rounded-xl border border-gray-200 bg-white px-5 text-sm font-bold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50'
+          : 'min-h-11 rounded-xl bg-[#123B32] px-5 text-sm font-bold !text-white shadow-sm transition hover:bg-[#1B5144] disabled:cursor-not-allowed disabled:opacity-50'">
         {{ actionLoading() ? 'Updating...' : (isAvailable() ? 'Go Offline' : 'Go Online') }}
       </button>
     </div>
   </header>
 
+  <!-- GPS error -->
   @if (gps.errorMessage()) {
-    <div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ gps.errorMessage() }}</div>
+    <div role="alert"
+      class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <span class="text-lg">⚠️</span>
+      <div>
+        <p class="font-bold">GPS issue</p>
+        <p class="mt-1">{{ gps.errorMessage() }}</p>
+      </div>
+    </div>
   }
+
+  <!-- Dashboard error -->
   @if (errorMessage()) {
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-      <span>{{ errorMessage() }}</span><button type="button" class="font-bold underline" (click)="load()">Retry</button>
+    <div role="alert"
+      class="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
+      <p>{{ errorMessage() }}</p>
+      <button
+        type="button"
+        class="min-h-10 rounded-lg border border-red-200 bg-white px-4 font-semibold transition hover:bg-red-100"
+        (click)="load()">
+        Retry
+      </button>
     </div>
   }
+
+  <!-- Loading -->
   @if (isLoading()) {
-    <div class="grid animate-pulse gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      @for (item of [1,2,3,4]; track item) { <div class="h-32 rounded-xl bg-gray-200"></div> }
-    </div>
-  } @else {
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="qb-card p-5"><p class="text-sm text-gray-500">Today's deliveries</p><p class="mt-2 text-3xl font-extrabold">{{ todayDeliveries() }}</p></div>
-      <div class="qb-card p-5"><p class="text-sm text-gray-500">Pending assignments</p><p class="mt-2 text-3xl font-extrabold">{{ pendingOrders().length }}</p></div>
-      <div class="qb-card p-5"><p class="text-sm text-gray-500">Completed deliveries</p><p class="mt-2 text-3xl font-extrabold">{{ completedOrders() }}</p></div>
-      <div class="qb-card p-5"><p class="text-sm text-gray-500">Today's earnings</p><p class="mt-2 text-3xl font-extrabold">₹{{ earnings().periods?.today || 0 }}</p></div>
-    </div>
-
-    <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <section class="qb-card min-w-0 p-5">
-        <div class="flex items-center justify-between gap-3">
-          <h2 class="text-lg font-bold">Current active delivery</h2>
-          <a routerLink="/delivery/deliveries" class="text-sm font-semibold text-[#168B45]">View deliveries</a>
-        </div>
-        @if (activeOrder(); as order) {
-          <div class="mt-4 rounded-xl bg-[#F7F8F5] p-4">
-            <p class="font-bold">{{ order.shop_order_number }}</p>
-            <p class="mt-1 text-sm text-gray-600">{{ order.shop_name }} · {{ order.delivery_status }}</p>
-            <a [routerLink]="['/delivery/active', order.shop_order_id]" class="mt-4 inline-flex rounded-lg bg-[#168B45] px-4 py-2 text-sm font-bold text-white">Open delivery</a>
-          </div>
-        } @else {
-          <p class="mt-4 text-sm text-gray-500">No active delivery.</p>
+    <div class="space-y-6">
+      <div class="grid animate-pulse gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="h-36 rounded-2xl bg-gray-100"></div>
         }
-      </section>
-      <aside class="qb-card p-5">
-        <h2 class="text-lg font-bold">GPS and earnings</h2>
-        <dl class="mt-4 space-y-3 text-sm">
-          <div class="flex justify-between gap-3"><dt class="text-gray-500">GPS status</dt><dd class="text-right font-semibold">{{ gps.statusMessage() }}</dd></div>
-          <div class="flex justify-between gap-3"><dt class="text-gray-500">Weekly earnings</dt><dd class="font-bold">₹{{ earnings().periods?.week || 0 }}</dd></div>
-          <div class="flex justify-between gap-3"><dt class="text-gray-500">Monthly earnings</dt><dd class="font-bold">₹{{ earnings().periods?.month || 0 }}</dd></div>
-          <div class="flex justify-between gap-3"><dt class="text-gray-500">Total earnings</dt><dd class="font-bold">₹{{ earnings().total_earnings || 0 }}</dd></div>
-        </dl>
-      </aside>
+      </div>
+      <div class="grid animate-pulse gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="h-56 rounded-2xl bg-gray-100"></div>
+        <div class="h-56 rounded-2xl bg-gray-100"></div>
+      </div>
+      <div class="h-64 animate-pulse rounded-2xl bg-gray-100"></div>
     </div>
+  }
 
-    <section class="qb-card mt-6 min-w-0 p-5">
-      <h2 class="text-lg font-bold">Recent delivery activity</h2>
-      @if (orders().length === 0) {
-        <p class="mt-4 text-sm text-gray-500">No recent delivery activity.</p>
-      } @else {
-        <div class="mt-4 divide-y">
-          @for (order of orders().slice(0, 6); track order.shop_order_id) {
-            <a [routerLink]="['/delivery/active', order.shop_order_id]" class="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div><p class="font-bold">{{ order.shop_order_number }}</p><p class="text-xs text-gray-500">{{ order.shop_name }}</p></div>
-              <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-bold">{{ order.delivery_status }}</span>
+  @else {
+
+    <!-- Key metrics -->
+    <section>
+      <div class="mb-4">
+        <h2 class="font-bold text-[#123B32]">Performance overview</h2>
+        <p class="mt-1 text-xs text-gray-500">Your delivery and earnings summary</p>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+        <!-- Today's deliveries -->
+        <article class="rounded-2xl border border-[#DCE9D9] bg-[#F0F6EA] p-5">
+          <div class="flex items-center justify-between gap-3">
+            <p class="text-sm font-semibold text-[#52645B]">Today's deliveries</p>
+            <span class="flex size-10 items-center justify-center rounded-xl bg-white text-xl">🛵</span>
+          </div>
+          <p class="mt-5 text-4xl font-extrabold tracking-tight text-[#123B32]">
+            {{ todayDeliveries() }}
+          </p>
+          <p class="mt-2 text-xs text-[#64776B]">Delivered today</p>
+        </article>
+
+        <!-- Pending -->
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-3">
+            <p class="text-sm font-semibold text-gray-500">Pending assignments</p>
+            <span class="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-xl">📦</span>
+          </div>
+          <p class="mt-5 text-4xl font-extrabold tracking-tight text-amber-600">
+            {{ pendingOrders().length }}
+          </p>
+          <p class="mt-2 text-xs text-gray-400">Awaiting your response</p>
+        </article>
+
+        <!-- Completed -->
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-3">
+            <p class="text-sm font-semibold text-gray-500">Completed deliveries</p>
+            <span class="flex size-10 items-center justify-center rounded-xl bg-green-50 text-xl">✓</span>
+          </div>
+          <p class="mt-5 text-4xl font-extrabold tracking-tight text-green-600">
+            {{ completedOrders() }}
+          </p>
+          <p class="mt-2 text-xs text-gray-400">Total completed deliveries</p>
+        </article>
+
+        <!-- Earnings -->
+        <article class="relative overflow-hidden rounded-2xl bg-[#123B32] p-5 !text-white shadow-sm">
+          <div class="absolute -right-7 -top-7 size-28 rounded-full bg-white/5"></div>
+          <div class="relative flex items-center justify-between gap-3">
+            <p class="text-sm font-semibold !text-white/75">Today's earnings</p>
+            <span class="flex size-10 items-center justify-center rounded-xl bg-white/10 text-xl">₹</span>
+          </div>
+          <p class="relative mt-5 text-4xl font-extrabold tracking-tight">
+            ₹{{ earnings().periods?.today || 0 }}
+          </p>
+          <p class="relative mt-2 text-xs !text-white/60">Earned today</p>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- Active delivery and earnings -->
+    <section class="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+
+      <!-- Active delivery -->
+      <article class="min-w-0 rounded-2xl border border-[#E8EAE5] bg-white p-5 shadow-sm sm:p-6">
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-[#123B32]">Current active delivery</h2>
+            <p class="mt-1 text-xs text-gray-500">Your ongoing delivery assignment</p>
+          </div>
+
+          <a
+            routerLink="/delivery/deliveries"
+            class="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-bold text-[#168B45] transition hover:bg-green-50">
+            View deliveries →
+          </a>
+        </div>
+
+        @if (activeOrder(); as order) {
+          <div class="mt-5 rounded-xl border border-[#DCE9D9] bg-[#F7FAF4] p-4 sm:p-5">
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span class="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#315B36]">
+                Active assignment
+              </span>
+              <span class="rounded-full bg-[#EAF4E8] px-3 py-1.5 text-xs font-bold capitalize text-green-700">
+                {{ order.delivery_status.replace('_', ' ') }}
+              </span>
+            </div>
+
+            <div class="mt-5 flex items-start gap-3">
+              <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-xl">
+                🏪
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-medium text-gray-500">Pickup from</p>
+                <h3 class="mt-1 break-words font-bold text-[#202724]">
+                  {{ order.shop_name }}
+                </h3>
+              </div>
+            </div>
+
+            <div class="mt-5 border-t border-[#DCE9D9] pt-4">
+              <p class="text-xs font-medium text-gray-500">Order number</p>
+              <p class="mt-1 break-all text-sm font-extrabold text-[#123B32]">
+                {{ order.shop_order_number }}
+              </p>
+            </div>
+
+            <a
+              [routerLink]="['/delivery/active', order.shop_order_id]"
+              class="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-[#123B32] px-4 text-sm font-bold !text-white transition hover:bg-[#1B5144]">
+              Open active delivery
+              <span class="ml-2">→</span>
             </a>
-          }
+          </div>
+        }
+
+        @else {
+          <div class="mt-5 rounded-xl border border-dashed border-gray-200 bg-[#FAFBF8] px-4 py-10 text-center">
+            <div class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#F0F6EA] text-2xl">
+              🛵
+            </div>
+            <h3 class="mt-4 font-bold text-[#123B32]">No active delivery</h3>
+            <p class="mx-auto mt-2 max-w-xs text-sm leading-6 text-gray-500">
+              Your active assignment will appear here when a delivery is assigned to you.
+            </p>
+            <a
+              routerLink="/delivery/deliveries"
+              class="mt-4 inline-flex min-h-10 items-center justify-center rounded-lg px-4 text-sm font-bold text-[#168B45] transition hover:bg-green-50">
+              Check assignments →
+            </a>
+          </div>
+        }
+
+      </article>
+
+      <!-- GPS and earnings -->
+      <aside class="rounded-2xl border border-[#E8EAE5] bg-white p-5 shadow-sm sm:p-6">
+        <div class="flex items-center gap-3">
+          <div class="flex size-11 items-center justify-center rounded-xl bg-[#EAF4E8] text-xl">
+            📍
+          </div>
+          <div>
+            <h2 class="font-bold text-[#123B32]">GPS and earnings</h2>
+            <p class="mt-1 text-xs text-gray-500">Tracking and income summary</p>
+          </div>
+        </div>
+
+        <dl class="mt-6 space-y-5">
+
+          <div class="flex items-start justify-between gap-4">
+            <dt class="text-sm text-gray-500">GPS status</dt>
+            <dd class="max-w-[60%] text-right text-sm font-semibold text-[#123B32]">
+              {{ gps.statusMessage() }}
+            </dd>
+          </div>
+
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-sm text-gray-500">Weekly earnings</dt>
+            <dd class="text-right text-sm font-extrabold text-[#123B32]">
+              ₹{{ earnings().periods?.week || 0 }}
+            </dd>
+          </div>
+
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-sm text-gray-500">Monthly earnings</dt>
+            <dd class="text-right text-sm font-extrabold text-[#123B32]">
+              ₹{{ earnings().periods?.month || 0 }}
+            </dd>
+          </div>
+
+          <div class="flex items-center justify-between gap-4 border-t border-[#EEF0EB] pt-5">
+            <dt class="text-sm font-semibold text-gray-600">Total earnings</dt>
+            <dd class="text-right text-lg font-extrabold text-[#168B45]">
+              ₹{{ earnings().total_earnings || 0 }}
+            </dd>
+          </div>
+
+        </dl>
+
+        <a
+          routerLink="/delivery/earnings"
+          class="mt-6 flex min-h-11 w-full items-center justify-center rounded-xl border border-[#DCE9D9] bg-[#F7FAF4] px-4 text-sm font-bold text-[#315B36] transition hover:bg-[#EAF4E8]">
+          View earnings details →
+        </a>
+      </aside>
+
+    </section>
+
+    <!-- Recent delivery activity -->
+    <section class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm">
+
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0EB] px-5 py-5 sm:px-6">
+        <div>
+          <h2 class="font-bold text-[#123B32]">Recent delivery activity</h2>
+          <p class="mt-1 text-xs text-gray-500">Your latest delivery assignments</p>
+        </div>
+        <a
+          routerLink="/delivery/history"
+          class="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-bold text-[#168B45] transition hover:bg-green-50">
+          View history →
+        </a>
+      </div>
+
+      @if (orders().length === 0) {
+        <div class="px-5 py-12 text-center">
+          <div class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#F0F6EA] text-2xl">
+            📋
+          </div>
+          <h3 class="mt-4 font-bold text-[#123B32]">No recent activity</h3>
+          <p class="mt-2 text-sm text-gray-500">
+            Your delivery activity will appear here.
+          </p>
         </div>
       }
+
+      @else {
+        <div class="divide-y divide-[#EEF0EB]">
+
+          @for (order of orders().slice(0, 6); track order.shop_order_id) {
+            <a
+              [routerLink]="['/delivery/active', order.shop_order_id]"
+              class="flex min-w-0 flex-col gap-3 p-4 transition hover:bg-[#FAFBF8] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+
+              <div class="flex min-w-0 items-center gap-3">
+                <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F0F6EA] text-lg">
+                  📦
+                </div>
+                <div class="min-w-0">
+                  <p class="break-all text-sm font-bold text-[#202724]">
+                    {{ order.shop_order_number }}
+                  </p>
+                  <p class="mt-1 truncate text-xs text-gray-500">
+                    {{ order.shop_name }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 sm:justify-end">
+                <span class="inline-flex rounded-full bg-gray-100 px-3 py-1.5 text-xs font-bold capitalize text-gray-700">
+                  {{ order.delivery_status.replace('_', ' ') }}
+                </span>
+                <span class="text-gray-400">→</span>
+              </div>
+
+            </a>
+          }
+
+        </div>
+      }
+
     </section>
+
   }
+
 </div>

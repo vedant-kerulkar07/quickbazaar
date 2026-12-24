@@ -32,9 +32,7 @@ export const createCustomerOrder = async (
         await connection.beginTransaction();
 
         // ======================================
-        // Consuming the locked cart and its items in this transaction makes
-        // repeat checkout requests observe an empty cart instead of duplicating
-        // the order.
+        // LOCK CUSTOMER CART
         // ======================================
         const [cartRows] = await connection.execute(
             `SELECT id
@@ -120,8 +118,13 @@ export const createCustomerOrder = async (
             throw new Error("CART_EMPTY");
         }
 
+        // ======================================
+        // VALIDATE SHOP AVAILABILITY
+        // ======================================
         await validateShopAvailability([
-            ...new Set(cartItems.map((item) => Number(item.shop_id)))
+            ...new Set(
+                cartItems.map((item) => Number(item.shop_id))
+            )
         ]);
 
         // ======================================
@@ -140,7 +143,15 @@ export const createCustomerOrder = async (
                 throw new Error("PRODUCT_UNAVAILABLE");
             }
 
-            if (item.stock_quantity < item.quantity) {
+            const orderedQuantity = Number(item.quantity);
+            const availableStock = Number(item.stock_quantity);
+
+            if (
+                !Number.isSafeInteger(orderedQuantity) ||
+                orderedQuantity <= 0 ||
+                !Number.isSafeInteger(availableStock) ||
+                availableStock < orderedQuantity
+            ) {
                 throw new Error("INSUFFICIENT_STOCK");
             }
 
@@ -158,11 +169,14 @@ export const createCustomerOrder = async (
                     ? discountPrice
                     : originalPrice;
 
-            const itemSubtotal = originalPrice * item.quantity;
+            const itemSubtotal =
+                originalPrice * orderedQuantity;
 
-            const itemTotal = unitPrice * item.quantity;
+            const itemTotal =
+                unitPrice * orderedQuantity;
 
-            const itemDiscount = itemSubtotal - itemTotal;
+            const itemDiscount =
+                itemSubtotal - itemTotal;
 
             item.original_price = originalPrice;
             item.effective_price = unitPrice;
@@ -184,7 +198,6 @@ export const createCustomerOrder = async (
             const shopGroup = shopGroups.get(item.shop_id);
 
             shopGroup.items.push(item);
-
             shopGroup.subtotal += itemTotal;
         }
 
@@ -312,6 +325,9 @@ export const createCustomerOrder = async (
 
             const shopOrderId = shopOrderResult.insertId;
 
+            // ======================================
+            // CREATE ORDER ITEMS AND REDUCE STOCK
+            // ======================================
             for (const item of shopGroup.items) {
                 await connection.execute(
                     `INSERT INTO shop_order_items (
@@ -354,16 +370,17 @@ export const createCustomerOrder = async (
 
                 // ======================================
                 // REDUCE PRODUCT STOCK
+                // Check original stock before deduction.
                 // ======================================
                 const [stockUpdate] = await connection.execute(
                     `UPDATE products
                      SET
-                        stock_quantity = stock_quantity - ?,
                         status = CASE
-                            WHEN stock_quantity - ? = 0
+                            WHEN stock_quantity = ?
                             THEN 'out_of_stock'
                             ELSE status
-                        END
+                        END,
+                        stock_quantity = stock_quantity - ?
                      WHERE id = ?
                      AND stock_quantity >= ?`,
                     [
@@ -416,9 +433,11 @@ export const createCustomerOrder = async (
             order_status: "pending",
             shop_orders: createdShopOrders
         };
+
     } catch (error) {
         await connection.rollback();
         throw error;
+
     } finally {
         connection.release();
     }

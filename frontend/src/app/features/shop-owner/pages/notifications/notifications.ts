@@ -1,7 +1,7 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import { OwnerNotification } from '../../models/shop-owner.model';
 import { ShopOwnerService } from '../../services/shop-owner.service';
 
@@ -10,8 +10,11 @@ import { ShopOwnerService } from '../../services/shop-owner.service';
   imports: [DatePipe, RouterLink],
   templateUrl: './notifications.html',
 })
-export class ShopOwnerNotificationsComponent implements OnInit {
+export class ShopOwnerNotificationsComponent implements OnInit, OnDestroy {
   private readonly owner = inject(ShopOwnerService);
+
+  private notificationRequest?: Subscription;
+
   readonly notifications = signal<OwnerNotification[]>([]);
   readonly isLoading = signal(true);
   readonly error = signal('');
@@ -20,12 +23,34 @@ export class ShopOwnerNotificationsComponent implements OnInit {
     this.load();
   }
 
+  ngOnDestroy(): void {
+    this.notificationRequest?.unsubscribe();
+  }
+
   load(): void {
+    if (this.isLoading() && this.notificationRequest) {
+      return;
+    }
+
+    this.notificationRequest?.unsubscribe();
+
     this.isLoading.set(true);
     this.error.set('');
-    this.owner.getNotifications().pipe(finalize(() => this.isLoading.set(false))).subscribe({
-      next: ({ data }) => this.notifications.set(data),
-      error: (error) => this.error.set(error.error?.message || 'Unable to load notifications.'),
+
+    this.notificationRequest = this.owner.getNotifications().pipe(
+      finalize(() => {
+        this.isLoading.set(false);
+        this.notificationRequest = undefined;
+      }),
+    ).subscribe({
+      next: ({ data }) => {
+        this.notifications.set(data);
+      },
+      error: (error) => {
+        this.error.set(
+          error.error?.message || 'Unable to load notifications.',
+        );
+      },
     });
   }
 }

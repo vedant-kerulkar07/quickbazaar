@@ -20,7 +20,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
       @if (retryable) {
         <button
           type="button"
-          class="mt-5 min-h-11 rounded-xl bg-[var(--qb-primary)] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[var(--qb-primary-strong)]"
+          class="mt-5 min-h-11 rounded-xl bg-[var(--qb-primary)] px-5 py-2 text-sm font-semibold !text-white transition hover:bg-[var(--qb-primary-strong)]"
           (click)="retry.emit()"
         >
           {{ retryLabel }}

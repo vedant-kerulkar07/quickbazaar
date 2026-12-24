@@ -2,10 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
-import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state';
 import { CustomerCheckoutService } from '../../../checkout/services/customer-checkout.service';
 import {
   CustomerOrderHistoryItem,
@@ -18,9 +15,7 @@ import { CustomerOrderCardComponent } from '../../components/order-card/order-ca
   standalone: true,
   imports: [
     RouterLink,
-    EmptyStateComponent,
     ErrorStateComponent,
-    LoadingStateComponent,
     CustomerOrderCardComponent,
   ],
   templateUrl: './order-history.html',

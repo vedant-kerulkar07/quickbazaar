@@ -4,7 +4,6 @@ import { finalize } from 'rxjs';
 
 import { ProductService } from '../../../products/services/product.service';
 import { Product } from '../../../products/models/product.model';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state';
 import { ProductGridComponent } from '../../../shared/components/product-grid/product-grid';
@@ -14,7 +13,6 @@ import { ProductGridComponent } from '../../../shared/components/product-grid/pr
   standalone: true,
   imports: [
     RouterLink,
-    EmptyStateComponent,
     ErrorStateComponent,
     LoadingStateComponent,
     ProductGridComponent,

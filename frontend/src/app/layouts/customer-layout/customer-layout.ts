@@ -14,4 +14,6 @@ import { CustomerHeaderComponent } from
   templateUrl: './customer-layout.html',
   styleUrl: './customer-layout.css',
 })
-export class CustomerLayoutComponent {}
+export class CustomerLayoutComponent {
+  readonly currentYear = new Date().getFullYear();
+}

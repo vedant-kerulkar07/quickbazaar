@@ -1,45 +1,265 @@
-<header class="mb-6">
-  <p class="text-sm font-semibold text-[#168B45]">Delivery Partner</p>
-  <h1 class="mt-1 text-2xl font-extrabold">My Profile</h1>
-</header>
-@if (errorMessage()) { <div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ errorMessage() }}</div> }
-@if (successMessage()) { <div class="mb-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">{{ successMessage() }}</div> }
-@if (isLoading()) {
-  <div class="animate-pulse rounded-xl border bg-white p-8"><div class="h-6 w-48 rounded bg-gray-200"></div><div class="mt-6 grid gap-4 sm:grid-cols-2"><div class="h-12 rounded bg-gray-100"></div><div class="h-12 rounded bg-gray-100"></div></div></div>
-} @else {
-  <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-    <form class="qb-card min-w-0 p-5 sm:p-6" [formGroup]="form" (ngSubmit)="save()">
-      <h2 class="text-lg font-bold">Permitted profile fields</h2>
-      <div class="mt-5 grid gap-4 sm:grid-cols-2">
-        <label class="text-sm font-semibold text-gray-700">Full name
-          <input formControlName="full_name" class="mt-2 min-h-11 w-full rounded-xl border border-[#E8EAE5] px-3 outline-none focus:border-[#168B45]" />
-        </label>
-        <label class="text-sm font-semibold text-gray-700">Phone
-          <input formControlName="phone" class="mt-2 min-h-11 w-full rounded-xl border border-[#E8EAE5] px-3 outline-none focus:border-[#168B45]" />
-        </label>
-        <label class="text-sm font-semibold text-gray-700">Vehicle type
-          <select formControlName="vehicle_type" class="mt-2 min-h-11 w-full rounded-xl border border-[#E8EAE5] px-3 bg-white">
-            <option value="bicycle">Bicycle</option><option value="bike">Bike</option><option value="scooter">Scooter</option><option value="other">Other</option>
-          </select>
-        </label>
-        <label class="text-sm font-semibold text-gray-700">Vehicle registration
-          <input formControlName="vehicle_number" class="mt-2 min-h-11 w-full rounded-xl border border-[#E8EAE5] px-3 outline-none focus:border-[#168B45]" />
-        </label>
-        <label class="text-sm font-semibold text-gray-700 sm:col-span-2">Driving licence number
-          <input formControlName="driving_license_number" class="mt-2 min-h-11 w-full rounded-xl border border-[#E8EAE5] px-3 outline-none focus:border-[#168B45]" />
-        </label>
+<div class="min-w-0 space-y-6">
+
+  <!-- Page heading -->
+  <header>
+    <p class="text-sm font-semibold text-[#168B45]">Delivery Partner</p>
+    <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-[#123B32] sm:text-3xl">
+      My Profile
+    </h1>
+    <p class="mt-2 text-sm text-gray-500">
+      Manage your personal details and delivery vehicle information.
+    </p>
+  </header>
+
+  <!-- Error message -->
+  @if (errorMessage()) {
+    <div role="alert"
+      class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-red-100 font-bold">!</span>
+      <p class="pt-1">{{ errorMessage() }}</p>
+    </div>
+  }
+
+  <!-- Success message -->
+  @if (successMessage()) {
+    <div role="status"
+      class="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-green-100 font-bold">✓</span>
+      <p class="pt-1">{{ successMessage() }}</p>
+    </div>
+  }
+
+  <!-- Loading state -->
+  @if (isLoading()) {
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div class="animate-pulse rounded-2xl border border-[#E8EAE5] bg-white p-5 sm:p-7">
+        <div class="h-6 w-48 rounded bg-gray-200"></div>
+        <div class="mt-7 grid gap-5 sm:grid-cols-2">
+          @for (item of [1, 2, 3, 4, 5]; track item) {
+            <div class="space-y-2">
+              <div class="h-3 w-24 rounded bg-gray-100"></div>
+              <div class="h-12 rounded-xl bg-gray-100"></div>
+            </div>
+          }
+        </div>
       </div>
-      <button type="submit" class="qb-primary-button mt-6" [disabled]="isSaving()">{{ isSaving() ? 'Saving...' : 'Save changes' }}</button>
-    </form>
-    @if (profile(); as profile) {
-      <aside class="qb-card h-fit p-5">
-        <h2 class="text-lg font-bold">Account status</h2>
-        <dl class="mt-4 space-y-3 text-sm">
-          <div><dt class="text-gray-500">Email</dt><dd class="mt-1 break-words font-semibold">{{ profile.email }}</dd></div>
-          <div class="flex justify-between gap-3"><dt class="text-gray-500">Email verified</dt><dd class="font-semibold">{{ verified(profile) ? 'Verified' : 'Not verified' }}</dd></div>
-          <div class="flex justify-between gap-3"><dt class="text-gray-500">Approval status</dt><dd class="font-semibold">{{ profile.status }}</dd></div>
-        </dl>
-      </aside>
-    }
-  </div>
-}
+      <div class="h-64 animate-pulse rounded-2xl border border-[#E8EAE5] bg-white"></div>
+    </div>
+  }
+
+  @else {
+    <div class="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+
+      <!-- Profile form -->
+      <form
+        class="min-w-0 rounded-2xl border border-[#E8EAE5] bg-white p-5 shadow-sm sm:p-7"
+        [formGroup]="form"
+        (ngSubmit)="save()">
+
+        <div class="border-b border-[#EEF0EB] pb-5">
+          <div class="flex items-center gap-3">
+            <div class="flex size-11 items-center justify-center rounded-xl bg-[#EAF4E8] text-xl">
+              👤
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-[#123B32]">Personal information</h2>
+              <p class="mt-1 text-xs text-gray-500">
+                Keep your contact details up to date.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 space-y-6">
+
+          <!-- Personal details -->
+          <section>
+            <h3 class="mb-4 text-sm font-bold text-[#202724]">Personal details</h3>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+
+              <label class="block min-w-0">
+                <span class="text-sm font-semibold text-gray-700">Full name</span>
+                <input
+                  formControlName="full_name"
+                  type="text"
+                  autocomplete="name"
+                  placeholder="Enter your full name"
+                  class="mt-2 min-h-12 w-full rounded-xl border border-[#E8EAE5] bg-[#FAF8F1] px-4 text-sm text-[#202724] outline-none transition placeholder:text-gray-400 focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/15" />
+
+                @if (form.controls.full_name.touched && form.controls.full_name.invalid) {
+                  <p class="mt-1.5 text-xs text-red-600">
+                    Enter a name between 3 and 100 characters.
+                  </p>
+                }
+              </label>
+
+              <label class="block min-w-0">
+                <span class="text-sm font-semibold text-gray-700">Phone number</span>
+                <input
+                  formControlName="phone"
+                  type="tel"
+                  autocomplete="tel"
+                  placeholder="Enter your phone number"
+                  class="mt-2 min-h-12 w-full rounded-xl border border-[#E8EAE5] bg-[#FAF8F1] px-4 text-sm text-[#202724] outline-none transition placeholder:text-gray-400 focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/15" />
+
+                @if (form.controls.phone.touched && form.controls.phone.invalid) {
+                  <p class="mt-1.5 text-xs text-red-600">
+                    Enter a valid phone number.
+                  </p>
+                }
+              </label>
+
+            </div>
+          </section>
+
+          <!-- Vehicle details -->
+          <section class="border-t border-[#EEF0EB] pt-6">
+            <div class="mb-4 flex items-center gap-3">
+              <div class="flex size-10 items-center justify-center rounded-xl bg-[#F0F6EA] text-lg">
+                🛵
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-[#202724]">Vehicle information</h3>
+                <p class="mt-0.5 text-xs text-gray-500">
+                  Details of the vehicle used for deliveries.
+                </p>
+              </div>
+            </div>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+
+              <label class="block min-w-0">
+                <span class="text-sm font-semibold text-gray-700">Vehicle type</span>
+                <select
+                  formControlName="vehicle_type"
+                  class="mt-2 min-h-12 w-full rounded-xl border border-[#E8EAE5] bg-[#FAF8F1] px-4 text-sm text-[#202724] outline-none transition focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/15">
+                  <option value="bicycle">Bicycle</option>
+                  <option value="bike">Bike</option>
+                  <option value="scooter">Scooter</option>
+                  <option value="other">Other</option>
+                </select>
+              </label>
+
+              <label class="block min-w-0">
+                <span class="text-sm font-semibold text-gray-700">Vehicle registration</span>
+                <input
+                  formControlName="vehicle_number"
+                  type="text"
+                  placeholder="e.g. MH12AB1234"
+                  class="mt-2 min-h-12 w-full rounded-xl border border-[#E8EAE5] bg-[#FAF8F1] px-4 text-sm text-[#202724] outline-none transition placeholder:text-gray-400 focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/15" />
+              </label>
+
+              <label class="block min-w-0 sm:col-span-2">
+                <span class="text-sm font-semibold text-gray-700">Driving licence number</span>
+                <input
+                  formControlName="driving_license_number"
+                  type="text"
+                  placeholder="Enter your driving licence number"
+                  class="mt-2 min-h-12 w-full rounded-xl border border-[#E8EAE5] bg-[#FAF8F1] px-4 text-sm text-[#202724] outline-none transition placeholder:text-gray-400 focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/15" />
+                <span class="mt-1.5 block text-xs text-gray-400">
+                  Keep your licence details accurate.
+                </span>
+              </label>
+
+            </div>
+          </section>
+
+        </div>
+
+        <!-- Save action -->
+        <div class="mt-7 flex flex-col-reverse gap-3 border-t border-[#EEF0EB] pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <p class="text-xs text-gray-400">
+            Your account email is managed separately.
+          </p>
+
+          <button
+            type="submit"
+            [disabled]="isSaving()"
+            class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#123B32] px-6 text-sm font-bold !text-white shadow-sm transition hover:bg-[#1B5144] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+            @if (isSaving()) {
+              <span class="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+              Saving changes...
+            } @else {
+              <span>✓</span>
+              Save changes
+            }
+          </button>
+        </div>
+
+      </form>
+
+      <!-- Account status -->
+      @if (profile(); as profile) {
+        <aside class="h-fit space-y-4">
+
+          <section class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm">
+
+            <div class="bg-[#123B32] p-5 !text-white">
+              <div class="flex items-center gap-3">
+                <div class="flex size-12 items-center justify-center rounded-full bg-[#C8E56A] text-lg font-extrabold text-[#123B32]">
+                  {{ profile.full_name.charAt(0).toUpperCase() }}
+                </div>
+                <div class="min-w-0">
+                  <h2 class="truncate font-bold">{{ profile.full_name }}</h2>
+                  <p class="mt-1 text-xs !text-white/65">Delivery Partner</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-5">
+              <h3 class="text-sm font-bold text-[#202724]">Account status</h3>
+
+              <dl class="mt-5 space-y-4">
+
+                <div>
+                  <dt class="text-xs font-medium text-gray-500">Email address</dt>
+                  <dd class="mt-1 break-all text-sm font-semibold text-[#202724]">
+                    {{ profile.email }}
+                  </dd>
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                  <dt class="text-sm text-gray-500">Email verification</dt>
+                  <dd>
+                    @if (verified(profile)) {
+                      <span class="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">
+                        <span class="size-1.5 rounded-full bg-green-500"></span>
+                        Verified
+                      </span>
+                    } @else {
+                      <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
+                        <span class="size-1.5 rounded-full bg-amber-500"></span>
+                        Not verified
+                      </span>
+                    }
+                  </dd>
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                  <dt class="text-sm text-gray-500">Approval status</dt>
+                  <dd>
+                    <span class="inline-flex rounded-full bg-[#F0F6EA] px-3 py-1 text-xs font-bold capitalize text-[#315B36]">
+                      {{ profile.status }}
+                    </span>
+                  </dd>
+                </div>
+
+              </dl>
+            </div>
+          </section>
+
+          <section class="rounded-2xl border border-[#DCE9D9] bg-[#F0F6EA] p-5">
+            <h3 class="text-sm font-bold text-[#123B32]">Keep your profile updated</h3>
+            <p class="mt-2 text-xs leading-5 text-[#52645B]">
+              Make sure your phone and vehicle information are correct so your delivery operations can run smoothly.
+            </p>
+          </section>
+
+        </aside>
+      }
+
+    </div>
+  }
+
+</div>

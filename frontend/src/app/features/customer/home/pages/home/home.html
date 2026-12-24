@@ -1,50 +1,132 @@
-<div class="mx-auto w-full max-w-[1440px] px-3 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
-  <section class="relative isolate overflow-hidden rounded-[2rem] bg-[var(--qb-primary)] px-5 py-9 text-white sm:px-9 sm:py-12 lg:px-14 lg:py-16">
-    <div class="pointer-events-none absolute -right-20 -top-32 -z-10 size-80 rounded-full border-[48px] border-white/[0.06] sm:size-[30rem]"></div>
-    <div class="pointer-events-none absolute -bottom-32 right-20 -z-10 size-56 rounded-full bg-[var(--qb-accent)]/10 blur-2xl sm:right-48"></div>
+<div class="min-h-screen min-w-0 overflow-x-clip bg-[var(--qb-page,#FAF8F1)]">
+  <div class="mx-auto w-full max-w-[1440px] px-3 py-5 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
 
-    <div class="relative max-w-3xl">
-      <p class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--qb-accent)] sm:text-xs">
-        <span class="size-1.5 rounded-full bg-[var(--qb-accent)]" aria-hidden="true"></span>
-        QuickBazaar neighbourhood shopping
-      </p>
+    <!-- Hero -->
+    <section
+      class="relative isolate overflow-hidden rounded-[1.75rem] bg-[var(--qb-primary)] !text-white shadow-xl sm:rounded-[2rem]"
+      aria-labelledby="home-title"
+    >
+      <!-- Decorative background -->
+      <div class="pointer-events-none absolute -right-20 -top-32 -z-10 size-72 rounded-full border-[38px] border-white/[0.06] sm:size-[30rem] sm:border-[55px]"></div>
+      <div class="pointer-events-none absolute -bottom-28 right-10 -z-10 size-64 rounded-full bg-[var(--qb-accent)]/10 blur-3xl sm:right-48"></div>
+      <div class="pointer-events-none absolute bottom-0 left-0 -z-10 h-1/2 w-full bg-gradient-to-t from-black/10 to-transparent"></div>
 
-      <h1 class="mt-5 max-w-2xl text-3xl font-bold leading-[1.08] tracking-tight sm:mt-6 sm:text-5xl lg:text-6xl">
-        Everyday finds,
-        <span class="text-[var(--qb-accent)]">closer to home.</span>
-      </h1>
+      <div class="grid items-center gap-8 px-5 py-9 sm:px-9 sm:py-12 lg:grid-cols-[1.2fr_0.8fr] lg:gap-6 lg:px-14 lg:py-16">
 
-      <p class="mt-4 max-w-xl text-sm leading-6 text-white/75 sm:mt-5 sm:text-base sm:leading-7">
-        Explore products and categories available from local shops on QuickBazaar.
-      </p>
+        <!-- Hero content -->
+        <div class="relative max-w-2xl">
+          <p class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--qb-accent)] sm:text-xs">
+            <span class="size-2 rounded-full bg-[var(--qb-accent)]"></span>
+            Your neighbourhood marketplace
+          </p>
 
-      <div class="mt-7 flex flex-wrap gap-3 sm:mt-8">
-        <a
-          routerLink="/customer/search"
-          class="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--qb-accent)] px-5 text-sm font-bold text-[var(--qb-primary-strong)] transition hover:brightness-95 sm:px-6"
-        >
-          Explore products
-          <span class="ml-2" aria-hidden="true">→</span>
-        </a>
-        <a
-          href="#categories"
-          class="inline-flex min-h-12 items-center justify-center rounded-full border border-white/25 px-5 text-sm font-semibold text-white transition hover:bg-white/10 sm:px-6"
-        >
-          Browse categories
-        </a>
+          <h1
+            id="home-title"
+            class="mt-5 text-3xl font-extrabold leading-[1.12] tracking-tight sm:mt-6 sm:text-5xl lg:text-6xl"
+          >
+            Everyday essentials,
+            <span class="block text-[var(--qb-accent)]">
+              just around the corner.
+            </span>
+          </h1>
+
+          <p class="mt-4 max-w-lg text-sm leading-6 !text-white/75 sm:mt-5 sm:text-base sm:leading-7">
+            Discover products from local shops and find what you need, all in one place with QuickBazaar.
+          </p>
+
+          <div class="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row">
+            <a
+              routerLink="/customer/search"
+              class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[var(--qb-accent)] px-6 text-sm font-extrabold text-[var(--qb-primary-strong)] shadow-lg transition hover:-translate-y-0.5 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--qb-primary)]"
+            >
+              Explore products
+              <svg viewBox="0 0 24 24" fill="none" class="size-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/>
+                <path d="m13 6 6 6-6 6"/>
+              </svg>
+            </a>
+
+            <a
+              href="#categories"
+              class="inline-flex min-h-12 items-center justify-center rounded-full border border-white/25 bg-white/[0.04] px-6 text-sm font-bold !text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              Browse categories
+            </a>
+          </div>
+
+          <div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-white/15 pt-5">
+            <div class="flex items-center gap-2 text-xs font-medium !text-white/75">
+              <svg viewBox="0 0 24 24" fill="none" class="size-4 text-[var(--qb-accent)]" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 7 10 17l-5-5"/>
+              </svg>
+              Local shops
+            </div>
+            <div class="flex items-center gap-2 text-xs font-medium !text-white/75">
+              <svg viewBox="0 0 24 24" fill="none" class="size-4 text-[var(--qb-accent)]" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12h18"/>
+                <path d="m13 6 6 6-6 6"/>
+              </svg>
+              Easy ordering
+            </div>
+            <div class="flex items-center gap-2 text-xs font-medium !text-white/75">
+              <svg viewBox="0 0 24 24" fill="none" class="size-4 text-[var(--qb-accent)]" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+              Secure checkout
+            </div>
+          </div>
+        </div>
+
+        <!-- Decorative shopping illustration -->
+        <div class="relative mx-auto hidden w-full max-w-sm items-center justify-center lg:flex" aria-hidden="true">
+          <div class="absolute size-72 rounded-full border border-white/10"></div>
+          <div class="absolute size-60 rounded-full border border-white/10"></div>
+
+          <div class="relative flex aspect-square w-full items-center justify-center">
+            <div class="absolute right-5 top-7 flex size-16 rotate-12 items-center justify-center rounded-2xl bg-[var(--qb-accent)] text-[var(--qb-primary)] shadow-xl">
+              <svg viewBox="0 0 24 24" fill="none" class="size-9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 8h12l1 12H5L6 8Z"/>
+                <path d="M9 8V6a3 3 0 0 1 6 0v2"/>
+              </svg>
+            </div>
+
+            <div class="absolute bottom-8 left-2 flex size-14 -rotate-12 items-center justify-center rounded-2xl bg-white text-[var(--qb-primary)] shadow-xl">
+              <svg viewBox="0 0 24 24" fill="none" class="size-7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 7h16l-2 13H6L4 7Z"/>
+                <path d="M9 7V5a3 3 0 0 1 6 0v2"/>
+              </svg>
+            </div>
+
+            <div class="flex size-48 items-center justify-center rounded-[2.5rem] border border-white/20 bg-white/[0.09] shadow-2xl backdrop-blur-sm">
+              <svg viewBox="0 0 96 96" fill="none" class="size-32 text-[var(--qb-accent)]" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m18 34 30-17 30 17-30 17-30-17Z"/>
+                <path d="M18 34v31l30 17 30-17V34"/>
+                <path d="M48 51v31"/>
+                <path d="m31 27 30 17"/>
+              </svg>
+            </div>
+
+            <div class="absolute bottom-5 right-3 flex size-12 rotate-12 items-center justify-center rounded-xl bg-[var(--qb-accent)]/20 text-[var(--qb-accent)]">
+              <svg viewBox="0 0 24 24" fill="none" class="size-7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v18M3 12h18"/>
+                <circle cx="12" cy="12" r="8"/>
+              </svg>
+            </div>
+          </div>
+        </div>
       </div>
+    </section>
+
+    <!-- Category section -->
+    <div class="mt-8 sm:mt-10 lg:mt-12">
+      <app-category-section />
     </div>
 
-    <div class="pointer-events-none absolute bottom-8 right-10 hidden size-40 items-center justify-center rounded-[2rem] border border-white/15 bg-white/[0.07] backdrop-blur-sm lg:flex xl:right-20 xl:size-48" aria-hidden="true">
-      <svg viewBox="0 0 96 96" fill="none" class="size-24 text-[var(--qb-accent)] xl:size-28" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="m18 34 30-17 30 17-30 17-30-17Z"/>
-        <path d="M18 34v31l30 17 30-17V34"/>
-        <path d="M48 51v31"/>
-        <path d="m31 27 30 17"/>
-      </svg>
+    <!-- Product shelf -->
+    <div class="mt-8 sm:mt-10 lg:mt-12">
+      <app-product-shelf />
     </div>
-  </section>
 
-  <app-category-section />
-  <app-product-shelf />
+  </div>
 </div>

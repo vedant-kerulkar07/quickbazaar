@@ -1,42 +1,251 @@
-<header class="mb-6"><p class="text-sm font-semibold text-[#168B45]">Delivery records</p><h1 class="mt-1 text-2xl font-extrabold">Delivery History</h1></header>
-<section class="qb-card mb-5 p-4">
-  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-    <label class="text-xs font-bold text-gray-600">Status
-      <select [value]="status()" (change)="setStatus($any($event.target).value)" class="mt-2 min-h-11 w-full rounded-xl border border-[#E8EAE5] bg-white px-3 text-sm">
-        <option value="">All statuses</option><option value="delivered">Delivered</option><option value="failed">Failed</option><option value="rejected">Rejected</option><option value="in_transit">In transit</option>
-      </select>
-    </label>
-    <label class="text-xs font-bold text-gray-600">From
-      <input type="date" [value]="dateFrom()" (change)="dateFrom.set($any($event.target).value)" class="mt-2 min-h-11 w-full rounded-xl border border-[#E8EAE5] px-3 text-sm" />
-    </label>
-    <label class="text-xs font-bold text-gray-600">To
-      <input type="date" [value]="dateTo()" (change)="dateTo.set($any($event.target).value)" class="mt-2 min-h-11 w-full rounded-xl border border-[#E8EAE5] px-3 text-sm" />
-    </label>
-    <button type="button" class="qb-primary-button self-end" (click)="page.set(1); load()">Apply filters</button>
-  </div>
-</section>
-@if (errorMessage()) { <div class="mb-5 flex justify-between rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><span>{{ errorMessage() }}</span><button type="button" class="font-bold underline" (click)="load()">Retry</button></div> }
-<section class="qb-card overflow-hidden">
-  @if (isLoading()) { <div class="animate-pulse p-5"><div class="h-12 rounded bg-gray-100"></div><div class="mt-3 h-12 rounded bg-gray-100"></div></div> }
-  @else if (items().length === 0) { <div class="py-12 text-center text-sm text-gray-500">No delivery history matches this filter.</div> }
-  @else {
-    <div class="divide-y">
-      @for (item of items(); track item.history_id) {
-        <article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div><p class="font-bold">{{ item.shop_order_number }}</p><p class="mt-1 text-sm text-gray-600">{{ item.shop_name }} · {{ item.assigned_at | date:'mediumDate' }}</p></div>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-bold">{{ item.assignment_status }}</span>
-            @if (item.total_amount) { <span class="text-sm font-bold">₹{{ item.total_amount }}</span> }
-          </div>
-        </article>
+<div class="min-w-0 space-y-6">
+
+  <!-- Page heading -->
+  <header>
+    <p class="text-sm font-semibold text-[#168B45]">Delivery records</p>
+    <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-[#123B32] sm:text-3xl">
+      Delivery History
+    </h1>
+    <p class="mt-2 text-sm text-gray-500">
+      Review your previous assignments and delivery outcomes.
+    </p>
+  </header>
+
+  <!-- Filters -->
+  <section class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm">
+
+    <div class="flex items-center gap-3 border-b border-[#EEF0EB] px-5 py-4 sm:px-6">
+      <div class="flex size-10 items-center justify-center rounded-xl bg-[#EAF4E8] text-lg">
+        ⚙️
+      </div>
+      <div>
+        <h2 class="font-bold text-[#123B32]">Filter delivery records</h2>
+        <p class="mt-1 text-xs text-gray-500">Narrow results by status and date.</p>
+      </div>
+    </div>
+
+    <div class="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4 sm:p-6">
+
+      <label class="block min-w-0">
+        <span class="text-xs font-bold text-gray-600">Delivery status</span>
+        <select
+          [value]="status()"
+          (change)="setStatus($any($event.target).value)"
+          class="mt-2 min-h-12 w-full rounded-xl border border-[#E8EAE5] bg-[#FAF8F1] px-3 text-sm text-[#202724] outline-none transition focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/15">
+          <option value="">All statuses</option>
+          <option value="delivered">Delivered</option>
+          <option value="failed">Failed</option>
+          <option value="rejected">Rejected</option>
+          <option value="in_transit">In transit</option>
+        </select>
+      </label>
+
+      <label class="block min-w-0">
+        <span class="text-xs font-bold text-gray-600">From date</span>
+        <input
+          type="date"
+          [value]="dateFrom()"
+          (change)="dateFrom.set($any($event.target).value)"
+          class="mt-2 min-h-12 w-full min-w-0 rounded-xl border border-[#E8EAE5] bg-[#FAF8F1] px-3 text-sm text-[#202724] outline-none transition focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/15" />
+      </label>
+
+      <label class="block min-w-0">
+        <span class="text-xs font-bold text-gray-600">To date</span>
+        <input
+          type="date"
+          [value]="dateTo()"
+          (change)="dateTo.set($any($event.target).value)"
+          class="mt-2 min-h-12 w-full min-w-0 rounded-xl border border-[#E8EAE5] bg-[#FAF8F1] px-3 text-sm text-[#202724] outline-none transition focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/15" />
+      </label>
+
+      <div class="flex items-end">
+        <button
+          type="button"
+          class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#123B32] px-5 text-sm font-bold !text-white transition hover:bg-[#1B5144] disabled:opacity-60"
+          [disabled]="isLoading()"
+          (click)="page.set(1); load()">
+          <span>⌕</span>
+          Apply filters
+        </button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Error -->
+  @if (errorMessage()) {
+    <div role="alert"
+      class="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
+      <p>{{ errorMessage() }}</p>
+      <button
+        type="button"
+        class="min-h-10 shrink-0 rounded-lg border border-red-200 bg-white px-4 font-semibold transition hover:bg-red-100"
+        (click)="load()">
+        Retry
+      </button>
+    </div>
+  }
+
+  <!-- History records -->
+  <section class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm">
+
+    <div class="flex flex-col gap-2 border-b border-[#EEF0EB] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex size-11 items-center justify-center rounded-xl bg-[#EAF4E8] text-xl">
+          📋
+        </div>
+        <div>
+          <h2 class="font-bold text-[#123B32]">Assignment history</h2>
+          <p class="mt-1 text-xs text-gray-500">
+            Your previous delivery records
+          </p>
+        </div>
+      </div>
+
+      @if (!isLoading()) {
+        <span class="w-fit rounded-full bg-[#F0F6EA] px-3 py-1 text-xs font-bold text-[#315B36]">
+          {{ items().length }} records on this page
+        </span>
       }
     </div>
-  }
-  @if (totalPages() > 1) {
-    <div class="flex items-center justify-between border-t p-4">
-      <button type="button" class="qb-secondary-button min-h-10" [disabled]="page() === 1" (click)="previous()">Previous</button>
-      <span class="text-sm text-gray-600">Page {{ page() }} of {{ totalPages() }}</span>
-      <button type="button" class="qb-secondary-button min-h-10" [disabled]="page() === totalPages()" (click)="next()">Next</button>
-    </div>
-  }
-</section>
+
+    <!-- Loading -->
+    @if (isLoading()) {
+      <div class="animate-pulse divide-y divide-[#EEF0EB]">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="flex gap-4 p-5 sm:p-6">
+            <div class="size-11 shrink-0 rounded-xl bg-gray-100"></div>
+            <div class="min-w-0 flex-1 space-y-3">
+              <div class="h-4 w-1/3 rounded bg-gray-100"></div>
+              <div class="h-3 w-2/3 rounded bg-gray-100"></div>
+              <div class="h-3 w-1/4 rounded bg-gray-100"></div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Empty -->
+    @else if (items().length === 0) {
+      <div class="px-5 py-16 text-center sm:px-8">
+        <div class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#F0F6EA] text-3xl">
+          📦
+        </div>
+        <h3 class="mt-5 font-bold text-[#123B32]">No delivery records found</h3>
+        <p class="mx-auto mt-2 max-w-sm text-sm leading-6 text-gray-500">
+          No delivery history matches your selected filters. Try changing the status or date range.
+        </p>
+      </div>
+    }
+
+    <!-- Records -->
+    @else {
+      <div class="divide-y divide-[#EEF0EB]">
+
+        @for (item of items(); track item.history_id) {
+          <article class="p-4 transition hover:bg-[#FAFBF8] sm:p-6">
+
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+              <!-- Order information -->
+              <div class="flex min-w-0 items-start gap-3">
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF4E8] text-lg">
+                  🛵
+                </div>
+
+                <div class="min-w-0">
+                  <h3 class="break-all font-bold text-[#123B32]">
+                    {{ item.shop_order_number }}
+                  </h3>
+
+                  <p class="mt-1 break-words text-sm font-medium text-[#202724]">
+                    {{ item.shop_name }}
+                  </p>
+
+                  <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="1.8" class="size-4 shrink-0">
+                      <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+                      <path stroke-linecap="round" d="M16 3v4M8 3v4M3 10h18"></path>
+                    </svg>
+                    <span>{{ item.assigned_at | date:'mediumDate' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Status and amount -->
+              <div class="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+
+                <span
+                  class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold capitalize"
+                  [class.bg-green-50]="item.assignment_status === 'delivered'"
+                  [class.text-green-700]="item.assignment_status === 'delivered'"
+                  [class.bg-red-50]="item.assignment_status === 'failed'"
+                  [class.text-red-700]="item.assignment_status === 'failed'"
+                  [class.bg-amber-50]="item.assignment_status === 'rejected'"
+                  [class.text-amber-700]="item.assignment_status === 'rejected'"
+                  [class.bg-blue-50]="item.assignment_status === 'in_transit'"
+                  [class.text-blue-700]="item.assignment_status === 'in_transit'"
+                  [class.bg-gray-100]="!['delivered', 'failed', 'rejected', 'in_transit'].includes(item.assignment_status)">
+                  <span class="size-1.5 rounded-full"
+                    [class.bg-green-500]="item.assignment_status === 'delivered'"
+                    [class.bg-red-500]="item.assignment_status === 'failed'"
+                    [class.bg-amber-500]="item.assignment_status === 'rejected'"
+                    [class.bg-blue-500]="item.assignment_status === 'in_transit'"
+                    [class.bg-gray-500]="!['delivered', 'failed', 'rejected', 'in_transit'].includes(item.assignment_status)">
+                  </span>
+                  {{ item.assignment_status.replace('_', ' ') }}
+                </span>
+
+                @if (item.total_amount) {
+                  <div class="text-right">
+                    <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                      Order amount
+                    </p>
+                    <p class="mt-1 text-sm font-extrabold text-[#123B32]">
+                      ₹{{ item.total_amount }}
+                    </p>
+                  </div>
+                }
+
+              </div>
+
+            </div>
+          </article>
+        }
+
+      </div>
+    }
+
+    <!-- Pagination -->
+    @if (!isLoading() && totalPages() > 1) {
+      <div class="flex flex-col gap-3 border-t border-[#EEF0EB] bg-[#FAFBF8] p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+
+        <p class="text-center text-xs text-gray-500 sm:text-left">
+          Page <span class="font-bold text-[#202724]">{{ page() }}</span>
+          of <span class="font-bold text-[#202724]">{{ totalPages() }}</span>
+        </p>
+
+        <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+          <button
+            type="button"
+            class="min-h-11 rounded-xl border border-[#E8EAE5] bg-white px-5 text-sm font-semibold text-[#123B32] transition hover:bg-[#F0F6EA] disabled:cursor-not-allowed disabled:opacity-40"
+            [disabled]="page() === 1"
+            (click)="previous()">
+            ← Previous
+          </button>
+
+          <button
+            type="button"
+            class="min-h-11 rounded-xl bg-[#123B32] px-5 text-sm font-semibold !text-white transition hover:bg-[#1B5144] disabled:cursor-not-allowed disabled:opacity-40"
+            [disabled]="page() === totalPages()"
+            (click)="next()">
+            Next →
+          </button>
+        </div>
+      </div>
+    }
+
+  </section>
+
+</div>

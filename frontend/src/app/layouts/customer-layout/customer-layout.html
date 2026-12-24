@@ -1,25 +1,68 @@
-<div class="customer-app flex min-h-screen flex-col">
-  <a
-    href="#main-content"
-    class="sr-only z-[60] rounded-lg bg-[var(--qb-primary)] px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
-  >
+<div class="customer-app flex min-h-screen min-h-dvh flex-col overflow-x-clip bg-[var(--qb-page,#FAF8F1)]">
+
+  <!-- Accessibility: skip navigation -->
+  <a href="#main-content"
+    class="sr-only z-[100] rounded-xl bg-[var(--qb-primary)] px-5 py-3 text-sm font-bold !text-white shadow-xl focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
     Skip to content
   </a>
 
+  <!-- Customer header -->
   <app-customer-header />
 
-  <main
-    id="main-content"
-    tabindex="-1"
-    class="min-w-0 flex-1 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0"
-  >
+  <!-- Main page content -->
+  <main id="main-content" tabindex="-1"
+    class="min-w-0 flex-1 pb-[calc(5.25rem+env(safe-area-inset-bottom))] outline-none lg:pb-0">
     <router-outlet />
   </main>
 
-  <footer class="hidden border-t border-[var(--qb-border)] bg-[var(--qb-surface)] lg:block">
-    <div class="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-5 text-sm text-[var(--qb-muted)]">
-      <span class="font-semibold text-[var(--qb-primary)]">QuickBazaar</span>
-      <span>Everyday essentials, closer to home.</span>
+  <!-- Customer footer -->
+  <footer class="mt-auto border-t border-[var(--qb-border)] bg-[var(--qb-surface)]">
+
+    <div class="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 sm:py-8 lg:px-8">
+
+      <!-- Brand and tagline -->
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="flex items-center gap-3">
+          <div class="flex size-10 items-center justify-center rounded-xl bg-[var(--qb-primary)] !text-white">
+            <svg viewBox="0 0 24 24" fill="none" class="size-6" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10h18" />
+              <path d="M5 10v10h14V10" />
+              <path d="m3 10 2-6h14l2 6" />
+              <path d="M9 20v-6h6v6" />
+            </svg>
+          </div>
+
+          <div>
+            <p class="text-base font-extrabold tracking-tight text-[var(--qb-primary)]">
+              QuickBazaar
+            </p>
+            <p class="text-xs text-[var(--qb-muted)]">
+              Everyday essentials, closer to home.
+            </p>
+          </div>
+        </div>
+
+        <p class="text-xs leading-5 text-[var(--qb-muted)] sm:text-right">
+          Your neighbourhood shopping destination.
+        </p>
+      </div>
+
+      <!-- Footer divider -->
+      <div class="my-5 border-t border-[var(--qb-border)]"></div>
+
+      <!-- Footer bottom -->
+      <div class="flex flex-col gap-2 text-xs text-[var(--qb-muted)] sm:flex-row sm:items-center sm:justify-between">
+        <p>
+          © {{ currentYear }} QuickBazaar. All rights reserved.
+        </p>
+
+        <p>
+          Made for your everyday shopping.
+        </p>
+      </div>
+
     </div>
   </footer>
 

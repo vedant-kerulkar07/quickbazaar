@@ -1,64 +1,100 @@
-<form [formGroup]="form" (ngSubmit)="submit()" class="space-y-5">
+
+<form [formGroup]="form" (ngSubmit)="submit()" class="space-y-6">
+
+  <!-- Form error -->
   @if (formError) {
-    <p class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-      {{ formError }}
-    </p>
+    <div
+      class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+      role="alert"
+    >
+      <svg viewBox="0 0 24 24" fill="none" class="mt-0.5 size-5 shrink-0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 8v5m0 3h.01"/>
+      </svg>
+      <span>{{ formError }}</span>
+    </div>
   }
 
-  <div class="grid gap-4 sm:grid-cols-2">
+  <!-- Contact information -->
+  <section class="space-y-4">
     <div>
-      <label for="address-full-name" class="mb-1.5 block text-sm font-semibold text-[var(--qb-ink)]">
-        Full name
-      </label>
-      <input
-        id="address-full-name"
-        type="text"
-        formControlName="full_name"
-        autocomplete="name"
-        maxlength="100"
-        required
-        [attr.aria-invalid]="form.controls.full_name.touched && form.controls.full_name.invalid"
-        aria-describedby="address-full-name-error"
-        class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3 text-sm text-[var(--qb-ink)] outline-none transition focus:border-[var(--qb-primary)]"
-      />
-      @if (form.controls.full_name.touched && form.controls.full_name.invalid) {
-        <p id="address-full-name-error" class="mt-1 text-xs text-red-700">
-          Enter a name of up to 100 characters.
-        </p>
-      }
+      <h3 class="text-sm font-bold text-[var(--qb-ink)]">Contact information</h3>
+      <p class="mt-1 text-xs text-[var(--qb-muted)]">
+        Who should receive this delivery?
+      </p>
     </div>
 
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="address-full-name" class="mb-1.5 block text-sm font-semibold text-[var(--qb-ink)]">
+          Full name <span class="text-red-600">*</span>
+        </label>
+        <input
+          id="address-full-name"
+          type="text"
+          formControlName="full_name"
+          autocomplete="name"
+          maxlength="100"
+          required
+          placeholder="Enter recipient name"
+          [attr.aria-invalid]="form.controls.full_name.touched && form.controls.full_name.invalid"
+          aria-describedby="address-full-name-error"
+          class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3.5 text-sm text-[var(--qb-ink)] outline-none transition placeholder:text-[var(--qb-muted)]/70 focus:border-[var(--qb-primary)] focus:ring-2 focus:ring-[var(--qb-primary)]/10"
+        />
+        @if (form.controls.full_name.touched && form.controls.full_name.invalid) {
+          <p id="address-full-name-error" class="mt-1.5 text-xs text-red-700">
+            Enter a name of up to 100 characters.
+          </p>
+        }
+      </div>
+
+      <div>
+        <label for="address-phone" class="mb-1.5 block text-sm font-semibold text-[var(--qb-ink)]">
+          Phone number <span class="text-red-600">*</span>
+        </label>
+        <input
+          id="address-phone"
+          type="tel"
+          inputmode="numeric"
+          formControlName="phone"
+          autocomplete="tel"
+          maxlength="15"
+          required
+          placeholder="10–15 digit phone number"
+          [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid"
+          aria-describedby="address-phone-error"
+          class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3.5 text-sm text-[var(--qb-ink)] outline-none transition placeholder:text-[var(--qb-muted)]/70 focus:border-[var(--qb-primary)] focus:ring-2 focus:ring-[var(--qb-primary)]/10"
+        />
+        @if (form.controls.phone.touched && form.controls.phone.invalid) {
+          <p id="address-phone-error" class="mt-1.5 text-xs text-red-700">
+            Enter 10 to 15 digits without spaces or symbols.
+          </p>
+        }
+      </div>
+    </div>
+  </section>
+
+  <div class="border-t border-[var(--qb-border)]"></div>
+
+  <!-- Address details -->
+  <section class="space-y-4">
     <div>
-      <label for="address-phone" class="mb-1.5 block text-sm font-semibold text-[var(--qb-ink)]">
-        Phone number
-      </label>
-      <input
-        id="address-phone"
-        type="tel"
-        inputmode="numeric"
-        formControlName="phone"
-        autocomplete="tel"
-        maxlength="15"
-        required
-        [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid"
-        aria-describedby="address-phone-error"
-        class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3 text-sm text-[var(--qb-ink)] outline-none transition focus:border-[var(--qb-primary)]"
-      />
-      @if (form.controls.phone.touched && form.controls.phone.invalid) {
-        <p id="address-phone-error" class="mt-1 text-xs text-red-700">
-          Enter 10 to 15 digits without spaces or symbols.
-        </p>
-      }
+      <h3 class="text-sm font-bold text-[var(--qb-ink)]">Delivery address</h3>
+      <p class="mt-1 text-xs text-[var(--qb-muted)]">
+        Provide the complete address for accurate delivery.
+      </p>
     </div>
 
+    <!-- Address type -->
     <div>
       <label for="address-type" class="mb-1.5 block text-sm font-semibold text-[var(--qb-ink)]">
         Address type
       </label>
+
       <select
         id="address-type"
         formControlName="address_type"
-        class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3 text-sm text-[var(--qb-ink)] outline-none transition focus:border-[var(--qb-primary)]"
+        class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3.5 text-sm text-[var(--qb-ink)] outline-none transition focus:border-[var(--qb-primary)] focus:ring-2 focus:ring-[var(--qb-primary)]/10"
       >
         <option value="home">Home</option>
         <option value="work">Work</option>
@@ -66,87 +102,106 @@
       </select>
     </div>
 
-    <div class="sm:col-span-2">
+    <!-- Address line -->
+    <div>
       <label for="address-line" class="mb-1.5 block text-sm font-semibold text-[var(--qb-ink)]">
-        Address
+        House / Building / Street address <span class="text-red-600">*</span>
       </label>
       <textarea
         id="address-line"
-        rows="2"
+        rows="3"
         formControlName="address_line"
         autocomplete="street-address"
         maxlength="255"
         required
+        placeholder="Flat number, building name, street and area"
         [attr.aria-invalid]="form.controls.address_line.touched && form.controls.address_line.invalid"
         aria-describedby="address-line-error"
-        class="w-full resize-y rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3 py-3 text-sm text-[var(--qb-ink)] outline-none transition focus:border-[var(--qb-primary)]"
+        class="w-full resize-y rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3.5 py-3 text-sm leading-6 text-[var(--qb-ink)] outline-none transition placeholder:text-[var(--qb-muted)]/70 focus:border-[var(--qb-primary)] focus:ring-2 focus:ring-[var(--qb-primary)]/10"
       ></textarea>
       @if (form.controls.address_line.touched && form.controls.address_line.invalid) {
-        <p id="address-line-error" class="mt-1 text-xs text-red-700">
+        <p id="address-line-error" class="mt-1.5 text-xs text-red-700">
           Enter an address of up to 255 characters.
         </p>
       }
     </div>
 
-    <div class="sm:col-span-2">
+    <!-- Landmark -->
+    <div>
       <label for="address-landmark" class="mb-1.5 block text-sm font-semibold text-[var(--qb-ink)]">
-        Landmark <span class="font-normal text-[var(--qb-muted)]">(optional)</span>
+        Nearby landmark
+        <span class="font-normal text-[var(--qb-muted)]">(optional)</span>
       </label>
       <input
         id="address-landmark"
         type="text"
         formControlName="landmark"
         maxlength="150"
-        class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3 text-sm text-[var(--qb-ink)] outline-none transition focus:border-[var(--qb-primary)]"
+        placeholder="e.g. Near City Mall"
+        [attr.aria-invalid]="form.controls.landmark.touched && form.controls.landmark.invalid"
+        aria-describedby="address-landmark-error"
+        class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3.5 text-sm text-[var(--qb-ink)] outline-none transition placeholder:text-[var(--qb-muted)]/70 focus:border-[var(--qb-primary)] focus:ring-2 focus:ring-[var(--qb-primary)]/10"
       />
       @if (form.controls.landmark.touched && form.controls.landmark.invalid) {
-        <p class="mt-1 text-xs text-red-700">Landmark cannot exceed 150 characters.</p>
+        <p id="address-landmark-error" class="mt-1.5 text-xs text-red-700">
+          Landmark cannot exceed 150 characters.
+        </p>
       }
     </div>
 
-    <div>
-      <label for="address-city" class="mb-1.5 block text-sm font-semibold text-[var(--qb-ink)]">
-        City
-      </label>
-      <input
-        id="address-city"
-        type="text"
-        formControlName="city"
-        autocomplete="address-level2"
-        maxlength="100"
-        required
-        [attr.aria-invalid]="form.controls.city.touched && form.controls.city.invalid"
-        aria-describedby="address-city-error"
-        class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3 text-sm text-[var(--qb-ink)] outline-none transition focus:border-[var(--qb-primary)]"
-      />
-      @if (form.controls.city.touched && form.controls.city.invalid) {
-        <p id="address-city-error" class="mt-1 text-xs text-red-700">Enter a city name.</p>
-      }
+    <!-- City and state -->
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="address-city" class="mb-1.5 block text-sm font-semibold text-[var(--qb-ink)]">
+          City <span class="text-red-600">*</span>
+        </label>
+        <input
+          id="address-city"
+          type="text"
+          formControlName="city"
+          autocomplete="address-level2"
+          maxlength="100"
+          required
+          placeholder="Enter city"
+          [attr.aria-invalid]="form.controls.city.touched && form.controls.city.invalid"
+          aria-describedby="address-city-error"
+          class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3.5 text-sm text-[var(--qb-ink)] outline-none transition placeholder:text-[var(--qb-muted)]/70 focus:border-[var(--qb-primary)] focus:ring-2 focus:ring-[var(--qb-primary)]/10"
+        />
+        @if (form.controls.city.touched && form.controls.city.invalid) {
+          <p id="address-city-error" class="mt-1.5 text-xs text-red-700">
+            Enter a city name.
+          </p>
+        }
+      </div>
+
+      <div>
+        <label for="address-state" class="mb-1.5 block text-sm font-semibold text-[var(--qb-ink)]">
+          State <span class="text-red-600">*</span>
+        </label>
+        <input
+          id="address-state"
+          type="text"
+          formControlName="state"
+          autocomplete="address-level1"
+          maxlength="100"
+          required
+          placeholder="Enter state"
+          [attr.aria-invalid]="form.controls.state.touched && form.controls.state.invalid"
+          aria-describedby="address-state-error"
+          class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3.5 text-sm text-[var(--qb-ink)] outline-none transition placeholder:text-[var(--qb-muted)]/70 focus:border-[var(--qb-primary)] focus:ring-2 focus:ring-[var(--qb-primary)]/10"
+        />
+        @if (form.controls.state.touched && form.controls.state.invalid) {
+          <p id="address-state-error" class="mt-1.5 text-xs text-red-700">
+            Enter a state name.
+          </p>
+        }
+      </div>
     </div>
 
-    <div>
-      <label for="address-state" class="mb-1.5 block text-sm font-semibold text-[var(--qb-ink)]">
-        State
-      </label>
-      <input
-        id="address-state"
-        type="text"
-        formControlName="state"
-        autocomplete="address-level1"
-        maxlength="100"
-        required
-        [attr.aria-invalid]="form.controls.state.touched && form.controls.state.invalid"
-        aria-describedby="address-state-error"
-        class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3 text-sm text-[var(--qb-ink)] outline-none transition focus:border-[var(--qb-primary)]"
-      />
-      @if (form.controls.state.touched && form.controls.state.invalid) {
-        <p id="address-state-error" class="mt-1 text-xs text-red-700">Enter a state name.</p>
-      }
-    </div>
-
-    <div>
+    <!-- PIN code -->
+    <div class="sm:max-w-[calc(50%-0.5rem)]">
       <label for="address-postal-code" class="mb-1.5 block text-sm font-semibold text-[var(--qb-ink)]">
-        Postal code
+        PIN code <span class="text-red-600">*</span>
       </label>
       <input
         id="address-postal-code"
@@ -156,40 +211,53 @@
         autocomplete="postal-code"
         maxlength="6"
         required
+        placeholder="6-digit PIN code"
         [attr.aria-invalid]="form.controls.postal_code.touched && form.controls.postal_code.invalid"
         aria-describedby="address-postal-code-error"
-        class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3 text-sm text-[var(--qb-ink)] outline-none transition focus:border-[var(--qb-primary)]"
+        class="min-h-12 w-full rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-3.5 text-sm text-[var(--qb-ink)] outline-none transition placeholder:text-[var(--qb-muted)]/70 focus:border-[var(--qb-primary)] focus:ring-2 focus:ring-[var(--qb-primary)]/10"
       />
       @if (form.controls.postal_code.touched && form.controls.postal_code.invalid) {
-        <p id="address-postal-code-error" class="mt-1 text-xs text-red-700">
-          Enter a 6-digit PIN code.
+        <p id="address-postal-code-error" class="mt-1.5 text-xs text-red-700">
+          Enter a valid 6-digit PIN code.
         </p>
       }
     </div>
-  </div>
+  </section>
 
-  <label class="flex min-h-11 items-center gap-3 text-sm font-medium text-[var(--qb-ink)]">
+  <div class="border-t border-[var(--qb-border)]"></div>
+
+  <!-- Default address -->
+  <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface-muted)]/50 p-4 transition hover:border-[var(--qb-primary)]/40">
     <input
       type="checkbox"
       formControlName="is_default"
-      class="size-5 rounded border-[var(--qb-border)] accent-[var(--qb-primary)]"
+      class="mt-0.5 size-5 shrink-0 rounded border-[var(--qb-border)] accent-[var(--qb-primary)]"
     />
-    Set as my default address
+    <span>
+      <span class="block text-sm font-semibold text-[var(--qb-ink)]">
+        Set as my default address
+      </span>
+      <span class="mt-1 block text-xs leading-5 text-[var(--qb-muted)]">
+        Use this address as your preferred delivery address.
+      </span>
+    </span>
   </label>
 
+  <!-- Form actions -->
   <div class="flex flex-col-reverse gap-3 border-t border-[var(--qb-border)] pt-5 sm:flex-row sm:justify-end">
     <button
       type="button"
       (click)="cancelled.emit()"
       [disabled]="saving"
-      class="min-h-12 rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-5 text-sm font-semibold text-[var(--qb-ink)] transition hover:bg-[var(--qb-surface-muted)] disabled:opacity-50"
+      class="min-h-12 rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-6 text-sm font-semibold text-[var(--qb-ink)] transition hover:bg-[var(--qb-surface-muted)] disabled:cursor-not-allowed disabled:opacity-50"
     >
       Cancel
     </button>
+
     <button
       type="submit"
       [disabled]="saving"
-      class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--qb-primary)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--qb-primary-strong)] disabled:cursor-not-allowed disabled:opacity-50"
+      class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--qb-primary)] px-6 text-sm font-semibold !text-white shadow-sm transition hover:bg-[var(--qb-primary-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--qb-highlight)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
     >
       @if (saving) {
         <span class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>

@@ -1,42 +1,380 @@
-<div class="space-y-5">
-  <header><h1 class="text-2xl font-bold text-[#252525]">Inventory</h1><p class="mt-1 text-sm text-gray-500">Review stock levels and make controlled adjustments.</p></header>
-  @if (error()) { <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error() }}</div> }
-  @if (message()) { <div role="status" class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">{{ message() }}</div> }
-  @if (isLoading()) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-center text-sm text-gray-500">Loading inventory...</div> }
+<div class="min-h-dvh space-y-6 bg-[#FAF8F1] p-3 sm:p-5 lg:p-7">
+
+  <!-- Header -->
+  <header>
+    <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#168B45]">
+      Stock management
+    </p>
+    <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-[#123B32] sm:text-3xl">
+      Inventory
+    </h1>
+    <p class="mt-1 text-sm text-gray-500">
+      Monitor stock levels and keep your products ready for orders.
+    </p>
+  </header>
+
+  <!-- Alerts -->
+  @if (error()) {
+    <div role="alert" class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M12 8v4m0 4h.01"/>
+      </svg>
+      <p>{{ error() }}</p>
+    </div>
+  }
+
+  @if (message()) {
+    <div role="status" class="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0">
+        <path d="m5 12 4 4L19 6"/>
+      </svg>
+      <p>{{ message() }}</p>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <!-- Loading skeleton -->
+    <section class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      @for (item of [1, 2, 3, 4]; track item) {
+        <div class="animate-pulse rounded-2xl border border-[#E8EAE5] bg-white p-5">
+          <div class="h-3 w-20 rounded bg-gray-100"></div>
+          <div class="mt-4 h-8 w-16 rounded bg-gray-100"></div>
+        </div>
+      }
+    </section>
+    <div class="animate-pulse rounded-2xl border border-[#E8EAE5] bg-white p-8">
+      <div class="h-5 w-40 rounded bg-gray-100"></div>
+      <div class="mt-5 space-y-4">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="h-14 rounded-xl bg-gray-100"></div>
+        }
+      </div>
+    </div>
+  }
+
   @else {
+    <!-- Inventory summary -->
     @if (summary(); as stock) {
       <section class="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <article class="rounded-xl border border-[#E8EAE5] bg-white p-4"><p class="text-xs text-gray-500">Products</p><p class="mt-2 text-2xl font-bold">{{ stock.total_products }}</p></article>
-        <article class="rounded-xl border border-[#E8EAE5] bg-white p-4"><p class="text-xs text-gray-500">Units in stock</p><p class="mt-2 text-2xl font-bold">{{ stock.total_stock_quantity }}</p></article>
-        <article class="rounded-xl border border-amber-200 bg-amber-50 p-4"><p class="text-xs text-amber-800">Low stock</p><p class="mt-2 text-2xl font-bold text-amber-900">{{ stock.low_stock_products }}</p></article>
-        <article class="rounded-xl border border-red-200 bg-red-50 p-4"><p class="text-xs text-red-800">Out of stock</p><p class="mt-2 text-2xl font-bold text-red-900">{{ stock.out_of_stock_products }}</p></article>
+
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-4 shadow-sm sm:p-5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-gray-500 sm:text-sm">Total products</p>
+            <span class="flex size-9 items-center justify-center rounded-xl bg-[#F0F5E8] text-[#315C36]">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+                <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+                <path d="m3 8 9 5 9-5M3 13l9 5 9-5M3 8v8l9 5 9-5V8"/>
+              </svg>
+            </span>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold tabular-nums text-[#123B32] sm:text-3xl">
+            {{ stock.total_products }}
+          </p>
+          <p class="mt-1 text-xs text-gray-400">Listed products</p>
+        </article>
+
+        <article class="rounded-2xl border border-[#E8EAE5] bg-white p-4 shadow-sm sm:p-5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-gray-500 sm:text-sm">Units in stock</p>
+            <span class="flex size-9 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+                <path d="M4 7h16v13H4zM8 7V4h8v3M8 12h8"/>
+              </svg>
+            </span>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold tabular-nums text-[#123B32] sm:text-3xl">
+            {{ stock.total_stock_quantity }}
+          </p>
+          <p class="mt-1 text-xs text-gray-400">Available quantity</p>
+        </article>
+
+        <article class="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm sm:p-5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-amber-800 sm:text-sm">Low stock</p>
+            <span class="flex size-9 items-center justify-center rounded-xl bg-white/70 text-amber-700">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+                <path d="M12 3 2.8 19h18.4L12 3Z"/>
+                <path d="M12 9v4m0 3h.01"/>
+              </svg>
+            </span>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold tabular-nums text-amber-900 sm:text-3xl">
+            {{ stock.low_stock_products }}
+          </p>
+          <p class="mt-1 text-xs text-amber-700/70">Needs replenishment</p>
+        </article>
+
+        <article class="rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm sm:p-5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-red-800 sm:text-sm">Out of stock</p>
+            <span class="flex size-9 items-center justify-center rounded-xl bg-white/70 text-red-700">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="m9 9 6 6m0-6-6 6"/>
+              </svg>
+            </span>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold tabular-nums text-red-900 sm:text-3xl">
+            {{ stock.out_of_stock_products }}
+          </p>
+          <p class="mt-1 text-xs text-red-700/70">Unavailable products</p>
+        </article>
+
       </section>
     }
-    <section class="grid gap-4 lg:grid-cols-2">
-      <article class="rounded-xl border border-[#E8EAE5] bg-white p-5"><h2 class="font-semibold">Low-stock products</h2>
-        @if (lowStock().length) { <ul class="mt-3 divide-y divide-[#E8EAE5]">@for (item of lowStock(); track item.product_id) { <li class="flex justify-between gap-3 py-3 text-sm"><span>{{ item.product_name }}</span><span class="font-semibold">{{ item.stock_quantity }} {{ item.unit }}</span></li> }</ul> }
-        @else { <p class="mt-3 text-sm text-gray-500">No low-stock products.</p> }
+
+    <!-- Stock alerts -->
+    <section class="grid gap-4 xl:grid-cols-2">
+
+      <article class="overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-sm">
+        <div class="flex items-center justify-between gap-3 border-b border-amber-100 bg-amber-50/70 p-4 sm:p-5">
+          <div>
+            <h2 class="font-bold text-[#123B32]">Low-stock products</h2>
+            <p class="mt-1 text-xs text-gray-500">Products that need replenishment</p>
+          </div>
+          <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+            {{ lowStock().length }}
+          </span>
+        </div>
+
+        @if (lowStock().length) {
+          <ul class="divide-y divide-[#E8EAE5] px-4 sm:px-5">
+            @for (item of lowStock(); track item.product_id) {
+              <li class="flex min-w-0 items-center justify-between gap-3 py-4">
+                <div class="flex min-w-0 items-center gap-3">
+                  <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+                      <path d="M12 3 2.8 19h18.4L12 3Z"/>
+                      <path d="M12 9v4m0 3h.01"/>
+                    </svg>
+                  </span>
+                  <span class="break-words text-sm font-semibold text-[#252525]">
+                    {{ item.product_name }}
+                  </span>
+                </div>
+                <span class="shrink-0 rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
+                  {{ item.stock_quantity }} {{ item.unit }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+        @else {
+          <div class="p-6 text-center">
+            <p class="text-sm font-medium text-[#315C36]">All good!</p>
+            <p class="mt-1 text-xs text-gray-500">No low-stock products reported.</p>
+          </div>
+        }
       </article>
-      <article class="rounded-xl border border-[#E8EAE5] bg-white p-5"><h2 class="font-semibold">Out-of-stock products</h2>
-        @if (outOfStock().length) { <ul class="mt-3 divide-y divide-[#E8EAE5]">@for (item of outOfStock(); track item.product_id) { <li class="flex justify-between gap-3 py-3 text-sm"><span>{{ item.product_name }}</span><span class="font-semibold text-red-700">{{ item.stock_quantity }} {{ item.unit }}</span></li> }</ul> }
-        @else { <p class="mt-3 text-sm text-gray-500">No out-of-stock products.</p> }
+
+      <article class="overflow-hidden rounded-2xl border border-red-200 bg-white shadow-sm">
+        <div class="flex items-center justify-between gap-3 border-b border-red-100 bg-red-50/70 p-4 sm:p-5">
+          <div>
+            <h2 class="font-bold text-[#123B32]">Out-of-stock products</h2>
+            <p class="mt-1 text-xs text-gray-500">Products currently unavailable</p>
+          </div>
+          <span class="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-800">
+            {{ outOfStock().length }}
+          </span>
+        </div>
+
+        @if (outOfStock().length) {
+          <ul class="divide-y divide-[#E8EAE5] px-4 sm:px-5">
+            @for (item of outOfStock(); track item.product_id) {
+              <li class="flex min-w-0 items-center justify-between gap-3 py-4">
+                <div class="flex min-w-0 items-center gap-3">
+                  <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-700">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+                      <circle cx="12" cy="12" r="9"/>
+                      <path d="m9 9 6 6m0-6-6 6"/>
+                    </svg>
+                  </span>
+                  <span class="break-words text-sm font-semibold text-[#252525]">
+                    {{ item.product_name }}
+                  </span>
+                </div>
+                <span class="shrink-0 rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-800">
+                  {{ item.stock_quantity }} {{ item.unit }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+        @else {
+          <div class="p-6 text-center">
+            <p class="text-sm font-medium text-[#315C36]">No unavailable products</p>
+            <p class="mt-1 text-xs text-gray-500">Your products have available stock.</p>
+          </div>
+        }
       </article>
+
     </section>
-    <section class="overflow-hidden rounded-xl border border-[#E8EAE5] bg-white">
-      <div class="flex flex-col gap-3 border-b border-[#E8EAE5] p-4 sm:flex-row sm:items-center sm:justify-between"><h2 class="font-semibold">Current stock</h2><input aria-label="Search inventory" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Search products" class="min-h-10 rounded-lg border border-[#E8EAE5] px-3 sm:max-w-xs" /></div>
+
+    <!-- Current stock -->
+    <section class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm">
+
+      <div class="flex flex-col gap-3 border-b border-[#E8EAE5] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <h2 class="text-lg font-bold text-[#123B32]">Current stock</h2>
+          <p class="mt-1 text-xs text-gray-500">Search products and manage quantities.</p>
+        </div>
+
+        <label class="relative block w-full sm:max-w-xs">
+          <span class="sr-only">Search inventory</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-4-4"/>
+          </svg>
+          <input
+            aria-label="Search inventory"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+            placeholder="Search products..."
+            class="min-h-11 w-full rounded-xl border border-[#DCE4D9] bg-[#FAF8F1] pl-9 pr-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-[#315C36] focus:ring-2 focus:ring-[#C8E56A]/50"
+          />
+        </label>
+      </div>
+
       @if (filteredProducts().length) {
         <div class="divide-y divide-[#E8EAE5]">
           @for (product of filteredProducts(); track product.id) {
-            <article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div><h3 class="font-semibold">{{ product.product_name }}</h3><p class="text-sm text-gray-500">{{ product.stock_quantity }} {{ product.unit }} · {{ product.status }}</p></div>
+            <article class="flex flex-col gap-4 p-4 transition hover:bg-[#FCFCF8] sm:flex-row sm:items-center sm:justify-between sm:px-5">
+
+              <div class="flex min-w-0 items-center gap-3">
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F5E8] text-[#315C36]">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="size-6">
+                    <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+                    <path d="m3 8 9 5 9-5M3 13l9 5 9-5"/>
+                  </svg>
+                </div>
+
+                <div class="min-w-0">
+                  <h3 class="break-words font-bold text-[#123B32]">
+                    {{ product.product_name }}
+                  </h3>
+                  <div class="mt-1 flex flex-wrap items-center gap-2">
+                    <span class="text-sm text-gray-500">
+                      {{ product.stock_quantity }} {{ product.unit }}
+                    </span>
+
+                    <span
+                      class="rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide"
+                      [class.bg-green-50]="product.status === 'active' && product.stock_quantity > 0"
+                      [class.text-green-700]="product.status === 'active' && product.stock_quantity > 0"
+                      [class.bg-amber-50]="product.status === 'inactive'"
+                      [class.text-amber-700]="product.status === 'inactive'"
+                      [class.bg-red-50]="product.status === 'out_of_stock' || product.stock_quantity <= 0"
+                      [class.text-red-700]="product.status === 'out_of_stock' || product.stock_quantity <= 0"
+                    >
+                      {{ product.stock_quantity <= 0 ? 'Out of stock' : product.status }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
               @if (adjustId === product.id) {
-                <div class="flex flex-wrap gap-2"><label class="sr-only" [for]="'adjust-' + product.id">Stock change</label><input [id]="'adjust-' + product.id" type="number" step="1" [(ngModel)]="quantityChange" class="min-h-10 w-28 rounded-lg border border-[#E8EAE5] px-2" placeholder="+/- units" /><button type="button" (click)="adjust()" [disabled]="isAdjusting()" class="min-h-10 rounded-lg bg-[#168B45] px-3 text-sm font-semibold text-white">Confirm</button><button type="button" (click)="adjustId = 0" class="min-h-10 rounded-lg border border-[#E8EAE5] px-3 text-sm">Cancel</button></div>
-              } @else { <button type="button" (click)="startAdjustment(product)" class="min-h-10 rounded-lg border border-[#E8EAE5] px-4 text-sm font-semibold">Adjust stock</button> }
+                <div class="rounded-xl border border-[#DCE4D9] bg-[#FAF8F1] p-3 sm:w-auto sm:min-w-72">
+                  <p class="mb-2 text-xs font-bold text-[#123B32]">Adjust stock quantity</p>
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    <label class="sr-only" [for]="'adjust-' + product.id">
+                      Stock change in units
+                    </label>
+
+                    <input
+                      [id]="'adjust-' + product.id"
+                      type="number"
+                      step="1"
+                      [(ngModel)]="quantityChange"
+                      class="min-h-10 min-w-0 w-24 flex-1 rounded-lg border border-[#DCE4D9] bg-white px-3 text-sm outline-none focus:border-[#315C36] focus:ring-2 focus:ring-[#C8E56A]/50"
+                      placeholder="+/- units"
+                    />
+
+                    <button
+                      type="button"
+                      (click)="adjust()"
+                      [disabled]="isAdjusting()"
+                      class="min-h-10 rounded-lg bg-[#123B32] px-4 text-sm font-bold !text-white transition hover:bg-[#1B5143] disabled:opacity-50"
+                    >
+                      {{ isAdjusting() ? 'Saving...' : 'Confirm' }}
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="adjustId = 0; quantityChange = null"
+                      [disabled]="isAdjusting()"
+                      class="min-h-10 rounded-lg border border-[#DCE4D9] bg-white px-3 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+
+                  <p class="mt-2 text-[11px] text-gray-500">
+                    Use a positive number to add stock or a negative number to reduce it.
+                  </p>
+                </div>
+              }
+
+              @else {
+                <button
+                  type="button"
+                  (click)="startAdjustment(product)"
+                  class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#DCE4D9] px-4 text-sm font-bold text-[#123B32] transition hover:border-[#315C36] hover:bg-[#F0F5E8] sm:w-auto"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4">
+                    <path d="M12 5v14m-7-7h14"/>
+                  </svg>
+                  Adjust stock
+                </button>
+              }
+
             </article>
           }
         </div>
-        <div class="flex items-center justify-between border-t border-[#E8EAE5] p-4"><span class="text-sm text-gray-500">Page {{ page() }} of {{ totalPages() }}</span><div class="flex gap-2"><button type="button" (click)="pageChange(page() - 1)" [disabled]="page() <= 1" class="min-h-10 rounded-lg border border-[#E8EAE5] px-3 text-sm disabled:opacity-50">Previous</button><button type="button" (click)="pageChange(page() + 1)" [disabled]="page() >= totalPages()" class="min-h-10 rounded-lg border border-[#E8EAE5] px-3 text-sm disabled:opacity-50">Next</button></div></div>
-      } @else { <p class="p-8 text-center text-sm text-gray-500">No products match your search.</p> }
+
+        <!-- Pagination -->
+        <div class="flex flex-col gap-3 border-t border-[#E8EAE5] p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <span class="text-center text-xs text-gray-500 sm:text-left">
+            Page {{ page() }} of {{ totalPages() }}
+          </span>
+
+          <div class="flex justify-center gap-2">
+            <button
+              type="button"
+              (click)="pageChange(page() - 1)"
+              [disabled]="page() <= 1"
+              class="min-h-10 rounded-xl border border-[#DCE4D9] px-4 text-sm font-semibold text-[#123B32] transition hover:bg-[#F0F5E8] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Previous
+            </button>
+
+            <button
+              type="button"
+              (click)="pageChange(page() + 1)"
+              [disabled]="page() >= totalPages()"
+              class="min-h-10 rounded-xl border border-[#DCE4D9] px-4 text-sm font-semibold text-[#123B32] transition hover:bg-[#F0F5E8] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      }
+
+      @else {
+        <div class="px-5 py-14 text-center">
+          <div class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#F0F5E8] text-[#315C36]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="size-7">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="m20 20-4-4"/>
+            </svg>
+          </div>
+          <h3 class="mt-3 font-bold text-[#123B32]">No products found</h3>
+          <p class="mt-1 text-sm text-gray-500">
+            Try another search term.
+          </p>
+        </div>
+      }
     </section>
   }
 </div>

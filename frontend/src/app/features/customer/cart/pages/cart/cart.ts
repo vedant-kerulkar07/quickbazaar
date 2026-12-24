@@ -6,7 +6,6 @@ import { finalize } from 'rxjs';
 import { CustomerCartService } from '../../services/customer-cart.service';
 import { CartItem, CustomerCart } from '../../models/cart.model';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state';
 import { QuantityStepperComponent } from '../../../shared/components/quantity-stepper/quantity-stepper';
 
@@ -23,7 +22,6 @@ interface ShopCartGroup {
     CurrencyPipe,
     RouterLink,
     ErrorStateComponent,
-    EmptyStateComponent,
     LoadingStateComponent,
     QuantityStepperComponent,
   ],

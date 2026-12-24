@@ -1,354 +1,512 @@
-<div class="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6 sm:py-8">
-  <header class="mb-7">
-    <a
-      routerLink="/customer/orders"
-      class="inline-flex min-h-10 items-center text-sm font-semibold text-[var(--qb-primary)] hover:underline"
-    >
-      ← Your orders
+<div class="mx-auto w-full max-w-6xl space-y-6 px-3 py-5 sm:px-6 sm:py-8">
+
+  <!-- Header -->
+  <header>
+    <a routerLink="/customer/orders"
+      class="inline-flex min-h-10 items-center gap-2 text-sm font-bold text-[#168B45] transition hover:text-[#123B32]">
+      <span>←</span>
+      Your orders
     </a>
-    <p class="mt-4 text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">
-      Delivery update
-    </p>
-    <h1 class="mt-2 text-2xl font-bold tracking-tight text-[var(--qb-ink)] sm:text-3xl">
-      Delivery tracking
-    </h1>
-    @if (tracking(); as currentTracking) {
-      <p class="mt-2 text-sm text-[var(--qb-muted)]">
-        Shop order {{ currentTracking.shop_order_number }}
-      </p>
-    } @else if (history(); as currentHistory) {
-      <p class="mt-2 text-sm text-[var(--qb-muted)]">
-        Shop order {{ currentHistory.shop_order_number }}
-      </p>
-    }
-  </header>
 
-  <section class="mb-6 rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 sm:p-7" aria-labelledby="tracking-status-heading">
-    @if (isLoadingTracking()) {
-      <app-loading-state message="Loading delivery status..." />
-    } @else if (tracking(); as currentTracking) {
-      <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-          <p class="text-xs font-bold uppercase tracking-wide text-[var(--qb-highlight)]">
-            Shop order {{ currentTracking.shop_order_number }}
-          </p>
-          <h2 id="tracking-status-heading" class="mt-2 text-lg font-bold text-[var(--qb-ink)]">
-            Delivery status
-          </h2>
-          <div class="mt-3 flex flex-wrap gap-2">
-            <app-customer-order-status [status]="currentTracking.order_status" />
-            <app-customer-order-status [status]="currentTracking.delivery_status" />
-          </div>
+    <div class="mt-5 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#168B45]">
+          Your order, your way
+        </p>
+        <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-[#123B32] sm:text-3xl">
+          Delivery tracking
+        </h1>
 
-          @if (latestLocation(); as position) {
-            @if (destinationCoordinates(); as destination) {
-              <div class="mt-6">
-                <app-delivery-map
-                  [latitude]="position.latitude"
-                  [longitude]="position.longitude"
-                  [destinationLatitude]="destination.latitude"
-                  [destinationLongitude]="destination.longitude"
-                />
-              </div>
-            } @else {
-              <div class="mt-6">
-                <app-delivery-map
-                  [latitude]="position.latitude"
-                  [longitude]="position.longitude"
-                  [destinationLatitude]="null"
-                  [destinationLongitude]="null"
-                />
-              </div>
-            }
-          } @else {
-            <div class="mt-6">
-              <app-delivery-map [latitude]="null" [longitude]="null" [destinationLatitude]="null" [destinationLongitude]="null" />
-            </div>
-          }
-
-          @if (currentTracking.delivery_address_line || currentTracking.delivery_city || currentTracking.delivery_state) {
-            <section class="mt-5 border-t border-[var(--qb-border)] pt-5">
-              <h3 class="text-sm font-bold text-[var(--qb-ink)]">Delivery address</h3>
-              <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
-                {{ currentTracking.delivery_address_line }}
-                @if (currentTracking.delivery_landmark) { · {{ currentTracking.delivery_landmark }} }
-                @if (currentTracking.delivery_city) { · {{ currentTracking.delivery_city }} }
-                @if (currentTracking.delivery_state) { · {{ currentTracking.delivery_state }} }
-                @if (currentTracking.delivery_postal_code) { · {{ currentTracking.delivery_postal_code }} }
-              </p>
-            </section>
-          }
-        </div>
-        <button
-          type="button"
-          (click)="load()"
-          [disabled]="isLoadingTracking() || isLoadingHistory()"
-          class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-primary)] transition hover:bg-[var(--qb-surface-muted)] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Refresh tracking
-        </button>
+        @if (tracking(); as currentTracking) {
+        <p class="mt-2 text-sm text-gray-500">
+          Shop order
+          <span class="font-bold text-[#123B32]">{{ currentTracking.shop_order_number }}</span>
+        </p>
+        } @else if (history(); as currentHistory) {
+        <p class="mt-2 text-sm text-gray-500">
+          Shop order
+          <span class="font-bold text-[#123B32]">{{ currentHistory.shop_order_number }}</span>
+        </p>
+        }
       </div>
 
-      <div class="mt-6 grid gap-4 border-t border-[var(--qb-border)] pt-5 sm:grid-cols-2">
-        <section class="min-w-0">
-          <h3 class="text-sm font-bold text-[var(--qb-ink)]">Delivery partner</h3>
-          @if (currentTracking.delivery_boy_name) {
-            <p class="mt-2 break-words text-sm text-[var(--qb-ink)]">
-              {{ currentTracking.delivery_boy_name }}
-            </p>
-          }
-          @if (currentTracking.delivery_boy_phone) {
-            <p class="mt-1 break-all text-sm text-[var(--qb-muted)]">
-              {{ currentTracking.delivery_boy_phone }}
-            </p>
-            @if (phoneHref(currentTracking.delivery_boy_phone); as callUrl) {
-              <a
-                [href]="callUrl"
-                class="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--qb-primary)] px-4 text-sm font-semibold text-white transition hover:bg-[var(--qb-primary-strong)]"
-              >
-                Call delivery partner
-              </a>
-            }
-          }
-          @if (currentTracking.vehicle_type || currentTracking.vehicle_number) {
-            <p class="mt-3 text-sm text-[var(--qb-muted)]">
-              @if (currentTracking.vehicle_type) {
-                {{ currentTracking.vehicle_type }}
-              }
-              @if (currentTracking.vehicle_number) {
-                @if (currentTracking.vehicle_type) { · }
-                {{ currentTracking.vehicle_number }}
-              }
-            </p>
-          }
-          @if (!currentTracking.delivery_boy_name && !currentTracking.delivery_boy_phone && !currentTracking.vehicle_type && !currentTracking.vehicle_number) {
-            <p class="mt-2 text-sm text-[var(--qb-muted)]">
-              Partner details are not available yet.
-            </p>
-          }
-        </section>
+      @if (tracking(); as currentTracking) {
+      <span class="inline-flex items-center gap-2 rounded-full bg-[#F0F6EA] px-3 py-2 text-xs font-bold text-[#315B36]">
+        <span class="size-2 rounded-full bg-[#168B45]"></span>
+        Delivery updates
+      </span>
+      }
+    </div>
+  </header>
 
-        <section class="min-w-0" aria-labelledby="location-heading" aria-live="polite">
-          <div class="flex flex-wrap items-center gap-2">
-            <h3 id="location-heading" class="text-sm font-bold text-[var(--qb-ink)]">
-              Latest available location
-            </h3>
-            <span class="rounded-full border px-2.5 py-1 text-xs font-semibold" [class]="freshnessClasses()">
-              {{ locationStatusLabel() }}
-            </span>
-          </div>
-          <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
-            {{ locationStatusDescription() }}
+  <!-- Main tracking card -->
+  <section class="overflow-hidden rounded-3xl border border-[#E8EAE5] bg-white shadow-sm"
+    aria-labelledby="tracking-status-heading">
+
+    @if (isLoadingTracking()) {
+    <div class="space-y-5 p-5 sm:p-7">
+      <div class="h-5 w-36 animate-pulse rounded bg-gray-100"></div>
+      <div class="h-8 w-64 animate-pulse rounded bg-gray-100"></div>
+      <div class="h-72 animate-pulse rounded-2xl bg-gray-100"></div>
+    </div>
+    }
+
+    @else if (tracking(); as currentTracking) {
+
+    <!-- Tracking heading -->
+    <div
+      class="flex flex-col gap-4 border-b border-[#EEF0EB] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-wide text-[#168B45]">
+          Shop order {{ currentTracking.shop_order_number }}
+        </p>
+        <h2 id="tracking-status-heading" class="mt-1 text-xl font-extrabold text-[#123B32]">
+          Delivery status
+        </h2>
+
+        <div class="mt-3 flex flex-wrap gap-2">
+          <app-customer-order-status [status]="currentTracking.order_status" />
+          <app-customer-order-status [status]="currentTracking.delivery_status" />
+        </div>
+      </div>
+
+      <button type="button" (click)="load()" [disabled]="isLoadingTracking() || isLoadingHistory()"
+        class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#DCE9D9] bg-white px-4 text-sm font-bold text-[#315B36] transition hover:bg-[#F0F6EA] disabled:cursor-not-allowed disabled:opacity-50">
+        <span>↻</span>
+        Refresh tracking
+      </button>
+    </div>
+
+    <!-- Map -->
+    <div class="p-4 sm:p-6">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-[#123B32]">Delivery location</h3>
+          <p class="mt-1 text-xs text-gray-500">
+            Latest location information provided by the delivery service.
           </p>
-          @if (latestLocation(); as position) {
-            <p class="mt-3 break-all font-mono text-sm text-[var(--qb-ink)]">
+        </div>
+
+        <span class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold"
+          [class]="freshnessClasses()">
+          <span class="size-2 rounded-full bg-current"></span>
+          {{ locationStatusLabel() }}
+        </span>
+      </div>
+
+      @if (latestLocation(); as position) {
+      @if (destinationCoordinates(); as destination) {
+      <app-delivery-map [latitude]="position.latitude" [longitude]="position.longitude"
+        [destinationLatitude]="destination.latitude" [destinationLongitude]="destination.longitude" />
+      } @else {
+      <app-delivery-map [latitude]="position.latitude" [longitude]="position.longitude" [destinationLatitude]="null"
+        [destinationLongitude]="null" />
+      }
+      } @else {
+      <app-delivery-map [latitude]="null" [longitude]="null" [destinationLatitude]="null"
+        [destinationLongitude]="null" />
+      }
+
+      <div class="mt-4 rounded-xl bg-[#F7FAF4] p-4">
+        <p class="text-sm font-semibold text-[#123B32]">
+          {{ locationStatusLabel() }}
+        </p>
+        <p class="mt-1 text-sm leading-6 text-gray-500">
+          {{ locationStatusDescription() }}
+        </p>
+
+        @if (latestLocation(); as position) {
+        <div
+          class="mt-3 flex flex-col gap-2 border-t border-[#DCE9D9] pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0">
+            <p class="break-all font-mono text-xs text-[#315B36]">
               {{ position.latitude }}, {{ position.longitude }}
             </p>
             @if (position.updatedAt && validTimestamp(position.updatedAt)) {
-              <p class="mt-1 text-xs text-[var(--qb-muted)]">
-                Updated {{ position.updatedAt | date:'medium' }}
-                @if (position.source === 'history') { · from location history }
-              </p>
-            } @else {
-              <p class="mt-1 text-xs text-[var(--qb-muted)]">Update time unavailable</p>
-            }
-            @if (mapUrl(position.latitude, position.longitude); as mapLink) {
-              <a
-                [href]="mapLink"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-primary)] transition hover:bg-[var(--qb-surface-muted)]"
-              >
-                Open coordinates in Google Maps
-              </a>
-            }
-          } @else {
-            <p class="mt-3 text-sm text-[var(--qb-muted)]">
-              Coordinates have not been provided.
+            <p class="mt-1 text-xs text-gray-500">
+              Updated {{ position.updatedAt | date:'medium' }}
+              @if (position.source === 'history') {
+              · From location history
+              }
             </p>
+            } @else {
+            <p class="mt-1 text-xs text-gray-500">Update time unavailable</p>
+            }
+          </div>
+
+          @if (mapUrl(position.latitude, position.longitude); as mapLink) {
+          <a [href]="mapLink" target="_blank" rel="noopener noreferrer"
+            class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-[#DCE9D9] bg-white px-3 text-xs font-bold text-[#315B36] transition hover:bg-[#F0F6EA]">
+            Open in Google Maps ↗
+          </a>
           }
-        </section>
+        </div>
+        }
       </div>
-    } @else if (trackingUnavailable()) {
-      <div class="rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface-muted)] p-4 sm:p-5" role="status">
-        <h2 id="tracking-status-heading" class="font-bold text-[var(--qb-ink)]">
-          Current tracking is unavailable
-        </h2>
-        <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
-          The tracking endpoint only returns an active delivery assignment. Assignment and location history may still be available below.
-        </p>
-        <button
-          type="button"
-          (click)="load()"
-          [disabled]="isLoadingTracking() || isLoadingHistory()"
-          class="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 text-sm font-semibold text-[var(--qb-primary)] disabled:opacity-50"
-        >
-          Retry
-        </button>
+    </div>
+
+    <!-- Delivery address -->
+    @if (currentTracking.delivery_address_line || currentTracking.delivery_city || currentTracking.delivery_state) {
+    <div class="mx-4 mb-5 rounded-2xl border border-[#E8EAE5] p-4 sm:mx-6 sm:p-5">
+      <div class="flex items-start gap-3">
+        <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F0F6EA] text-lg">
+          📍
+        </div>
+        <div class="min-w-0">
+          <h3 class="text-sm font-bold text-[#123B32]">Delivery address</h3>
+          <p class="mt-2 break-words text-sm leading-6 text-gray-500">
+            {{ currentTracking.delivery_address_line }}
+            @if (currentTracking.delivery_landmark) {
+            · {{ currentTracking.delivery_landmark }}
+            }
+            @if (currentTracking.delivery_city) {
+            · {{ currentTracking.delivery_city }}
+            }
+            @if (currentTracking.delivery_state) {
+            · {{ currentTracking.delivery_state }}
+            }
+            @if (currentTracking.delivery_postal_code) {
+            · {{ currentTracking.delivery_postal_code }}
+            }
+          </p>
+        </div>
       </div>
-    } @else if (trackingError()) {
-      <app-error-state [message]="trackingError()" (retry)="loadTracking()" />
-    } @else {
-      <p class="text-sm text-[var(--qb-muted)]">
-        Current delivery status is not available.
-      </p>
+    </div>
     }
 
+    <!-- Partner information and location details -->
+    <div class="grid gap-5 border-t border-[#EEF0EB] p-5 sm:grid-cols-2 sm:p-7">
+
+      <!-- Delivery partner -->
+      <section class="min-w-0">
+        <div class="flex items-center gap-3">
+          <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F6EA] text-xl">
+            🛵
+          </div>
+          <div>
+            <h3 class="font-bold text-[#123B32]">Delivery partner</h3>
+            <p class="mt-1 text-xs text-gray-500">Your delivery contact</p>
+          </div>
+        </div>
+
+        @if (currentTracking.delivery_boy_name) {
+        <p class="mt-5 break-words font-bold text-[#202724]">
+          {{ currentTracking.delivery_boy_name }}
+        </p>
+        }
+
+        @if (currentTracking.delivery_boy_phone) {
+        <p class="mt-1 break-all text-sm text-gray-500">
+          {{ currentTracking.delivery_boy_phone }}
+        </p>
+
+        @if (phoneHref(currentTracking.delivery_boy_phone); as callUrl) {
+        <a [href]="callUrl"
+          class="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#123B32] px-4 text-sm font-bold !text-white transition hover:bg-[#1B5144]">
+          <span>☎</span>
+          Call delivery partner
+        </a>
+        }
+        }
+
+        @if (currentTracking.vehicle_type || currentTracking.vehicle_number) {
+        <div class="mt-4 rounded-xl bg-[#F7FAF4] p-3">
+          <p class="text-xs font-semibold text-gray-400">Vehicle information</p>
+          <p class="mt-1 text-sm font-semibold capitalize text-[#315B36]">
+            @if (currentTracking.vehicle_type) {
+            {{ currentTracking.vehicle_type }}
+            }
+            @if (currentTracking.vehicle_number) {
+            @if (currentTracking.vehicle_type) {
+            ·
+            }
+            {{ currentTracking.vehicle_number }}
+            }
+          </p>
+        </div>
+        }
+
+        @if (!currentTracking.delivery_boy_name && !currentTracking.delivery_boy_phone && !currentTracking.vehicle_type
+        && !currentTracking.vehicle_number) {
+        <p class="mt-5 rounded-xl bg-[#F7FAF4] p-4 text-sm text-gray-500">
+          Delivery partner details are not available yet.
+        </p>
+        }
+      </section>
+
+      <!-- Location details -->
+      <section class="min-w-0" aria-labelledby="location-heading" aria-live="polite">
+        <div class="flex items-center gap-3">
+          <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xl">
+            📡
+          </div>
+          <div>
+            <h3 id="location-heading" class="font-bold text-[#123B32]">
+              Location information
+            </h3>
+            <p class="mt-1 text-xs text-gray-500">Latest available coordinates</p>
+          </div>
+        </div>
+
+        <div class="mt-5 rounded-xl bg-[#F7FAF4] p-4">
+          <p class="text-sm font-semibold text-[#123B32]">
+            {{ locationStatusLabel() }}
+          </p>
+          <p class="mt-2 text-xs leading-5 text-gray-500">
+            {{ locationStatusDescription() }}
+          </p>
+        </div>
+
+        @if (!latestLocation()) {
+        <p class="mt-3 text-sm text-gray-500">
+          No valid coordinates are currently available.
+        </p>
+        }
+      </section>
+
+    </div>
+    }
+
+    @else if (trackingUnavailable()) {
+    <div class="p-5 sm:p-7" role="status">
+      <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+        <div class="flex items-start gap-3">
+          <span class="text-xl">ℹ️</span>
+          <div>
+            <h2 id="tracking-status-heading" class="font-bold text-amber-900">
+              Current tracking is unavailable
+            </h2>
+            <p class="mt-2 text-sm leading-6 text-amber-800">
+              The tracking endpoint only returns an active delivery assignment. Assignment and location history may
+              still be available below.
+            </p>
+            <button type="button" (click)="load()" [disabled]="isLoadingTracking() || isLoadingHistory()"
+              class="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl border border-amber-200 bg-white px-4 text-sm font-bold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50">
+              Retry tracking
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    }
+
+    @else if (trackingError()) {
+    <div class="p-5 sm:p-7">
+      <app-error-state [message]="trackingError()" (retry)="loadTracking()" />
+    </div>
+    }
+
+    @else {
+    <p class="p-6 text-sm text-gray-500">
+      Current delivery status is not available.
+    </p>
+    }
+
+    <!-- Last known location when current tracking is unavailable -->
     @if (!isLoadingTracking() && !tracking() && latestLocation(); as position) {
-      <section class="mt-5 border-t border-[var(--qb-border)] pt-5" aria-labelledby="last-known-location-heading">
-        <div class="flex flex-wrap items-center gap-2">
-          <h2 id="last-known-location-heading" class="text-sm font-bold text-[var(--qb-ink)]">
-            Latest location in history
-          </h2>
-          <span class="rounded-full border px-2.5 py-1 text-xs font-semibold" [class]="freshnessClasses()">
+    <div class="border-t border-[#EEF0EB] p-5 sm:p-7">
+      <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-amber-900">Latest location in history</h2>
+          <span class="rounded-full border px-3 py-1 text-xs font-bold" [class]="freshnessClasses()">
             {{ locationStatusLabel() }}
           </span>
         </div>
-        <p class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
+
+        <p class="mt-2 text-sm leading-6 text-amber-800">
           {{ locationStatusDescription() }}
         </p>
-        <p class="mt-3 break-all font-mono text-sm text-[var(--qb-ink)]">
+
+        <p class="mt-3 break-all font-mono text-xs text-amber-950">
           {{ position.latitude }}, {{ position.longitude }}
         </p>
+
         @if (position.updatedAt && validTimestamp(position.updatedAt)) {
-          <p class="mt-1 text-xs text-[var(--qb-muted)]">
-            Recorded {{ position.updatedAt | date:'medium' }}
-          </p>
+        <p class="mt-2 text-xs text-amber-800">
+          Recorded {{ position.updatedAt | date:'medium' }}
+        </p>
         } @else {
-          <p class="mt-1 text-xs text-[var(--qb-muted)]">Update time unavailable</p>
+        <p class="mt-2 text-xs text-amber-800">Update time unavailable</p>
         }
+
         @if (mapUrl(position.latitude, position.longitude); as mapLink) {
-          <a
-            [href]="mapLink"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-primary)] transition hover:bg-[var(--qb-surface-muted)]"
-          >
-            Open coordinates in Google Maps
-          </a>
+        <a [href]="mapLink" target="_blank" rel="noopener noreferrer"
+          class="mt-4 inline-flex min-h-10 items-center justify-center rounded-lg border border-amber-200 bg-white px-3 text-xs font-bold text-amber-900 transition hover:bg-amber-100">
+          Open coordinates in Google Maps ↗
+        </a>
         }
-      </section>
+      </div>
+    </div>
     }
+
   </section>
 
-  <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 sm:p-7" aria-labelledby="delivery-history-heading">
-    <div class="mb-5">
-      <h2 id="delivery-history-heading" class="text-lg font-bold text-[var(--qb-ink)]">
-        Assignment and location history
-      </h2>
-      <p class="mt-1 text-sm leading-6 text-[var(--qb-muted)]">
-        History is shown as returned by the customer delivery service. No route, distance, or arrival estimate is available.
+  <!-- Delivery history -->
+  <section class="overflow-hidden rounded-3xl border border-[#E8EAE5] bg-white shadow-sm"
+    aria-labelledby="delivery-history-heading">
+
+    <div class="border-b border-[#EEF0EB] p-5 sm:p-7">
+      <div class="flex items-center gap-3">
+        <div class="flex size-11 items-center justify-center rounded-xl bg-[#F0F6EA] text-xl">
+          📋
+        </div>
+        <div>
+          <h2 id="delivery-history-heading" class="font-bold text-[#123B32]">
+            Delivery history
+          </h2>
+          <p class="mt-1 text-xs text-gray-500">
+            Assignment records and recorded location updates
+          </p>
+        </div>
+      </div>
+
+      <p class="mt-4 rounded-xl bg-[#F7FAF4] p-3 text-xs leading-5 text-gray-500">
+        History is shown as returned by the delivery service. Route geometry, distance and arrival estimates are not
+        currently available.
       </p>
     </div>
 
-    @if (isLoadingHistory()) {
+    <div class="p-5 sm:p-7">
+
+      @if (isLoadingHistory()) {
       <app-loading-state message="Loading delivery history..." />
-    } @else if (historyError()) {
+      }
+
+      @else if (historyError()) {
       <app-error-state [message]="historyError()" (retry)="loadHistory()" />
-    } @else if (history(); as deliveryHistory) {
-      <div class="grid gap-6 lg:grid-cols-2">
+      }
+
+      @else if (history(); as deliveryHistory) {
+
+      <div class="grid gap-8 lg:grid-cols-2">
+
+        <!-- Assignment history -->
         <section aria-labelledby="assignment-history-heading">
-          <h3 id="assignment-history-heading" class="text-sm font-bold text-[var(--qb-ink)]">
-            Assignments
-          </h3>
+          <div class="flex items-center justify-between gap-3">
+            <h3 id="assignment-history-heading" class="font-bold text-[#123B32]">
+              Assignments
+            </h3>
+            <span class="rounded-full bg-[#F0F6EA] px-3 py-1 text-xs font-bold text-[#315B36]">
+              {{ deliveryHistory.assignments.length }}
+            </span>
+          </div>
+
           @if (deliveryHistory.assignments.length > 0) {
-            <ol class="mt-3 space-y-3">
-              @for (assignment of deliveryHistory.assignments; track $index) {
-                <li class="rounded-2xl border border-[var(--qb-border)] p-4">
-                  <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      @if (assignment.delivery_boy_name) {
-                        <p class="break-words text-sm font-semibold text-[var(--qb-ink)]">
-                          {{ assignment.delivery_boy_name }}
-                        </p>
-                      }
-                      <p class="mt-1 text-xs text-[var(--qb-muted)]">
-                        @if (validTimestamp(assignment.assigned_at)) {
-                          Assigned {{ assignment.assigned_at | date:'medium' }}
-                        } @else {
-                          Assignment time unavailable
-                        }
-                      </p>
-                      @if (assignment.completed_at && validTimestamp(assignment.completed_at)) {
-                        <p class="mt-1 text-xs text-[var(--qb-muted)]">
-                          Completed {{ assignment.completed_at | date:'medium' }}
-                        </p>
-                      }
-                    </div>
-                    <app-customer-order-status [status]="assignment.assignment_status" />
-                  </div>
-                  @if (assignment.failure_reason) {
-                    <p class="mt-3 text-sm leading-6 text-[var(--qb-muted)]">
-                      {{ assignment.failure_reason }}
-                    </p>
+          <ol class="mt-4 space-y-3">
+            @for (assignment of deliveryHistory.assignments; track $index) {
+            <li class="rounded-2xl border border-[#E8EAE5] p-4 transition hover:border-[#C8DCC4]">
+
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0">
+                  @if (assignment.delivery_boy_name) {
+                  <p class="break-words text-sm font-bold text-[#202724]">
+                    {{ assignment.delivery_boy_name }}
+                  </p>
                   }
-                </li>
+
+                  <p class="mt-1 text-xs leading-5 text-gray-500">
+                    @if (validTimestamp(assignment.assigned_at)) {
+                    Assigned {{ assignment.assigned_at | date:'medium' }}
+                    } @else {
+                    Assignment time unavailable
+                    }
+                  </p>
+
+                  @if (assignment.completed_at && validTimestamp(assignment.completed_at)) {
+                  <p class="mt-1 text-xs text-gray-500">
+                    Completed {{ assignment.completed_at | date:'medium' }}
+                  </p>
+                  }
+                </div>
+
+                <app-customer-order-status [status]="assignment.assignment_status" />
+              </div>
+
+              @if (assignment.failure_reason) {
+              <div class="mt-3 rounded-lg bg-red-50 p-3">
+                <p class="text-xs font-semibold text-red-700">Failure reason</p>
+                <p class="mt-1 text-sm leading-5 text-red-700">
+                  {{ assignment.failure_reason }}
+                </p>
+              </div>
               }
-            </ol>
+            </li>
+            }
+          </ol>
           } @else {
-            <p class="mt-3 rounded-xl bg-[var(--qb-surface-muted)] p-4 text-sm text-[var(--qb-muted)]">
-              No assignment history is available.
-            </p>
+          <div class="mt-4 rounded-xl bg-[#F7FAF4] p-5 text-center">
+            <p class="text-sm text-gray-500">No assignment history is available.</p>
+          </div>
           }
         </section>
 
+        <!-- Location history -->
         <section aria-labelledby="location-history-heading">
-          <h3 id="location-history-heading" class="text-sm font-bold text-[var(--qb-ink)]">
-            Location updates
-          </h3>
+          <div class="flex items-center justify-between gap-3">
+            <h3 id="location-history-heading" class="font-bold text-[#123B32]">
+              Location updates
+            </h3>
+            <span class="rounded-full bg-[#F0F6EA] px-3 py-1 text-xs font-bold text-[#315B36]">
+              {{ locationRows().length }}
+            </span>
+          </div>
+
           @if (locationRows().length > 0) {
-            <ol class="mt-3 space-y-3">
-              @for (location of locationRows(); track $index) {
-                <li class="rounded-2xl border border-[var(--qb-border)] p-4">
-                  <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      @if (location.delivery_boy_name) {
-                        <p class="break-words text-sm font-semibold text-[var(--qb-ink)]">
-                          {{ location.delivery_boy_name }}
-                        </p>
-                      }
-                      <p class="mt-1 text-xs text-[var(--qb-muted)]">
-                        @if (validTimestamp(location.recorded_at)) {
-                          Recorded {{ location.recorded_at | date:'medium' }}
-                        } @else {
-                          Update time unavailable
-                        }
-                      </p>
-                    </div>
-                  </div>
-                  @if (hasValidCoordinates(location)) {
-                    <p class="mt-3 break-all font-mono text-xs text-[var(--qb-ink)]">
-                      {{ location.latitude }}, {{ location.longitude }}
-                    </p>
-                    @if (mapUrl(location.latitude, location.longitude); as mapLink) {
-                      <a
-                        [href]="mapLink"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="mt-2 inline-flex min-h-10 items-center text-xs font-semibold text-[var(--qb-primary)] hover:underline"
-                      >
-                        Open recorded point in Google Maps
-                      </a>
-                    }
-                  } @else {
-                    <p class="mt-3 text-xs text-[var(--qb-muted)]">
-                      Valid coordinates were not provided for this update.
-                    </p>
-                  }
-                </li>
+          <ol class="mt-4 space-y-3">
+            @for (location of locationRows(); track $index) {
+            <li class="rounded-2xl border border-[#E8EAE5] p-4 transition hover:border-[#C8DCC4]">
+
+              @if (location.delivery_boy_name) {
+              <p class="break-words text-sm font-bold text-[#202724]">
+                {{ location.delivery_boy_name }}
+              </p>
               }
-            </ol>
+
+              <p class="mt-1 text-xs text-gray-500">
+                @if (validTimestamp(location.recorded_at)) {
+                Recorded {{ location.recorded_at | date:'medium' }}
+                } @else {
+                Update time unavailable
+                }
+              </p>
+
+              @if (hasValidCoordinates(location)) {
+              <p class="mt-3 break-all rounded-lg bg-[#F7FAF4] p-3 font-mono text-xs text-[#315B36]">
+                {{ location.latitude }}, {{ location.longitude }}
+              </p>
+
+              @if (mapUrl(location.latitude, location.longitude); as mapLink) {
+              <a [href]="mapLink" target="_blank" rel="noopener noreferrer"
+                class="mt-3 inline-flex min-h-10 items-center text-xs font-bold text-[#168B45] transition hover:underline">
+                Open recorded location ↗
+              </a>
+              }
+              } @else {
+              <p class="mt-3 text-xs text-gray-500">
+                Valid coordinates were not provided for this update.
+              </p>
+              }
+
+            </li>
+            }
+          </ol>
           } @else {
-            <p class="mt-3 rounded-xl bg-[var(--qb-surface-muted)] p-4 text-sm text-[var(--qb-muted)]">
-              No location history is available.
-            </p>
+          <div class="mt-4 rounded-xl bg-[#F7FAF4] p-5 text-center">
+            <p class="text-sm text-gray-500">No location history is available.</p>
+          </div>
           }
         </section>
+
       </div>
-    } @else {
-      <p class="rounded-xl bg-[var(--qb-surface-muted)] p-4 text-sm text-[var(--qb-muted)]">
+      }
+
+      @else {
+      <p class="rounded-xl bg-[#F7FAF4] p-5 text-sm text-gray-500">
         Delivery history is not available.
       </p>
-    }
+      }
+
+    </div>
   </section>
+
 </div>

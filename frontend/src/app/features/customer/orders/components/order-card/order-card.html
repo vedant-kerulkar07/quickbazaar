@@ -1,52 +1,163 @@
-<article class="rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-4 transition hover:border-[var(--qb-primary)]/30 sm:p-5">
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-    <div class="min-w-0">
-      <div class="flex flex-wrap items-center gap-2">
-        <h2 class="text-base font-bold text-[var(--qb-ink)]">
-          Order {{ order.order_number }}
-        </h2>
-        <app-customer-order-status [status]="order.order_status" />
+<article class="group min-w-0 overflow-hidden rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[var(--qb-primary)]/40 hover:shadow-md">
+
+  <!-- Order heading -->
+  <div class="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <div class="flex min-w-0 items-start gap-3">
+      <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--qb-surface-muted)] text-[var(--qb-primary)]">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          class="size-5"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m4 7 8-4 8 4-8 4-8-4Z"/>
+          <path d="M4 7v10l8 4 8-4V7"/>
+          <path d="M12 11v10"/>
+        </svg>
       </div>
-      <p class="mt-2 text-sm text-[var(--qb-muted)]">
-        Placed {{ order.created_at | date:'medium' }}
-      </p>
+
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="break-all text-sm font-extrabold text-[var(--qb-ink)] sm:text-base">
+            Order {{ order.order_number }}
+          </h2>
+          <app-customer-order-status [status]="order.order_status" />
+        </div>
+
+        <p class="mt-1.5 text-xs text-[var(--qb-muted)] sm:text-sm">
+          Placed {{ order.created_at | date:'medium' }}
+        </p>
+      </div>
     </div>
+
     <a
       [routerLink]="['/customer/orders', order.order_id]"
-      class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-primary)] transition hover:bg-[var(--qb-surface-muted)]"
+      class="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 text-sm font-bold text-[var(--qb-primary)] transition hover:border-[var(--qb-primary)] hover:bg-[var(--qb-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--qb-primary)] sm:w-auto"
     >
-      View details
+      View order
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        class="size-4 transition-transform group-hover:translate-x-0.5"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M5 12h14"/>
+        <path d="m13 6 6 6-6 6"/>
+      </svg>
     </a>
   </div>
 
-  <div class="mt-4 grid gap-3 border-t border-[var(--qb-border)] pt-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div>
-      <p class="text-xs text-[var(--qb-muted)]">Order total</p>
-      <p class="mt-1 font-bold text-[var(--qb-ink)]">
-        {{ order.total_amount | currency:'INR':'symbol':'1.0-2' }}
-      </p>
-    </div>
-    <div>
-      <p class="text-xs text-[var(--qb-muted)]">Payment method</p>
-      <p class="mt-1 text-sm font-semibold capitalize text-[var(--qb-ink)]">
-        {{ order.payment_method || 'Not provided' }}
-      </p>
-    </div>
-    <div>
-      <p class="text-xs text-[var(--qb-muted)]">Payment status</p>
-      @if (order.payment_status) {
-        <div class="mt-1">
-          <app-customer-order-status [status]="order.payment_status" />
+  <!-- Order information -->
+  <div class="border-t border-[var(--qb-border)] bg-[var(--qb-page,#FAF8F1)]/60 px-4 py-4 sm:px-5">
+    <div class="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4">
+
+      <!-- Total -->
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 text-[var(--qb-muted)]">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            class="size-4 shrink-0"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 2v20"/>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+          <p class="text-xs font-medium">Order total</p>
         </div>
-      } @else {
-        <p class="mt-1 text-sm text-[var(--qb-muted)]">Not provided</p>
-      }
-    </div>
-    <div>
-      <p class="text-xs text-[var(--qb-muted)]">Shops</p>
-      <p class="mt-1 text-sm font-semibold text-[var(--qb-ink)]">
-        {{ order.total_shop_orders }}
-      </p>
+        <p class="mt-2 truncate text-base font-extrabold text-[var(--qb-primary)] sm:text-lg">
+          {{ order.total_amount | currency:'INR':'symbol':'1.0-2' }}
+        </p>
+      </div>
+
+      <!-- Payment method -->
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 text-[var(--qb-muted)]">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            class="size-4 shrink-0"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="2" y="5" width="20" height="14" rx="2"/>
+            <path d="M2 10h20"/>
+          </svg>
+          <p class="text-xs font-medium">Payment method</p>
+        </div>
+        <p class="mt-2 break-words text-sm font-bold capitalize text-[var(--qb-ink)]">
+          {{ order.payment_method || 'Not provided' }}
+        </p>
+      </div>
+
+      <!-- Payment status -->
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 text-[var(--qb-muted)]">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            class="size-4 shrink-0"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9"/>
+            <path d="m8 12 2.5 2.5L16 9"/>
+          </svg>
+          <p class="text-xs font-medium">Payment status</p>
+        </div>
+
+        @if (order.payment_status) {
+          <div class="mt-2">
+            <app-customer-order-status [status]="order.payment_status" />
+          </div>
+        } @else {
+          <p class="mt-2 text-sm text-[var(--qb-muted)]">Not provided</p>
+        }
+      </div>
+
+      <!-- Shops -->
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 text-[var(--qb-muted)]">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            class="size-4 shrink-0"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 10h18"/>
+            <path d="m5 10 1-6h12l1 6"/>
+            <path d="M5 10v10h14V10"/>
+            <path d="M9 20v-6h6v6"/>
+          </svg>
+          <p class="text-xs font-medium">Shop orders</p>
+        </div>
+        <p class="mt-2 text-sm font-bold text-[var(--qb-ink)]">
+          {{ order.total_shop_orders }}
+        </p>
+      </div>
+
     </div>
   </div>
 </article>

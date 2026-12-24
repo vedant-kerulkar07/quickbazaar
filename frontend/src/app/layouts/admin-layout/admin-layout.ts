@@ -1,5 +1,12 @@
+
 import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+
 import { AuthService } from '../../features/auth/services/auth.service';
 
 @Component({
@@ -63,7 +70,7 @@ export class AdminLayoutComponent {
   ];
 
   toggleSidebar(): void {
-    this.isSidebarOpen.update((value) => !value);
+    this.isSidebarOpen.update(open => !open);
   }
 
   closeSidebar(): void {
@@ -71,6 +78,8 @@ export class AdminLayoutComponent {
   }
 
   logout(): void {
+    this.closeSidebar();
+
     this.authService.logout().subscribe({
       next: () => this.router.navigate(['/login']),
       error: () => this.router.navigate(['/login']),

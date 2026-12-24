@@ -206,8 +206,10 @@ export class AuthService {
         {}
       )
       .pipe(
-        tap(() => {
-          this.currentUser.set(null);
+        tap((response) => {
+          if (response.success) {
+            this.currentUser.set(null);
+          }
         })
       );
   }

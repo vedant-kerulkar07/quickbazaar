@@ -15,7 +15,7 @@
       <button
         type="button"
         (click)="openCreateShop()"
-        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#168B45] px-4 text-sm font-semibold text-white transition hover:bg-[#116F37]"
+        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#168B45] px-4 text-sm font-semibold !text-white transition hover:bg-[#116F37]"
       >
         <span aria-hidden="true">+</span>
         Create Shop
@@ -284,7 +284,7 @@
             type="button"
             (click)="goToNextPage()"
             [disabled]="currentPage() * pageSize >= totalShops() || isLoading()"
-            class="rounded-lg bg-[#168B45] px-4 py-2 text-sm font-semibold text-white hover:bg-[#116F37] disabled:cursor-not-allowed disabled:opacity-40"
+            class="rounded-lg bg-[#168B45] px-4 py-2 text-sm font-semibold !text-white hover:bg-[#116F37] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Next
           </button>
@@ -462,7 +462,7 @@
                 type="button"
                 (click)="assignOwner()"
                 [disabled]="!assignmentOwnerId() || assignmentOwnerId() === shop.shop_owner_id || isAssigningOwner()"
-                class="min-h-11 rounded-lg bg-[#168B45] px-4 text-sm font-semibold text-white disabled:opacity-50"
+                class="min-h-11 rounded-lg bg-[#168B45] px-4 text-sm font-semibold !text-white disabled:opacity-50"
               >
                 {{ isAssigningOwner() ? 'Saving...' : 'Assign Owner' }}
               </button>
@@ -488,7 +488,7 @@
           <button
             type="button"
             (click)="closeShopDetails()"
-            class="min-h-10 rounded-lg bg-[#168B45] px-5 text-sm font-semibold text-white hover:bg-[#116F37]"
+            class="min-h-10 rounded-lg bg-[#168B45] px-5 text-sm font-semibold !text-white hover:bg-[#116F37]"
           >
             Close
           </button>
@@ -592,7 +592,7 @@
                 type="button"
                 (click)="detectMyLocation()"
                 [disabled]="locationLoading()"
-                class="min-h-11 rounded-lg bg-[#168B45] px-4 text-sm font-semibold text-white disabled:opacity-50"
+                class="min-h-11 rounded-lg bg-[#168B45] px-4 text-sm font-semibold !text-white disabled:opacity-50"
               >
                 {{ locationLoading() ? 'Resolving...' : 'Detect My Location' }}
               </button>
@@ -684,7 +684,7 @@
 
         <div class="flex flex-col-reverse gap-3 border-t border-[#E8EAE5] pt-4 sm:flex-row sm:justify-end">
           <button type="button" (click)="closeShopForm()" [disabled]="isSaving()" class="min-h-11 rounded-lg border border-[#E8EAE5] px-5 text-sm font-semibold text-gray-700">Cancel</button>
-          <button type="submit" [disabled]="isSaving() || isOwnersLoading() || (!editingShop() && eligibleOwners().length === 0)" class="min-h-11 rounded-lg bg-[#168B45] px-5 text-sm font-semibold text-white disabled:opacity-50">
+          <button type="submit" [disabled]="isSaving() || isOwnersLoading() || (!editingShop() && eligibleOwners().length === 0)" class="min-h-11 rounded-lg bg-[#168B45] px-5 text-sm font-semibold !text-white disabled:opacity-50">
             {{ isSaving() ? 'Saving...' : editingShop() ? 'Save Changes' : 'Create Shop' }}
           </button>
         </div>

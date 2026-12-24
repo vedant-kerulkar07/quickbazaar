@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -21,7 +21,6 @@ import { CustomerActivityService } from '../../services/customer-activity.servic
   imports: [
     CurrencyPipe,
     DatePipe,
-    DecimalPipe,
     RouterLink,
     CustomerOrderStatusComponent,
     ErrorStateComponent,

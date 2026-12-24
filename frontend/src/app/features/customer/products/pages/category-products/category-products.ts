@@ -23,8 +23,7 @@ import { CategoryService } from
 
 import { Category } from
   '../../../home/models/category.model';
-import { EmptyStateComponent } from
-  '../../../shared/components/empty-state/empty-state';
+  
 import { ErrorStateComponent } from
   '../../../shared/components/error-state/error-state';
 import { LoadingStateComponent } from
@@ -37,7 +36,6 @@ import { ProductGridComponent } from
   standalone: true,
   imports: [
     RouterLink,
-    EmptyStateComponent,
     ErrorStateComponent,
     LoadingStateComponent,
     ProductGridComponent,

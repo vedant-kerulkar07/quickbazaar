@@ -8,7 +8,6 @@ import { CustomerAddress } from '../../../addresses/models/address.model';
 import { CustomerAddressService } from '../../../addresses/services/customer-address.service';
 import { CustomerCart } from '../../../cart/models/cart.model';
 import { CustomerCartService } from '../../../cart/services/customer-cart.service';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state';
 import {
@@ -24,7 +23,6 @@ import { CustomerPaymentFlowService } from '../../services/customer-payment-flow
   imports: [
     CurrencyPipe,
     RouterLink,
-    EmptyStateComponent,
     ErrorStateComponent,
     LoadingStateComponent,
   ],

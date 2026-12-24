@@ -13,20 +13,16 @@ import { CategoryService } from
 
 import { Category } from
   '../../models/category.model';
-import { EmptyStateComponent } from
-  '../../../shared/components/empty-state/empty-state';
+
 import { ErrorStateComponent } from
   '../../../shared/components/error-state/error-state';
-import { LoadingStateComponent } from
-  '../../../shared/components/loading-state/loading-state';
+
 
 @Component({
   selector: 'app-category-section',
   standalone: true,
   imports: [
-    EmptyStateComponent,
     ErrorStateComponent,
-    LoadingStateComponent,
   ],
   templateUrl: './category-section.html',
   styleUrl: './category-section.css',

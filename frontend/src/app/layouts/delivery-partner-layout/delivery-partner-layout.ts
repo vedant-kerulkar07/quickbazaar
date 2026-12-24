@@ -1,18 +1,33 @@
+
 import { Component, OnDestroy, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+
 import { AuthService } from '../../features/auth/services/auth.service';
 import { DeliveryGpsService } from '../../features/delivery/services/delivery-gps.service';
 
 @Component({
+  selector: 'app-delivery-partner-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+  ],
   templateUrl: './delivery-partner-layout.html',
 })
 export class DeliveryPartnerLayoutComponent implements OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly gps = inject(DeliveryGpsService);
+
   readonly isSidebarOpen = signal(false);
+  readonly user = this.auth.user;
+
   readonly navigationItems = [
     { route: '/delivery/dashboard', label: 'Dashboard', icon: '▦' },
     { route: '/delivery/profile', label: 'My Profile', icon: '♙' },
@@ -22,19 +37,23 @@ export class DeliveryPartnerLayoutComponent implements OnDestroy {
     { route: '/delivery/earnings', label: 'Earnings', icon: '₹' },
     { route: '/delivery/notifications', label: 'Notifications', icon: '◉' },
   ];
-  readonly user = this.auth.user;
 
   toggleSidebar(): void {
-    this.isSidebarOpen.update(value => !value);
+    this.isSidebarOpen.update(open => !open);
   }
+
   closeSidebar(): void {
     this.isSidebarOpen.set(false);
   }
+
   ngOnDestroy(): void {
     this.gps.destroy();
   }
+
   logout(): void {
+    this.closeSidebar();
     this.gps.destroy();
+
     this.auth.logout().subscribe({
       next: () => this.router.navigate(['/login']),
       error: () => this.router.navigate(['/login']),

@@ -1,81 +1,207 @@
-<section id="categories" class="mt-10 min-w-0 scroll-mt-24 sm:mt-14" aria-labelledby="categories-heading">
-  <div class="mb-5 flex items-end justify-between gap-4">
-    <div>
-      <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">
-        Find your favourites
-      </p>
-      <h2 id="categories-heading" class="mt-2 text-xl font-bold tracking-tight text-[var(--qb-ink)] sm:text-2xl">
+
+<section
+  id="categories"
+  class="mt-10 min-w-0 scroll-mt-24 sm:mt-14 lg:mt-16"
+  aria-labelledby="categories-heading"
+>
+  <!-- Heading -->
+  <div class="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-8">
+    <div class="min-w-0">
+      <div class="mb-2 inline-flex items-center gap-2">
+        <span class="size-2 rounded-full bg-[var(--qb-highlight)]"></span>
+        <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[var(--qb-primary)] sm:text-xs">
+          Explore the marketplace
+        </p>
+      </div>
+
+      <h2
+        id="categories-heading"
+        class="text-2xl font-extrabold tracking-tight text-[var(--qb-ink)] sm:text-3xl lg:text-4xl"
+      >
         Shop by category
       </h2>
+
+      <p class="mt-2 max-w-lg text-xs leading-6 text-[var(--qb-muted)] sm:text-sm">
+        Find your everyday essentials with thoughtfully organised shopping categories.
+      </p>
     </div>
-    <span class="hidden text-xs font-medium text-[var(--qb-muted)] sm:block">
-      Swipe to explore
+
+    <span class="hidden items-center gap-2 pb-1 text-xs font-semibold text-[var(--qb-muted)] sm:inline-flex">
+      Explore collection
+      <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 12h14m-6-6 6 6-6 6"/>
+      </svg>
+    </span>
+
+    <!-- Mobile swipe indicator -->
+    <span class="inline-flex items-center gap-1 rounded-full bg-[var(--qb-surface-muted)] px-3 py-1.5 text-[10px] font-bold text-[var(--qb-primary)] sm:hidden">
+      Swipe
+      <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 12h14m-6-6 6 6-6 6"/>
+      </svg>
     </span>
   </div>
 
+  <!-- Loading -->
   @if (isLoading()) {
-    <app-loading-state message="Loading categories..." />
-  } @else if (errorMessage()) {
-    <app-error-state [message]="errorMessage()" (retry)="loadCategories()" />
-  } @else if (categories().length === 0) {
-    <app-empty-state
-      title="No categories available"
-      message="Check back when categories are available from local shops."
-    />
-  } @else {
-    <div class="flex gap-3 overflow-x-auto overscroll-x-contain pb-3 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      @for (category of categories(); track category.id) {
-        <button
-          type="button"
-          (click)="openCategory(category)"
-          [attr.aria-label]="'Explore ' + category.category_name"
-          class="group flex w-28 shrink-0 snap-start flex-col items-center rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-3 text-center transition duration-200 hover:-translate-y-0.5 hover:border-[var(--qb-primary)]/30 hover:shadow-md sm:w-36 sm:p-4"
-        >
-          <div class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--qb-surface-muted)]">
-            @if (category.image) {
-              <img
-                [src]="category.image"
-                [alt]="category.category_name"
-                class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                loading="lazy"
-              />
-            } @else {
-              @switch (categoryIcon(category.category_name)) {
-                @case ('produce') {
-                  <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 35c0-10 8-18 19-18s19 8 19 18"/><path d="M10 35h44l-5 17H15l-5-17Z"/><path d="M32 17c-1-7 4-10 10-10 0 7-4 12-10 10Zm0 0c-7-5-12-2-14 4 6 3 11 2 14-4Z"/></svg>
-                }
-                @case ('dairy') {
-                  <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 12h18v8l5 8v24H18V28l5-8v-8Z"/><path d="M23 20h18M18 36h28"/></svg>
-                }
-                @case ('snacks') {
-                  <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14h26l-3 38H22l-3-38Z"/><path d="M18 24h28M24 14l16 38M40 14 24 52"/></svg>
-                }
-                @case ('beverages') {
-                  <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10h20l-2 12 7 28H17l7-28-2-12Z"/><path d="M20 22h24M19 38h26"/></svg>
-                }
-                @case ('care') {
-                  <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="20"/><path d="M32 20c6 8 6 16 0 24-6-8-6-16 0-24Z"/></svg>
-                }
-                @case ('household') {
-                  <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 30 22-16 22 16"/><path d="M16 27v25h32V27"/><path d="M27 52V38h10v14"/></svg>
-                }
-                @case ('bakery') {
-                  <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 42c0-12 8-22 18-22s18 10 18 22v8H14v-8Z"/><path d="M24 23v27M40 23v27"/></svg>
-                }
-                @case ('staples') {
-                  <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 24h40l-5 28H17l-5-28Z"/><path d="M22 24c0-8 4-12 10-12s10 4 10 12M26 33v10M38 33v10"/></svg>
-                }
-                @default {
-                  <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="13" y="13" width="38" height="38" rx="8"/><path d="M23 32h18M32 23v18"/></svg>
-                }
-              }
-            }
+    <div class="-mx-3 overflow-hidden px-3 sm:mx-0 sm:px-0">
+      <div class="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:pb-0 sm:snap-none md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+          <div class="w-[145px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-2.5 sm:w-auto sm:rounded-3xl sm:p-3">
+            <div class="aspect-[1.1/1] animate-pulse rounded-xl bg-[var(--qb-surface-muted)] sm:rounded-2xl"></div>
+            <div class="mt-4 h-4 w-3/4 animate-pulse rounded bg-[var(--qb-surface-muted)]"></div>
           </div>
-          <span class="mt-3 line-clamp-2 min-h-9 text-xs font-semibold leading-4 text-[var(--qb-ink)] sm:text-sm">
-            {{ category.category_name }}
-          </span>
-        </button>
-      }
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Error -->
+  @else if (errorMessage()) {
+    <div class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 sm:p-8">
+      <app-error-state
+        [message]="errorMessage()"
+        (retry)="loadCategories()"
+      />
+    </div>
+  }
+
+  <!-- Empty -->
+  @else if (categories().length === 0) {
+    <div class="rounded-3xl border border-dashed border-[var(--qb-border)] bg-[var(--qb-surface)] px-5 py-10 text-center sm:py-14">
+      <div class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[var(--qb-surface-muted)] text-[var(--qb-primary)]">
+        <svg viewBox="0 0 24 24" fill="none" class="size-8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="8" height="8" rx="2"/>
+          <rect x="13" y="3" width="8" height="8" rx="2"/>
+          <rect x="3" y="13" width="8" height="8" rx="2"/>
+          <rect x="13" y="13" width="8" height="8" rx="2"/>
+        </svg>
+      </div>
+
+      <h3 class="mt-4 text-lg font-bold text-[var(--qb-ink)]">
+        Categories coming soon
+      </h3>
+
+      <p class="mx-auto mt-2 max-w-sm text-sm leading-6 text-[var(--qb-muted)]">
+        We're preparing your shopping categories. Please check back soon.
+      </p>
+    </div>
+  }
+
+  <!-- Category cards -->
+  @else {
+    <div class="-mx-3 overflow-hidden px-3 sm:mx-0 sm:px-0">
+      <div
+        class="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-4 [-webkit-overflow-scrolling:touch] sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:pb-0 sm:snap-none md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+        aria-label="Shopping categories"
+      >
+        @for (category of categories(); track category.id) {
+          <button
+            type="button"
+            (click)="openCategory(category)"
+            [attr.aria-label]="'Explore ' + category.category_name"
+            class="group flex w-[145px] min-w-[145px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-2.5 text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[var(--qb-primary)]/40 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--qb-primary)] focus-visible:ring-offset-2 active:scale-[0.98] sm:w-auto sm:min-w-0 sm:rounded-3xl sm:p-3"
+          >
+            <!-- Image area -->
+            <div class="relative aspect-[1.1/1] w-full overflow-hidden rounded-xl bg-[var(--qb-surface-muted)] sm:rounded-2xl">
+              <div class="absolute inset-0 bg-gradient-to-br from-[var(--qb-highlight)]/15 via-transparent to-[var(--qb-primary)]/10"></div>
+
+              @if (category.image) {
+                <img
+                  [src]="category.image"
+                  [alt]="category.category_name"
+                  loading="lazy"
+                  class="relative z-10 h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                />
+              } @else {
+                <div class="relative z-10 flex h-full w-full items-center justify-center p-4">
+                  @switch (categoryIcon(category.category_name)) {
+                    @case ('produce') {
+                      <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)] sm:size-16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M13 35c0-10 8-18 19-18s19 8 19 18"/>
+                        <path d="M10 35h44l-5 17H15l-5-17Z"/>
+                        <path d="M32 17c-1-7 4-10 10-10 0 7-4 12-10 10Zm0 0c-7-5-12-2-14 4 6 3 11 2 14-4Z"/>
+                      </svg>
+                    }
+
+                    @case ('dairy') {
+                      <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)] sm:size-16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M23 12h18v8l5 8v24H18V28l5-8v-8Z"/>
+                        <path d="M23 20h18M18 36h28"/>
+                      </svg>
+                    }
+
+                    @case ('snacks') {
+                      <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)] sm:size-16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 14h26l-3 38H22l-3-38Z"/>
+                        <path d="M18 24h28M24 14l16 38M40 14 24 52"/>
+                      </svg>
+                    }
+
+                    @case ('beverages') {
+                      <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)] sm:size-16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M22 10h20l-2 12 7 28H17l7-28-2-12Z"/>
+                        <path d="M20 22h24M19 38h26"/>
+                      </svg>
+                    }
+
+                    @case ('care') {
+                      <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)] sm:size-16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="32" cy="32" r="20"/>
+                        <path d="M32 20c6 8 6 16 0 24-6-8-6-16 0-24Z"/>
+                      </svg>
+                    }
+
+                    @case ('household') {
+                      <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)] sm:size-16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m10 30 22-16 22 16"/>
+                        <path d="M16 27v25h32V27"/>
+                        <path d="M27 52V38h10v14"/>
+                      </svg>
+                    }
+
+                    @case ('bakery') {
+                      <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)] sm:size-16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 42c0-12 8-22 18-22s18 10 18 22v8H14v-8Z"/>
+                        <path d="M24 23v27M40 23v27"/>
+                      </svg>
+                    }
+
+                    @case ('staples') {
+                      <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)] sm:size-16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 24h40l-5 28H17l-5-28Z"/>
+                        <path d="M22 24c0-8 4-12 10-12s10 4 10 12M26 33v10M38 33v10"/>
+                      </svg>
+                    }
+
+                    @default {
+                      <svg viewBox="0 0 64 64" class="size-14 text-[var(--qb-primary)] sm:size-16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="13" y="13" width="38" height="38" rx="8"/>
+                        <path d="M23 32h18M32 23v18"/>
+                      </svg>
+                    }
+                  }
+                </div>
+              }
+
+              <div class="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[var(--qb-primary)]/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"></div>
+            </div>
+
+            <!-- Category label -->
+            <div class="flex min-h-[3.5rem] w-full items-center justify-between gap-2 px-1 pt-3">
+              <span class="line-clamp-2 min-w-0 text-xs font-bold leading-5 text-[var(--qb-ink)] transition-colors group-hover:text-[var(--qb-primary)] sm:text-sm">
+                {{ category.category_name }}
+              </span>
+
+              <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--qb-surface-muted)] text-[var(--qb-primary)] transition duration-300 group-hover:bg-[var(--qb-primary)] group-hover:!text-white sm:size-8">
+                <svg viewBox="0 0 24 24" class="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14m-6-6 6 6-6 6"/>
+                </svg>
+              </span>
+            </div>
+          </button>
+        }
+      </div>
     </div>
   }
 </section>

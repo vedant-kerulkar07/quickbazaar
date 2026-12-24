@@ -1,153 +1,236 @@
-<div class="min-h-screen bg-[#F7F8F5]">
 
-  <!-- Mobile sidebar overlay -->
+<div class="flex min-h-screen min-h-dvh overflow-x-clip bg-[#FAF8F1]">
+
+  <!-- Mobile overlay -->
   @if (isSidebarOpen()) {
-    <div
-      class="fixed inset-0 z-40 bg-black/40 lg:hidden"
+    <button
+      type="button"
+      class="fixed inset-0 z-40 bg-[#17251F]/50 backdrop-blur-sm lg:hidden"
       (click)="closeSidebar()"
-    ></div>
+      aria-label="Close navigation"
+    ></button>
   }
 
   <!-- Sidebar -->
   <aside
-    class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-[#E8EAE5] bg-white transition-transform duration-300 lg:translate-x-0"
+    class="fixed inset-y-0 left-0 z-50 flex w-[min(18rem,85vw)] flex-col border-r border-[#E6EAE2] bg-white shadow-xl transition-transform duration-300 ease-in-out lg:translate-x-0 lg:shadow-none"
     [class.-translate-x-full]="!isSidebarOpen()"
   >
 
-    <!-- Logo -->
-    <div class="flex h-20 items-center gap-3 border-b border-[#E8EAE5] px-6">
-      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F8CB46] text-xl font-extrabold text-[#252525]">
-        Q
+    <!-- Brand -->
+    <div class="flex h-[76px] shrink-0 items-center gap-3 border-b border-[#E6EAE2] px-5 sm:px-6">
+      <div class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#123B32] !text-white shadow-sm">
+        <svg viewBox="0 0 24 24" fill="none" class="size-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10h18"/>
+          <path d="M5 10v10h14V10"/>
+          <path d="m3 10 2-6h14l2 6"/>
+          <path d="M9 20v-6h6v6"/>
+        </svg>
       </div>
 
-      <div>
-        <h1 class="text-lg font-extrabold tracking-tight text-[#252525]">
+      <div class="min-w-0">
+        <h1 class="truncate text-lg font-extrabold tracking-tight text-[#123B32]">
           QuickBazaar
         </h1>
-        <p class="text-xs font-medium text-gray-500">
-          Administration
+        <p class="mt-0.5 text-[11px] font-semibold tracking-wide text-[#78847D]">
+          ADMINISTRATION
         </p>
       </div>
+
+      <!-- Mobile close -->
+      <button
+        type="button"
+        (click)="closeSidebar()"
+        class="ml-auto flex size-9 items-center justify-center rounded-xl text-[#78847D] transition hover:bg-[#F3F5F0] lg:hidden"
+        aria-label="Close sidebar"
+      >
+        <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="m18 6-12 12M6 6l12 12"/>
+        </svg>
+      </button>
     </div>
 
     <!-- Navigation -->
-    <div class="flex-1 overflow-y-auto px-4 py-6">
+    <div class="min-h-0 flex-1 overflow-y-auto px-3 py-6">
 
-      <p class="mb-3 px-3 text-[11px] font-bold uppercase tracking-widest text-gray-400">
-        Main Menu
+      <p class="mb-3 px-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#9AA49D]">
+        Platform management
       </p>
 
-      <nav class="space-y-1">
+      <nav class="space-y-1" aria-label="Admin navigation">
 
         @for (item of navigationItems; track item.route) {
           <a
             [routerLink]="item.route"
-            routerLinkActive="bg-[#FFF7DC] text-[#168B45] font-semibold"
+            routerLinkActive="!bg-[#EDF3E9] !font-bold !text-[#123B32] before:opacity-100"
             [routerLinkActiveOptions]="{ exact: true }"
             (click)="closeSidebar()"
-            class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-[#168B45]"
+            class="group relative flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-[#66736B] transition-all duration-200 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-[#123B32] before:opacity-0 hover:bg-[#F5F7F2] hover:text-[#123B32]"
           >
-            <span class="w-5 text-center text-base">
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F4F6F1] text-base text-[#65736A] transition-colors group-hover:bg-white group-hover:text-[#123B32]">
               @switch (item.icon) {
-                @case ('layout-dashboard') { ▦ }
-                @case ('users') { ♙ }
-                @case ('store') { ▣ }
-                @case ('layers') { ◫ }
-                @case ('truck') { ⇢ }
-                @case ('shopping-bag') { ▢ }
-                @case ('chart-no-axes-combined') { ↗ }
+                @case ('layout-dashboard') {
+                  <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="8" height="8" rx="1.5"/>
+                    <rect x="13" y="3" width="8" height="5" rx="1.5"/>
+                    <rect x="13" y="10" width="8" height="11" rx="1.5"/>
+                    <rect x="3" y="13" width="8" height="8" rx="1.5"/>
+                  </svg>
+                }
+                @case ('users') {
+                  <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                    <circle cx="10" cy="7" r="4"/>
+                    <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                  </svg>
+                }
+                @case ('store') {
+                  <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 10h18"/>
+                    <path d="M5 10v10h14V10"/>
+                    <path d="m3 10 2-6h14l2 6"/>
+                    <path d="M9 20v-6h6v6"/>
+                  </svg>
+                }
+                @case ('layers') {
+                  <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+                    <path d="m3 12 9 5 9-5"/>
+                    <path d="m3 16 9 5 9-5"/>
+                  </svg>
+                }
+                @case ('truck') {
+                  <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6h11v12H3z"/>
+                    <path d="M14 10h4l3 4v4h-7z"/>
+                    <circle cx="7.5" cy="18" r="2"/>
+                    <circle cx="17.5" cy="18" r="2"/>
+                  </svg>
+                }
+                @case ('shopping-bag') {
+                  <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 8h14l1 13H4L5 8Z"/>
+                    <path d="M9 9V6a3 3 0 0 1 6 0v3"/>
+                  </svg>
+                }
+                @case ('chart-no-axes-combined') {
+                  <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 3v18h18"/>
+                    <path d="m7 14 4-4 4 3 6-7"/>
+                    <path d="M17 6h4v4"/>
+                  </svg>
+                }
               }
             </span>
 
-            <span>{{ item.label }}</span>
+            <span class="min-w-0 flex-1 truncate">
+              {{ item.label }}
+            </span>
+
+            <svg viewBox="0 0 24 24" fill="none" class="size-4 shrink-0 text-[#A3ADA5] opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6"/>
+            </svg>
           </a>
         }
 
       </nav>
-
     </div>
 
-    <!-- Sidebar footer -->
-    <div class="border-t border-[#E8EAE5] p-4">
-      <div class="flex items-center gap-3 rounded-xl bg-[#F7F8F5] p-3">
-        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[#168B45] font-bold text-white">
+    <!-- Admin identity -->
+    <div class="shrink-0 border-t border-[#E6EAE2] p-4">
+      <div class="flex items-center gap-3 rounded-2xl bg-[#F5F7F1] p-3">
+        <div class="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#123B32] text-base font-extrabold !text-white">
           A
         </div>
 
-        <div class="min-w-0">
-          <p class="truncate text-sm font-semibold text-[#252525]">
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-bold text-[#202724]">
             Administrator
           </p>
-          <p class="text-xs text-gray-500">
-            Admin Account
+          <p class="mt-0.5 text-[11px] font-medium text-[#78847D]">
+            Platform Admin
           </p>
         </div>
+
+        <span class="size-2 shrink-0 rounded-full bg-[#8EBA48]" title="Admin workspace"></span>
       </div>
     </div>
 
   </aside>
 
   <!-- Main area -->
-  <div class="min-h-screen lg:pl-64">
+  <div class="flex min-h-screen min-w-0 flex-1 flex-col lg:pl-72">
 
     <!-- Topbar -->
-    <header class="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-[#E8EAE5] bg-white px-4 sm:px-6 lg:px-8">
+    <header class="sticky top-0 z-30 flex h-[68px] shrink-0 items-center justify-between gap-3 border-b border-[#E6EAE2] bg-white/95 px-3 backdrop-blur-xl sm:h-[76px] sm:px-6 lg:px-8">
 
-      <div class="flex items-center gap-3">
+      <div class="flex min-w-0 items-center gap-3">
 
-        <!-- Mobile menu button -->
+        <!-- Mobile menu -->
         <button
           type="button"
           (click)="toggleSidebar()"
-          class="flex h-10 w-10 items-center justify-center rounded-lg border border-[#E8EAE5] text-xl text-gray-700 hover:bg-gray-50 lg:hidden"
+          class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#E6EAE2] text-[#123B32] transition hover:bg-[#F3F6EF] focus:outline-none focus:ring-2 focus:ring-[#123B32]/20 lg:hidden"
           aria-label="Open navigation menu"
+          [attr.aria-expanded]="isSidebarOpen()"
         >
-          ☰
+          <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
         </button>
 
-        <div>
-          <h2 class="text-base font-bold text-[#252525] sm:text-lg">
+        <div class="min-w-0">
+          <p class="hidden text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#8B9A8E] sm:block">
+            QuickBazaar / Control center
+          </p>
+          <h2 class="truncate text-sm font-extrabold text-[#202724] sm:mt-1 sm:text-lg">
             Admin Panel
           </h2>
-          <p class="hidden text-xs text-gray-500 sm:block">
-            Manage your QuickBazaar platform
-          </p>
         </div>
-
       </div>
 
-      <div class="flex items-center gap-3">
+      <!-- Header right -->
+      <div class="flex shrink-0 items-center gap-2 sm:gap-3">
 
-        <div class="hidden text-right sm:block">
-          <p class="text-sm font-semibold text-[#252525]">
-            Administrator
-          </p>
-          <p class="text-xs text-gray-500">
+        <div class="hidden items-center gap-2 rounded-full border border-[#E6EAE2] bg-[#F8FAF5] px-3 py-2 sm:inline-flex">
+          <span class="size-2 rounded-full bg-[#8EBA48]"></span>
+          <span class="text-xs font-bold text-[#45604B]">
             Platform Admin
-          </p>
+          </span>
         </div>
 
-        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFF1BD] font-bold text-[#252525]">
+        <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#EAF0E3] text-sm font-extrabold text-[#123B32]">
           A
         </div>
 
         <button
           type="button"
           (click)="logout()"
-          class="hidden rounded-lg border border-[#E8EAE5] px-4 py-2 text-sm font-semibold text-gray-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 sm:block"
+          class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#E6EAE2] bg-white px-3 text-xs font-bold text-[#647168] transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200 sm:px-4 sm:text-sm"
         >
-          Logout
+          <svg viewBox="0 0 24 24" fill="none" class="size-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 17l5-5-5-5"/>
+            <path d="M15 12H3"/>
+            <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
+          </svg>
+          <span>Logout</span>
         </button>
 
       </div>
-
     </header>
 
     <!-- Page content -->
-    <main class="mx-auto w-full max-w-[1600px] p-4 sm:p-6 lg:p-8">
+    <main class="mx-auto w-full max-w-[1600px] min-w-0 flex-1 p-3 sm:p-5 lg:p-8">
       <router-outlet />
     </main>
 
-  </div>
+    <!-- Footer -->
+    <footer class="mt-auto border-t border-[#E6EAE2] bg-white px-4 py-4 sm:px-6 lg:px-8">
+      <div class="mx-auto flex max-w-[1600px] flex-col gap-1 text-[11px] text-[#87938A] sm:flex-row sm:items-center sm:justify-between">
+        <span class="font-bold text-[#45604B]">QuickBazaar Administration</span>
+        <span>Platform management and operations.</span>
+      </div>
+    </footer>
 
+  </div>
 </div>

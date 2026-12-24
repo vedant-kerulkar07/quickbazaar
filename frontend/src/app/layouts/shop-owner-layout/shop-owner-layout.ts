@@ -1,16 +1,30 @@
+
 import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+
 import { AuthService } from '../../features/auth/services/auth.service';
 
 @Component({
+  selector: 'app-shop-owner-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+  ],
   templateUrl: './shop-owner-layout.html',
 })
 export class ShopOwnerLayoutComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+
   readonly isSidebarOpen = signal(false);
+
   readonly navigationItems = [
     { route: '/owner/dashboard', label: 'Dashboard', icon: '▦' },
     { route: '/owner/shop', label: 'Shop Profile', icon: '▣' },
@@ -24,9 +38,21 @@ export class ShopOwnerLayoutComponent {
     { route: '/owner/orders', label: 'Orders', icon: '▢' },
   ];
 
-  toggleSidebar(): void { this.isSidebarOpen.set(!this.isSidebarOpen()); }
-  closeSidebar(): void { this.isSidebarOpen.set(false); }
+  toggleSidebar(): void {
+    this.isSidebarOpen.update(open => !open);
+  }
+
+  closeSidebar(): void {
+    this.isSidebarOpen.set(false);
+  }
+
   logout(): void {
-    this.auth.logout().subscribe({ complete: () => this.router.navigate(['/login']) });
+    this.closeSidebar();
+
+    this.auth.logout().subscribe({
+      complete: () => {
+        this.router.navigate(['/login']);
+      },
+    });
   }
 }

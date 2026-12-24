@@ -2,48 +2,114 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+/* ========================================
+   QUICKBAZAAR — GLOBAL DESIGN SYSTEM
+======================================== */
+
 :root {
-  font-family: 'Inter', sans-serif;
+  color-scheme: light;
 
-  --qb-yellow: #F8CB46;
-  --qb-green: #168B45;
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  /* Brand colors */
+  --qb-primary: #123B32;
+  --qb-primary-strong: #0D2B25;
+  --qb-accent: #C8E56A;
+  --qb-highlight: #E97C4B;
+
+  /* Surfaces */
   --qb-white: #FFFFFF;
-  --qb-background: #F7F8F5;
-  --qb-text: #252525;
-  --qb-muted: #747474;
-  --qb-border: #E8EAE5;
+  --qb-surface: #FFFFFF;
+  --qb-surface-muted: #F1F3EA;
+  --qb-background: #FAF8F1;
 
-  color: var(--qb-text);
+  /* Text colors */
+  --qb-text: #202724;
+  --qb-ink: #202724;
+  --qb-muted: #66716D;
+  --qb-text-light: #FFFFFF;
+
+  /* Borders and shadows */
+  --qb-border: #E2E7DE;
+  --qb-shadow-sm: 0 2px 8px rgb(18 59 50 / 5%);
+  --qb-shadow-md: 0 8px 24px rgb(18 59 50 / 8%);
+  --qb-shadow-lg: 0 16px 40px rgb(18 59 50 / 12%);
+
+  /* Compatibility aliases */
+  --qb-green: var(--qb-primary);
+  --qb-yellow: var(--qb-accent);
+
+  /* Border radius */
+  --qb-radius-sm: 8px;
+  --qb-radius-md: 12px;
+  --qb-radius-lg: 16px;
+  --qb-radius-xl: 22px;
+
+  /* Transitions */
+  --qb-transition: 180ms ease;
+  --qb-transition-slow: 260ms ease;
+
+  color: var(--qb-ink);
   background: var(--qb-background);
 }
 
-* {
+/* ========================================
+   GLOBAL RESET
+======================================== */
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 html {
+  min-width: 320px;
   min-height: 100%;
   scroll-behavior: smooth;
+  scroll-padding-top: 90px;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  font-family: 'Inter', sans-serif;
-  color: var(--qb-text);
+
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+
+  color: var(--qb-ink);
   background: var(--qb-background);
+}
+
+body,
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
 }
 
 button,
 input,
 textarea,
 select {
-  font: inherit;
+  font-size: inherit;
 }
 
 button {
   cursor: pointer;
+  color: inherit;
+}
+
+button:disabled {
+  cursor: not-allowed;
 }
 
 a {
@@ -51,76 +117,229 @@ a {
   text-decoration: none;
 }
 
-img {
-  max-width: 100%;
+img,
+picture,
+video,
+canvas,
+svg {
   display: block;
+  max-width: 100%;
 }
 
+img {
+  height: auto;
+}
+
+/* ========================================
+   TYPOGRAPHY
+======================================== */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-top: 0;
+}
+
+/*
+  IMPORTANT:
+  Do not force dark colors on headings.
+  Let headings inherit their parent's color.
+  Tailwind !text-white, text-gray-900, etc.
+  can then control their appearance.
+*/
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: inherit;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+p {
+  line-height: 1.65;
+}
+
+::placeholder {
+  color: #9AA39E;
+  opacity: 1;
+}
+
+::selection {
+  color: var(--qb-primary-strong);
+  background: var(--qb-accent);
+}
+
+/* ========================================
+   FOCUS AND ACCESSIBILITY
+======================================== */
+
+:focus-visible {
+  outline: 3px solid var(--qb-highlight);
+  outline-offset: 3px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
+/* ========================================
+   SCROLLBAR
+======================================== */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #C7D0C5 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #C7D0C5;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #98A99C;
+  background-clip: padding-box;
+}
+
+/* ========================================
+   REUSABLE CONTAINER
+======================================== */
+
 .qb-container {
-  width: min(100% - 32px, 1280px);
+  width: min(100% - 40px, 1280px);
   margin-inline: auto;
 }
 
+/* ========================================
+   REUSABLE CARDS
+======================================== */
+
 .qb-card {
-  background: var(--qb-white);
+  background: var(--qb-surface);
   border: 1px solid var(--qb-border);
-  border-radius: 14px;
+  border-radius: var(--qb-radius-lg);
+  box-shadow: var(--qb-shadow-sm);
 }
 
-.qb-primary-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 10px 20px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--qb-green);
-  color: white;
-  font-weight: 600;
-  transition: background 0.2s ease;
-}
+/* ========================================
+   REUSABLE BUTTONS
+======================================== */
 
-.qb-primary-button:hover {
-  background: #116f37;
-}
-
+.qb-primary-button,
 .qb-secondary-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+
   min-height: 44px;
   padding: 10px 20px;
-  border: 1px solid var(--qb-border);
-  border-radius: 10px;
-  background: white;
-  color: var(--qb-text);
-  font-weight: 600;
+
+  border-radius: var(--qb-radius-md);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+
+  transition:
+    background-color var(--qb-transition),
+    border-color var(--qb-transition),
+    color var(--qb-transition),
+    box-shadow var(--qb-transition),
+    transform var(--qb-transition);
 }
 
-@media (max-width: 640px) {
-  .qb-container {
-    width: min(100% - 24px, 1280px);
-  }
+.qb-primary-button {
+  color: #FFFFFF;
+  background: var(--qb-primary);
+  border: 1px solid var(--qb-primary);
+  box-shadow: 0 3px 8px rgb(18 59 50 / 12%);
 }
+
+.qb-primary-button:hover:not(:disabled) {
+  color: #FFFFFF;
+  background: var(--qb-primary-strong);
+  border-color: var(--qb-primary-strong);
+  box-shadow: var(--qb-shadow-md);
+  transform: translateY(-1px);
+}
+
+.qb-secondary-button {
+  color: var(--qb-ink);
+  background: var(--qb-surface);
+  border: 1px solid var(--qb-border);
+}
+
+.qb-secondary-button:hover:not(:disabled) {
+  color: var(--qb-primary);
+  background: var(--qb-surface-muted);
+  border-color: #C6D0C4;
+}
+
+/* ========================================
+   FORM ELEMENTS
+======================================== */
+
+input,
+textarea,
+select {
+  color: var(--qb-ink);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #87918B;
+}
+
+input:disabled,
+textarea:disabled,
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* ========================================
+   CUSTOMER APPLICATION THEME
+======================================== */
 
 .customer-app {
   --qb-primary: #123B32;
   --qb-primary-strong: #0D2B25;
   --qb-accent: #C8E56A;
   --qb-highlight: #E97C4B;
+
   --qb-surface: #FFFFFF;
   --qb-surface-muted: #F1F3EA;
   --qb-background: #FAF8F1;
+
   --qb-ink: #202724;
+  --qb-text: #202724;
   --qb-muted: #66716D;
   --qb-border: #E2E7DE;
 
   --qb-green: var(--qb-primary);
   --qb-yellow: var(--qb-accent);
   --qb-white: var(--qb-surface);
-  --qb-text: var(--qb-ink);
 
   min-height: 100vh;
   color: var(--qb-ink);
@@ -129,8 +348,10 @@ img {
 
 body:has(.customer-app) {
   min-width: 0;
+  background: var(--qb-background);
 }
 
+/* Customer accessibility */
 .customer-app a:focus-visible,
 .customer-app button:focus-visible {
   outline: 3px solid var(--qb-highlight);
@@ -140,4 +361,84 @@ body:has(.customer-app) {
 .customer-app ::selection {
   color: var(--qb-primary-strong);
   background-color: var(--qb-accent);
+}
+
+/* ========================================
+   COLORED SECTIONS
+======================================== */
+
+/*
+  These reusable classes can be used for
+  dark sections throughout the application.
+*/
+
+.qb-dark-section {
+  color: #FFFFFF;
+  background: var(--qb-primary);
+}
+
+.qb-dark-section h1,
+.qb-dark-section h2,
+.qb-dark-section h3,
+.qb-dark-section h4,
+.qb-dark-section h5,
+.qb-dark-section h6 {
+  color: inherit;
+}
+
+.qb-dark-section p {
+  color: inherit;
+}
+
+.qb-accent-text {
+  color: var(--qb-accent);
+}
+
+/* ========================================
+   LEAFLET MAP
+======================================== */
+
+.leaflet-container {
+  width: 100%;
+  min-height: 240px;
+  font-family: inherit;
+  border-radius: var(--qb-radius-lg);
+  z-index: 0;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 640px) {
+  html {
+    scroll-padding-top: 72px;
+  }
+
+  .qb-container {
+    width: calc(100% - 24px);
+  }
+
+  .qb-card {
+    border-radius: var(--qb-radius-md);
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

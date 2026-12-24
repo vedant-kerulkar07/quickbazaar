@@ -9,7 +9,6 @@ import {
 } from '../../models/address.model';
 import { CustomerAddressService } from '../../services/customer-address.service';
 import { AddressFormComponent } from '../../components/address-form/address-form';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state';
 
@@ -18,7 +17,6 @@ import { LoadingStateComponent } from '../../../shared/components/loading-state/
   standalone: true,
   imports: [
     AddressFormComponent,
-    EmptyStateComponent,
     ErrorStateComponent,
     LoadingStateComponent,
   ],

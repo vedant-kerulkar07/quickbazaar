@@ -1,233 +1,348 @@
-<div class="mx-auto w-full max-w-[1280px] px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
-  <header class="mb-7 flex flex-wrap items-end justify-between gap-4">
-    <div>
-      <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">
-        Your details
-      </p>
-      <h1 class="mt-2 text-2xl font-bold tracking-tight text-[var(--qb-ink)] sm:text-3xl">
-        Saved addresses
-      </h1>
-      <p class="mt-2 max-w-xl text-sm leading-6 text-[var(--qb-muted)]">
-        Manage the addresses saved to your account.
-      </p>
-    </div>
-    @if (!isLoading() && !errorMessage()) {
-      <button
-        type="button"
-        (click)="addAddress()"
-        class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--qb-primary)] px-4 text-sm font-semibold text-white transition hover:bg-[var(--qb-primary-strong)]"
+
+<div class="min-h-screen bg-[var(--qb-page,#FAF8F1)]">
+  <div class="mx-auto w-full max-w-[1280px] px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
+
+    <!-- Page header -->
+    <header class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">
+          Your details
+        </p>
+        <h1 class="mt-2 text-2xl font-bold tracking-tight text-[var(--qb-ink)] sm:text-3xl">
+          Saved addresses
+        </h1>
+        <p class="mt-2 max-w-xl text-sm leading-6 text-[var(--qb-muted)]">
+          Keep your delivery details ready for a faster checkout.
+        </p>
+      </div>
+
+      @if (!isLoading() && !errorMessage()) {
+        <button
+          type="button"
+          (click)="addAddress()"
+          class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--qb-primary)] px-5 text-sm font-semibold !text-white shadow-sm transition hover:bg-[var(--qb-primary-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--qb-highlight)] focus-visible:ring-offset-2 sm:w-auto"
+        >
+          <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          Add address
+        </button>
+      }
+    </header>
+
+    <!-- Feedback messages -->
+    @if (actionSuccess()) {
+      <div
+        class="mb-5 flex items-start gap-3 rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 py-3 text-sm text-[var(--qb-primary)]"
+        role="status"
+        aria-live="polite"
       >
-        <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 5v14M5 12h14"/>
+        <svg viewBox="0 0 24 24" fill="none" class="mt-0.5 size-5 shrink-0" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m5 12 4 4L19 6"/>
         </svg>
-        Add address
-      </button>
+        <span class="font-medium">{{ actionSuccess() }}</span>
+      </div>
     }
-  </header>
 
-  @if (actionSuccess()) {
-    <p class="mb-5 rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-4 py-3 text-sm font-medium text-[var(--qb-primary)]" role="status" aria-live="polite">
-      {{ actionSuccess() }}
-    </p>
-  }
-  @if (actionError()) {
-    <p class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-      {{ actionError() }}
-    </p>
-  }
-
-  @if (isLoading()) {
-    <app-loading-state message="Loading saved addresses..." />
-  } @else if (errorMessage()) {
-    <app-error-state [message]="errorMessage()" (retry)="loadAddresses()" />
-  } @else if (addresses().length === 0) {
-    <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] px-5 py-12 text-center sm:py-16">
-      <app-empty-state
-        title="No saved addresses"
-        message="Add an address to keep your details ready for future orders."
-      />
-      <button
-        type="button"
-        (click)="addAddress()"
-        class="mt-2 min-h-12 rounded-xl bg-[var(--qb-primary)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--qb-primary-strong)]"
+    @if (actionError()) {
+      <div
+        class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+        role="alert"
       >
-        Add your first address
-      </button>
-    </section>
-  } @else {
-    <div class="grid gap-4 md:grid-cols-2">
-      @for (address of addresses(); track address.id) {
-        <article class="rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-4 sm:p-5">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex min-w-0 items-start gap-3">
-              <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--qb-surface-muted)] text-[var(--qb-primary)]">
-                @switch (address.address_type) {
-                  @case ('home') {
-                    <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="m3 10 9-7 9 7"/>
-                      <path d="M5 9v12h14V9"/>
-                      <path d="M9 21v-7h6v7"/>
-                    </svg>
+        <svg viewBox="0 0 24 24" fill="none" class="mt-0.5 size-5 shrink-0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 8v5m0 3h.01"/>
+        </svg>
+        <span>{{ actionError() }}</span>
+      </div>
+    }
+
+    <!-- Loading -->
+    @if (isLoading()) {
+      <section class="rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 sm:p-7">
+        <app-loading-state message="Loading saved addresses..." />
+      </section>
+    }
+
+    <!-- Error -->
+    @else if (errorMessage()) {
+      <section class="rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 sm:p-7">
+        <app-error-state [message]="errorMessage()" (retry)="loadAddresses()" />
+      </section>
+    }
+
+    <!-- Empty state -->
+    @else if (addresses().length === 0) {
+      <section class="rounded-3xl border border-dashed border-[var(--qb-border)] bg-[var(--qb-surface)] px-5 py-12 text-center sm:py-16">
+        <div class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[var(--qb-surface-muted)] text-[var(--qb-primary)]">
+          <svg viewBox="0 0 24 24" fill="none" class="size-8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/>
+            <circle cx="12" cy="10" r="2.5"/>
+          </svg>
+        </div>
+
+        <h2 class="mt-5 text-lg font-bold text-[var(--qb-ink)]">
+          No saved addresses yet
+        </h2>
+        <p class="mx-auto mt-2 max-w-sm text-sm leading-6 text-[var(--qb-muted)]">
+          Add your home, work or another delivery address to make your next order quicker.
+        </p>
+
+        <button
+          type="button"
+          (click)="addAddress()"
+          class="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--qb-primary)] px-5 text-sm font-semibold !text-white transition hover:bg-[var(--qb-primary-strong)]"
+        >
+          <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          Add your first address
+        </button>
+      </section>
+    }
+
+    <!-- Address list -->
+    @else {
+      <div class="mb-4 flex items-center justify-between gap-3">
+        <p class="text-sm font-semibold text-[var(--qb-ink)]">
+          Your addresses
+        </p>
+        <p class="text-xs text-[var(--qb-muted)]">
+          {{ addresses().length }} saved
+        </p>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-2">
+        @for (address of addresses(); track address.id) {
+          <article class="group rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-4 shadow-sm transition hover:border-[var(--qb-primary)]/40 hover:shadow-md sm:p-5">
+
+            <!-- Address heading -->
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex min-w-0 items-start gap-3">
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--qb-surface-muted)] text-[var(--qb-primary)]">
+                  @switch (address.address_type) {
+                    @case ('home') {
+                      <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m3 10 9-7 9 7"/>
+                        <path d="M5 9v12h14V9"/>
+                        <path d="M9 21v-7h6v7"/>
+                      </svg>
+                    }
+                    @case ('work') {
+                      <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="7" width="18" height="14" rx="2"/>
+                        <path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2"/>
+                      </svg>
+                    }
+                    @default {
+                      <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/>
+                        <circle cx="12" cy="10" r="2.5"/>
+                      </svg>
+                    }
                   }
-                  @case ('work') {
-                    <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="3" y="7" width="18" height="14" rx="2"/>
-                      <path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2"/>
-                    </svg>
-                  }
-                  @default {
-                    <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/>
-                      <circle cx="12" cy="10" r="2.5"/>
-                    </svg>
-                  }
-                }
-              </span>
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="truncate text-base font-semibold text-[var(--qb-ink)]">
-                    {{ address.full_name }}
-                  </h2>
-                  <span class="rounded-full bg-[var(--qb-surface-muted)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--qb-primary)]">
-                    {{ addressTypeLabel(address.address_type) }}
-                  </span>
-                  @if (isDefault(address)) {
-                    <span class="rounded-full bg-[var(--qb-accent)]/45 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--qb-primary-strong)]">
-                      Default
+                </span>
+
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="break-words text-base font-bold text-[var(--qb-ink)]">
+                      {{ address.full_name }}
+                    </h2>
+
+                    <span class="rounded-full bg-[var(--qb-surface-muted)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--qb-primary)]">
+                      {{ addressTypeLabel(address.address_type) }}
                     </span>
-                  }
+
+                    @if (isDefault(address)) {
+                      <span class="inline-flex items-center gap-1 rounded-full bg-[var(--qb-accent)]/45 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--qb-primary-strong)]">
+                        <svg viewBox="0 0 24 24" fill="currentColor" class="size-3" aria-hidden="true">
+                          <path d="m12 2 2.9 6.1 6.7.9-4.9 4.8 1.2 6.7-5.9-3.2-5.9 3.2 1.2-6.7-4.9-4.8 6.7-.9L12 2Z"/>
+                        </svg>
+                        Default
+                      </span>
+                    }
+                  </div>
+
+                  <p class="mt-1 text-sm text-[var(--qb-muted)]">
+                    {{ address.phone }}
+                  </p>
                 </div>
-                <p class="mt-1 text-sm text-[var(--qb-muted)]">{{ address.phone }}</p>
               </div>
-            </div>
-            <button
-              type="button"
-              (click)="editAddress(address)"
-              [disabled]="busyAddressId() !== null || formLoading()"
-              [attr.aria-label]="'Edit address for ' + address.full_name"
-              class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[var(--qb-border)] text-[var(--qb-muted)] transition hover:border-[var(--qb-primary)] hover:text-[var(--qb-primary)] disabled:opacity-50"
-            >
-              <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m14 5 5 5M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z"/>
-              </svg>
-            </button>
-          </div>
 
-          <div class="mt-4 border-t border-[var(--qb-border)] pt-4 text-sm leading-6 text-[var(--qb-muted)]">
-            <p>{{ address.address_line }}</p>
-            @if (address.landmark) {
-              <p>Near {{ address.landmark }}</p>
-            }
-            <p>{{ address.city }}, {{ address.state }} {{ address.postal_code }}</p>
-          </div>
-
-          <div class="mt-4 flex flex-wrap items-center gap-2">
-            @if (!isDefault(address)) {
               <button
                 type="button"
-                (click)="setDefault(address)"
-                [disabled]="busyAddressId() !== null"
-                class="min-h-11 rounded-xl bg-[var(--qb-surface-muted)] px-3 text-xs font-semibold text-[var(--qb-primary)] transition hover:bg-[var(--qb-border)] disabled:opacity-50"
+                (click)="editAddress(address)"
+                [disabled]="busyAddressId() !== null || formLoading()"
+                [attr.aria-label]="'Edit address for ' + address.full_name"
+                class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[var(--qb-border)] text-[var(--qb-muted)] transition hover:border-[var(--qb-primary)] hover:bg-[var(--qb-surface-muted)] hover:text-[var(--qb-primary)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                @if (busyAddressId() === address.id) {
-                  Updating...
-                } @else {
-                  Set as default
-                }
+                <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m14 5 5 5M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z"/>
+                </svg>
               </button>
-            }
+            </div>
+
+            <!-- Address details -->
+            <div class="mt-5 rounded-xl bg-[var(--qb-surface-muted)]/60 p-4">
+              <div class="flex items-start gap-2.5">
+                <svg viewBox="0 0 24 24" fill="none" class="mt-0.5 size-4 shrink-0 text-[var(--qb-primary)]" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/>
+                  <circle cx="12" cy="10" r="2.5"/>
+                </svg>
+                <div class="min-w-0 text-sm leading-6 text-[var(--qb-muted)]">
+                  <p class="break-words font-medium text-[var(--qb-ink)]">
+                    {{ address.address_line }}
+                  </p>
+                  @if (address.landmark) {
+                    <p>Near {{ address.landmark }}</p>
+                  }
+                  <p>{{ address.city }}, {{ address.state }} {{ address.postal_code }}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+              @if (!isDefault(address)) {
+                <button
+                  type="button"
+                  (click)="setDefault(address)"
+                  [disabled]="busyAddressId() !== null"
+                  class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[var(--qb-surface-muted)] px-3 text-xs font-semibold text-[var(--qb-primary)] transition hover:bg-[var(--qb-border)] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  @if (busyAddressId() === address.id) {
+                    <span class="size-3.5 animate-spin rounded-full border-2 border-[var(--qb-primary)]/30 border-t-[var(--qb-primary)]" aria-hidden="true"></span>
+                    Updating...
+                  } @else {
+                    Set as default
+                  }
+                </button>
+              } @else {
+                <span class="text-xs font-medium text-[var(--qb-muted)]">
+                  Used as your default address
+                </span>
+              }
+
+              <button
+                type="button"
+                (click)="confirmDelete(address)"
+                [disabled]="busyAddressId() !== null"
+                class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <svg viewBox="0 0 24 24" fill="none" class="size-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>
+                </svg>
+                Delete
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+
+    <!-- Add / edit address modal -->
+    @if (formVisible()) {
+      <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4">
+        <section
+          role="dialog"
+          aria-modal="true"
+          [attr.aria-labelledby]="'address-form-title'"
+          class="max-h-[95dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[var(--qb-border)] bg-[var(--qb-background)] p-4 shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl sm:p-6"
+        >
+          <header class="mb-5 flex items-start justify-between gap-4 border-b border-[var(--qb-border)] pb-4">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">
+                Address book
+              </p>
+              <h2 id="address-form-title" class="mt-1 text-xl font-bold text-[var(--qb-ink)]">
+                @if (formLoading()) {
+                  Loading address...
+                } @else if (editingAddress()) {
+                  Edit address
+                } @else {
+                  Add an address
+                }
+              </h2>
+              <p class="mt-1 text-sm text-[var(--qb-muted)]">
+                Enter your delivery details below.
+              </p>
+            </div>
+
             <button
               type="button"
-              (click)="confirmDelete(address)"
-              [disabled]="busyAddressId() !== null"
-              class="min-h-11 rounded-xl px-3 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+              (click)="closeForm()"
+              [disabled]="isSaving()"
+              aria-label="Close address form"
+              class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] text-xl text-[var(--qb-muted)] transition hover:bg-[var(--qb-surface-muted)] disabled:opacity-50"
             >
-              Delete
+              &times;
+            </button>
+          </header>
+
+          @if (formLoading()) {
+            <app-loading-state message="Loading address details..." />
+          } @else {
+            <app-address-form
+              [address]="editingAddress()"
+              [saving]="isSaving()"
+              [formError]="formError()"
+              (submitted)="saveAddress($event)"
+              (cancelled)="closeForm()"
+            />
+          }
+        </section>
+      </div>
+    }
+
+    <!-- Delete confirmation modal -->
+    @if (pendingDeleteAddress(); as deletingAddress) {
+      <div class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]">
+        <section
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="delete-address-title"
+          aria-describedby="delete-address-description"
+          class="w-full max-w-md rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 shadow-2xl sm:p-6"
+        >
+          <div class="flex size-12 items-center justify-center rounded-xl bg-red-50 text-red-700">
+            <svg viewBox="0 0 24 24" fill="none" class="size-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>
+            </svg>
+          </div>
+
+          <h2 id="delete-address-title" class="mt-4 text-lg font-bold text-[var(--qb-ink)]">
+            Delete this address?
+          </h2>
+          <p id="delete-address-description" class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
+            The saved address for <strong class="font-semibold text-[var(--qb-ink)]">{{ deletingAddress.full_name }}</strong> will be permanently removed from your address book.
+          </p>
+
+          <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              (click)="cancelDelete()"
+              [disabled]="busyAddressId() !== null"
+              class="min-h-11 rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-ink)] transition hover:bg-[var(--qb-surface-muted)] disabled:opacity-50"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              (click)="deleteAddress()"
+              [disabled]="busyAddressId() !== null"
+              class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-700 px-4 text-sm font-semibold !text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              @if (busyAddressId() === deletingAddress.id) {
+                <span class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
+                Deleting...
+              } @else {
+                Delete address
+              }
             </button>
           </div>
-        </article>
-      }
-    </div>
-  }
-
-  @if (formVisible()) {
-    <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
-      <section
-        role="dialog"
-        aria-modal="true"
-        [attr.aria-labelledby]="'address-form-title'"
-        class="max-h-screen w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-[var(--qb-background)] p-4 shadow-2xl sm:rounded-3xl sm:p-6"
-      >
-        <header class="mb-5 flex items-start justify-between gap-4">
-          <div>
-            <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--qb-highlight)]">
-              Address book
-            </p>
-            <h2 id="address-form-title" class="mt-1 text-xl font-bold text-[var(--qb-ink)]">
-              @if (formLoading()) {
-                Loading address...
-              } @else if (editingAddress()) {
-                Edit address
-              } @else {
-                Add an address
-              }
-            </h2>
-          </div>
-          <button
-            type="button"
-            (click)="closeForm()"
-            [disabled]="isSaving()"
-            aria-label="Close address form"
-            class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[var(--qb-border)] bg-[var(--qb-surface)] text-xl text-[var(--qb-muted)] disabled:opacity-50"
-          >
-            &times;
-          </button>
-        </header>
-
-        @if (formLoading()) {
-          <app-loading-state message="Loading address details..." />
-        } @else {
-          <app-address-form
-            [address]="editingAddress()"
-            [saving]="isSaving()"
-            [formError]="formError()"
-            (submitted)="saveAddress($event)"
-            (cancelled)="closeForm()"
-          />
-        }
-      </section>
-    </div>
-  }
-
-  @if (pendingDeleteAddress(); as deletingAddress) {
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <section
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="delete-address-title"
-        aria-describedby="delete-address-description"
-        class="w-full max-w-md rounded-2xl bg-[var(--qb-surface)] p-5 shadow-2xl sm:p-6"
-      >
-        <h2 id="delete-address-title" class="text-lg font-bold text-[var(--qb-ink)]">
-          Delete this address?
-        </h2>
-        <p id="delete-address-description" class="mt-2 text-sm leading-6 text-[var(--qb-muted)]">
-          The saved address for {{ deletingAddress.full_name }} will be removed.
-        </p>
-        <div class="mt-6 flex justify-end gap-3">
-          <button type="button" (click)="cancelDelete()" [disabled]="busyAddressId() !== null" class="min-h-11 rounded-xl border border-[var(--qb-border)] px-4 text-sm font-semibold text-[var(--qb-ink)] disabled:opacity-50">
-            Cancel
-          </button>
-          <button type="button" (click)="deleteAddress()" [disabled]="busyAddressId() !== null" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-red-700 px-4 text-sm font-semibold text-white disabled:opacity-50">
-            @if (busyAddressId() === deletingAddress.id) {
-              <span class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
-              Deleting...
-            } @else {
-              Delete address
-            }
-          </button>
-        </div>
-      </section>
-    </div>
-  }
+        </section>
+      </div>
+    }
+  </div>
 </div>

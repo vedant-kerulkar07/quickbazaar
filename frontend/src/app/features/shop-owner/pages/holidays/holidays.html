@@ -1,32 +1,307 @@
-<div class="space-y-5">
-  <header><h1 class="text-2xl font-bold text-[#252525]">Shop Holidays</h1><p class="mt-1 text-sm text-gray-500">Plan upcoming closures and special dates.</p></header>
-  @if (error()) { <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error() }}</div> }
-  @if (message()) { <div role="status" class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">{{ message() }}</div> }
-  @if (shops().length > 1) { <label class="block max-w-lg text-sm font-medium">Shop<select [value]="shopId()" (change)="selectShop(+$any($event.target).value)" class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] bg-white px-3">@for (shop of shops(); track shop.id) { <option [value]="shop.id">{{ shop.shop_name }}</option> }</select></label> }
-  <form (ngSubmit)="save()" class="grid gap-3 rounded-xl border border-[#E8EAE5] bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
-    <label class="text-sm font-medium">Start date<input type="date" name="start_date" [(ngModel)]="start_date" required class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3" /></label>
-    <label class="text-sm font-medium">End date<input type="date" name="end_date" [(ngModel)]="end_date" [min]="start_date" required class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3" /></label>
-    <label class="text-sm font-medium sm:col-span-2">Reason (optional)<input name="reason" [(ngModel)]="reason" maxlength="255" class="mt-1 min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3" /></label>
-    <div class="flex gap-2 sm:col-span-2 lg:col-span-4">
-      <button type="submit" [disabled]="isSaving()" class="min-h-11 rounded-lg bg-[#168B45] px-5 text-sm font-semibold text-white disabled:opacity-60">{{ editingId() ? 'Update holiday' : 'Add holiday' }}</button>
-      @if (editingId()) { <button type="button" (click)="resetForm()" class="min-h-11 rounded-lg border border-[#E8EAE5] px-5 text-sm font-semibold">Cancel edit</button> }
+<div class="min-h-dvh space-y-6 bg-[#FAF8F1] p-3 sm:p-5 lg:p-7">
+
+  <!-- Header -->
+  <header>
+    <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#168B45]">
+      Shop schedule
+    </p>
+    <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-[#123B32] sm:text-3xl">
+      Shop Holidays
+    </h1>
+    <p class="mt-1 text-sm text-gray-500">
+      Plan shop closures and special dates so customers know when you're unavailable.
+    </p>
+  </header>
+
+  <!-- Alerts -->
+  @if (error()) {
+    <div role="alert" class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" class="mt-0.5 size-5 shrink-0">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M12 8v4m0 4h.01"/>
+      </svg>
+      <p>{{ error() }}</p>
     </div>
-  </form>
-  @if (isLoading()) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-sm text-gray-500">Loading holidays...</div> }
-  @else if (!holidays().length) { <div class="rounded-xl border border-[#E8EAE5] bg-white p-8 text-center text-sm text-gray-500">No holidays scheduled.</div> }
-  @else {
-    <section class="space-y-3">
-      @for (holiday of holidays(); track holiday.id) {
-        <article class="flex flex-col gap-3 rounded-xl border border-[#E8EAE5] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div><h2 class="font-semibold">{{ holiday.start_date | date:'mediumDate' }}@if (holiday.end_date.slice(0, 10) !== holiday.start_date.slice(0, 10)) { – {{ holiday.end_date | date:'mediumDate' }} }</h2><p class="mt-1 text-sm text-gray-500">{{ holiday.reason || 'No reason provided' }}</p></div>
-          <div class="flex flex-wrap gap-2">
-            <span class="rounded-full bg-gray-100 px-3 py-1 text-xs">{{ holiday.is_active ? 'Active' : 'Inactive' }}</span>
-            <button type="button" (click)="toggle(holiday)" class="min-h-10 rounded-lg border border-[#E8EAE5] px-3 text-sm">{{ holiday.is_active ? 'Deactivate' : 'Activate' }}</button>
-            <button type="button" (click)="edit(holiday)" class="min-h-10 rounded-lg border border-[#E8EAE5] px-3 text-sm">Edit</button>
-            <button type="button" (click)="remove(holiday)" class="min-h-10 rounded-lg border border-red-200 px-3 text-sm text-red-700">Delete</button>
-          </div>
-        </article>
-      }
+  }
+
+  @if (message()) {
+    <div role="status" class="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" class="mt-0.5 size-5 shrink-0">
+        <path d="m5 12 4 4L19 6"/>
+      </svg>
+      <p>{{ message() }}</p>
+    </div>
+  }
+
+  <!-- Shop selector -->
+  @if (shops().length > 1) {
+    <section class="rounded-2xl border border-[#E8EAE5] bg-white p-4 shadow-sm sm:p-5">
+      <label class="block max-w-lg">
+        <span class="text-sm font-bold text-[#123B32]">Select shop</span>
+        <span class="mt-1 block text-xs text-gray-500">
+          Manage holiday dates for a specific shop.
+        </span>
+        <select
+          [value]="shopId()"
+          (change)="selectShop(+$any($event.target).value)"
+          class="mt-3 min-h-11 w-full rounded-xl border border-[#DCE4D9] bg-[#FAF8F1] px-3 text-sm text-[#252525] outline-none focus:border-[#315C36] focus:ring-2 focus:ring-[#C8E56A]/50"
+        >
+          @for (shop of shops(); track shop.id) {
+            <option [value]="shop.id">{{ shop.shop_name }}</option>
+          }
+        </select>
+      </label>
     </section>
   }
+
+  <!-- Add / Edit holiday -->
+  <section class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm">
+    <div class="flex items-center gap-3 border-b border-[#E8EAE5] bg-[#F6F8F1] p-4 sm:p-5">
+      <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#E7F0DF] text-[#315C36]">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.8" class="size-6">
+          <rect x="3" y="5" width="18" height="16" rx="2"/>
+          <path d="M16 3v4M8 3v4M3 10h18m-9 4v4m-2-2h4"/>
+        </svg>
+      </div>
+
+      <div>
+        <h2 class="font-bold text-[#123B32]">
+          {{ editingId() ? 'Edit holiday' : 'Schedule a holiday' }}
+        </h2>
+        <p class="mt-1 text-xs text-gray-500">
+          Set the dates when your shop will be closed.
+        </p>
+      </div>
+    </div>
+
+    <form (ngSubmit)="save()" class="space-y-5 p-4 sm:p-5">
+
+      <div class="grid gap-4 sm:grid-cols-2">
+
+        <label class="block">
+          <span class="text-sm font-semibold text-[#252525]">
+            Start date <span class="text-red-500">*</span>
+          </span>
+          <input
+            type="date"
+            name="start_date"
+            [(ngModel)]="start_date"
+            required
+            class="mt-2 min-h-12 w-full rounded-xl border border-[#DCE4D9] bg-[#FAF8F1] px-3 text-sm outline-none transition focus:border-[#315C36] focus:ring-2 focus:ring-[#C8E56A]/50"
+          />
+          <span class="mt-1 block text-xs text-gray-400">
+            First day of closure
+          </span>
+        </label>
+
+        <label class="block">
+          <span class="text-sm font-semibold text-[#252525]">
+            End date <span class="text-red-500">*</span>
+          </span>
+          <input
+            type="date"
+            name="end_date"
+            [(ngModel)]="end_date"
+            [min]="start_date"
+            required
+            class="mt-2 min-h-12 w-full rounded-xl border border-[#DCE4D9] bg-[#FAF8F1] px-3 text-sm outline-none transition focus:border-[#315C36] focus:ring-2 focus:ring-[#C8E56A]/50"
+          />
+          <span class="mt-1 block text-xs text-gray-400">
+            Last day of closure
+          </span>
+        </label>
+
+        <label class="block sm:col-span-2">
+          <span class="text-sm font-semibold text-[#252525]">
+            Reason <span class="font-normal text-gray-400">(optional)</span>
+          </span>
+          <input
+            type="text"
+            name="reason"
+            [(ngModel)]="reason"
+            maxlength="255"
+            placeholder="e.g. Festival, maintenance, annual holiday..."
+            class="mt-2 min-h-12 w-full rounded-xl border border-[#DCE4D9] bg-[#FAF8F1] px-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-[#315C36] focus:ring-2 focus:ring-[#C8E56A]/50"
+          />
+        </label>
+
+      </div>
+
+      <div class="flex flex-col-reverse gap-2 border-t border-[#E8EAE5] pt-4 sm:flex-row sm:justify-end">
+
+        @if (editingId()) {
+          <button
+            type="button"
+            (click)="resetForm()"
+            [disabled]="isSaving()"
+            class="min-h-11 rounded-xl border border-[#DCE4D9] px-5 text-sm font-bold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+          >
+            Cancel
+          </button>
+        }
+
+        <button
+          type="submit"
+          [disabled]="isSaving()"
+          class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#123B32] px-6 text-sm font-bold !text-white shadow-sm transition hover:bg-[#1B5143] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          @if (isSaving()) {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" class="size-4 animate-spin">
+              <circle cx="12" cy="12" r="9" opacity=".25"/>
+              <path d="M21 12a9 9 0 0 0-9-9"/>
+            </svg>
+            Saving...
+          }
+          @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" class="size-4">
+              <path d="M12 5v14m-7-7h14"/>
+            </svg>
+            {{ editingId() ? 'Update holiday' : 'Add holiday' }}
+          }
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Holiday list -->
+  <section class="space-y-4">
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-extrabold text-[#123B32]">Scheduled holidays</h2>
+        <p class="mt-1 text-xs text-gray-500">
+          Manage existing shop closure dates.
+        </p>
+      </div>
+
+      @if (!isLoading()) {
+        <span class="rounded-full bg-[#E7F0DF] px-3 py-1.5 text-xs font-bold text-[#315C36]">
+          {{ holidays().length }} scheduled
+        </span>
+      }
+    </div>
+
+    @if (isLoading()) {
+      <div class="space-y-3">
+        @for (item of [1, 2, 3]; track item) {
+          <div class="animate-pulse rounded-2xl border border-[#E8EAE5] bg-white p-5">
+            <div class="h-4 w-40 rounded bg-gray-100"></div>
+            <div class="mt-3 h-3 w-56 rounded bg-gray-100"></div>
+            <div class="mt-5 h-9 w-32 rounded bg-gray-100"></div>
+          </div>
+        }
+      </div>
+    }
+
+    @else if (!holidays().length) {
+      <div class="rounded-2xl border border-dashed border-[#D9DED5] bg-white px-5 py-14 text-center">
+        <div class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#F0F5E8] text-[#315C36]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" class="size-8">
+            <rect x="3" y="5" width="18" height="16" rx="2"/>
+            <path d="M16 3v4M8 3v4M3 10h18"/>
+          </svg>
+        </div>
+        <h3 class="mt-4 font-bold text-[#123B32]">No holidays scheduled</h3>
+        <p class="mx-auto mt-1 max-w-sm text-sm text-gray-500">
+          Your shop has no scheduled holidays. Add a closure date above when needed.
+        </p>
+      </div>
+    }
+
+    @else {
+      <div class="space-y-3">
+        @for (holiday of holidays(); track holiday.id) {
+          <article class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm transition hover:border-[#C8D9C4] hover:shadow-md">
+
+            <div class="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+
+              <!-- Date and reason -->
+              <div class="flex min-w-0 items-start gap-3">
+                <div class="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-[#F0F5E8] text-[#315C36]">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.8" class="size-6">
+                    <rect x="3" y="5" width="18" height="16" rx="2"/>
+                    <path d="M16 3v4M8 3v4M3 10h18"/>
+                  </svg>
+                </div>
+
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="break-words font-bold text-[#123B32]">
+                      {{ holiday.start_date | date:'mediumDate' }}
+                      @if (holiday.end_date.slice(0, 10) !== holiday.start_date.slice(0, 10)) {
+                        <span class="font-medium text-gray-400">—</span>
+                        {{ holiday.end_date | date:'mediumDate' }}
+                      }
+                    </h3>
+
+                    <span
+                      class="rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide"
+                      [class.bg-green-50]="holiday.is_active"
+                      [class.text-green-700]="holiday.is_active"
+                      [class.bg-gray-100]="!holiday.is_active"
+                      [class.text-gray-600]="!holiday.is_active"
+                    >
+                      {{ holiday.is_active ? 'Active' : 'Inactive' }}
+                    </span>
+                  </div>
+
+                  <p class="mt-1 break-words text-sm text-gray-500">
+                    {{ holiday.reason || 'No reason provided' }}
+                  </p>
+                </div>
+              </div>
+
+              <!-- Actions -->
+              <div class="flex flex-wrap gap-2 sm:justify-end">
+
+                <button
+                  type="button"
+                  (click)="toggle(holiday)"
+                  class="min-h-10 flex-1 rounded-xl border border-[#DCE4D9] px-3 text-xs font-bold text-[#123B32] transition hover:bg-[#F0F5E8] sm:flex-none"
+                >
+                  {{ holiday.is_active ? 'Deactivate' : 'Activate' }}
+                </button>
+
+                <button
+                  type="button"
+                  (click)="edit(holiday)"
+                  class="min-h-10 flex-1 rounded-xl border border-[#DCE4D9] px-3 text-xs font-bold text-[#123B32] transition hover:bg-[#F0F5E8] sm:flex-none"
+                >
+                  <span class="inline-flex items-center justify-center gap-1.5">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="1.8" class="size-4">
+                      <path d="m15 5 4 4M4 20l4-.8L19 8a2.8 2.8 0 0 0-4-4L4 15l-0 5Z"/>
+                    </svg>
+                    Edit
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  (click)="remove(holiday)"
+                  class="min-h-10 flex-1 rounded-xl border border-red-200 px-3 text-xs font-bold text-red-700 transition hover:bg-red-50 sm:flex-none"
+                >
+                  <span class="inline-flex items-center justify-center gap-1.5">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="1.8" class="size-4">
+                      <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>
+                    </svg>
+                    Delete
+                  </span>
+                </button>
+
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
 </div>

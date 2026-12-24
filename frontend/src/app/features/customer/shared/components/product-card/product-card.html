@@ -1,53 +1,81 @@
-<article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+
+<article
+  class="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
+>
   <a
     [routerLink]="['/customer/product', product.product_id]"
-    class="group block min-w-0"
+    class="block min-w-0"
     [attr.aria-label]="'View ' + product.product_name + ' details'"
   >
-    <div class="relative aspect-square overflow-hidden bg-[var(--qb-surface-muted)]">
+    <!-- Compact product image -->
+    <div class="relative h-36 w-full overflow-hidden bg-white sm:h-40 lg:h-44">
       @if (product.product_image && !imageFailed()) {
         <img
           [src]="product.product_image"
           [alt]="product.product_name"
           loading="lazy"
           (error)="onImageError()"
-          class="h-full w-full object-contain p-3 transition duration-300 group-hover:scale-105 sm:p-5"
+          class="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
         />
       } @else {
-        <div class="flex h-full items-center justify-center text-[var(--qb-primary)]/45">
-          <svg viewBox="0 0 24 24" fill="none" class="size-12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m4 7 8-4 8 4-8 4-8-4Z"/>
-            <path d="M4 7v10l8 4 8-4V7"/>
-            <path d="M12 11v10"/>
+        <div class="absolute inset-0 flex items-center justify-center bg-[var(--qb-surface-muted)] !text-[var(--qb-primary)]">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            class="size-14 sm:size-16"
+            stroke="currentColor"
+            stroke-width="1.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m4 7 8-4 8 4-8 4-8-4Z" />
+            <path d="M4 7v10l8 4 8-4V7" />
+            <path d="M12 11v10" />
           </svg>
         </div>
       }
+
+      @if (product.stock_quantity <= 0) {
+        <span class="absolute left-2 top-2 z-10 rounded-full bg-gray-900/90 px-3 py-1 text-[10px] font-bold !!text-white">
+          Out of stock
+        </span>
+      }
     </div>
 
-    <div class="min-w-0 px-3 pt-3 sm:px-4 sm:pt-4">
-      <p class="truncate text-[11px] font-medium text-[var(--qb-muted)] sm:text-xs">
-        {{ product.unit }} <span aria-hidden="true">·</span> {{ product.shop_name }}
+    <!-- Compact product details -->
+    <div class="min-w-0 px-3 pt-2.5 sm:px-4 sm:pt-3">
+      <p class="truncate text-[11px] font-medium !text-[var(--qb-muted)] sm:text-xs">
+        {{ product.shop_name }}
       </p>
-      <h2 class="mt-1 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-[var(--qb-ink)] sm:text-[15px]">
+
+      <h2 class="mt-1 line-clamp-2 text-sm font-bold leading-5 !text-[var(--qb-ink)] sm:text-base">
         {{ product.product_name }}
       </h2>
+
+      <p class="mt-1 text-xs !text-[var(--qb-muted)]">
+        {{ product.unit }}
+      </p>
     </div>
   </a>
 
-  <div class="mt-auto px-3 pb-3 pt-2 sm:px-4 sm:pb-4">
-    <div class="flex min-h-8 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <span class="text-sm font-bold text-[var(--qb-primary)] sm:text-base">
+  <!-- Price and cart action -->
+  <div class="mt-auto px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4">
+    <div class="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1">
+      <span class="text-base font-extrabold !text-[#123B32] sm:text-lg">
         {{ product.selling_price | currency:'INR':'symbol':'1.0-2' }}
       </span>
+
       @if (product.selling_price < product.price) {
-        <span class="text-xs text-[var(--qb-muted)] line-through">
+        <span class="text-xs !text-[var(--qb-muted)] line-through">
           {{ product.price | currency:'INR':'symbol':'1.0-2' }}
         </span>
       }
     </div>
 
+    <!-- Quantity stepper -->
     @if (cartItem(); as item) {
-      <div class="mt-2 flex justify-center">
+      <div class="mt-2.5 flex justify-center">
         <app-quantity-stepper
           [quantity]="item.quantity"
           [max]="product.stock_quantity"
@@ -56,37 +84,45 @@
         />
       </div>
     } @else {
-    <button
-      type="button"
-      (click)="addToCart()"
-      [disabled]="isAdding() || product.stock_quantity <= 0"
-      [attr.aria-label]="'Add ' + product.product_name + ' to cart'"
-      class="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[var(--qb-primary)] px-2 text-xs font-semibold text-white transition hover:bg-[var(--qb-primary-strong)] disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
-    >
-      @if (isAdding()) {
-        <span class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
-        <span>Adding</span>
-      } @else if (product.stock_quantity <= 0) {
-        <span>Unavailable</span>
-      } @else {
-        <svg viewBox="0 0 24 24" fill="none" class="size-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 3h2l2.5 12.5a2 2 0 0 0 2 1.5h7.8a2 2 0 0 0 2-1.5L21 8H6"/>
-          <path d="M10 21h.01M18 21h.01"/>
-          <path d="M13 5v6M10 8h6"/>
-        </svg>
-        <span class="sm:hidden">Add</span>
-        <span class="hidden sm:inline">Add to cart</span>
-      }
-    </button>
+      <button
+        type="button"
+        (click)="addToCart()"
+        [disabled]="isAdding() || product.stock_quantity <= 0"
+        [attr.aria-label]="'Add ' + product.product_name + ' to cart'"
+        class="mt-2.5 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#123B32] bg-[#123B32] px-3 text-sm font-bold !!text-white shadow-sm transition hover:border-[#0D2B25] hover:bg-[#0D2B25] active:scale-[0.98] disabled:cursor-not-allowed disabled:border-gray-400 disabled:bg-gray-400 disabled:!!text-white disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E97C4B] focus-visible:ring-offset-2"
+      >
+        @if (isAdding()) {
+          <span class="size-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
+          <span class="!!text-white">Adding...</span>
+        } @else if (product.stock_quantity <= 0) {
+          <span class="!!text-white">Unavailable</span>
+        } @else {
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            class="size-4 shrink-0 !!text-white"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 3h2l2.5 12.5a2 2 0 0 0 2 1.5h7.8a2 2 0 0 0 2-1.5L21 8H6" />
+            <path d="M13 5v6M10 8h6" />
+          </svg>
+          <span class="!!text-white">Add to cart</span>
+        }
+      </button>
     }
 
     @if (successMessage()) {
-      <p class="mt-2 text-[11px] leading-4 text-[var(--qb-primary)]" role="status" aria-live="polite">
+      <p class="mt-2 text-center text-xs font-semibold !text-[#123B32]" role="status">
         {{ successMessage() }}
       </p>
     }
+
     @if (errorMessage()) {
-      <p class="mt-2 text-[11px] leading-4 text-red-700" role="alert">
+      <p class="mt-2 text-center text-xs font-medium !text-red-700" role="alert">
         {{ errorMessage() }}
       </p>
     }

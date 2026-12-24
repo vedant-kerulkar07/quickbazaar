@@ -12,14 +12,25 @@ import { ShopOwnerService } from '../../services/shop-owner.service';
 })
 export class ShopOwnerOrdersComponent implements OnInit {
   private readonly owner = inject(ShopOwnerService);
+
   readonly isLoading = signal(true);
   readonly isDetailsLoading = signal(false);
+
   readonly error = signal('');
   readonly message = signal('');
+
   readonly orders = signal<Order[]>([]);
   readonly shops = signal<Shop[]>([]);
-  readonly pagination = signal({ total: 0, page: 1, limit: 10, totalPages: 0 });
+
+  readonly pagination = signal({
+    total: 0,
+    page: 1,
+    limit: 10,
+    totalPages: 0,
+  });
+
   readonly selectedOrder = signal<Order | null>(null);
+
   search = '';
   status = '';
   shopId = '';
@@ -42,6 +53,7 @@ export class ShopOwnerOrdersComponent implements OnInit {
   load(page = 1): void {
     this.isLoading.set(true);
     this.error.set('');
+
     this.owner.getOrders({
       page,
       limit: 10,
@@ -50,46 +62,92 @@ export class ShopOwnerOrdersComponent implements OnInit {
       search: this.search.trim() || undefined,
       dateFrom: this.dateFrom || undefined,
       dateTo: this.dateTo || undefined,
-    }).pipe(finalize(() => this.isLoading.set(false))).subscribe({
+    }).pipe(
+      finalize(() => this.isLoading.set(false)),
+    ).subscribe({
       next: (response) => {
         this.orders.set(response.data);
         this.pagination.set(response.pagination);
       },
-      error: (error) => this.error.set(error.error?.message || 'Unable to load orders.'),
+      error: (error) => {
+        this.error.set(error.error?.message || 'Unable to load orders.');
+      },
     });
   }
 
+  applyFilters(): void {
+    if (this.dateFrom && this.dateTo && this.dateFrom > this.dateTo) {
+      this.error.set('The start date cannot be after the end date.');
+      return;
+    }
+
+    this.load(1);
+  }
+
+  clearFilters(): void {
+    this.search = '';
+    this.status = '';
+    this.shopId = '';
+    this.dateFrom = '';
+    this.dateTo = '';
+    this.load(1);
+  }
+
   openDetails(order: Order): void {
+    this.selectedOrder.set(order);
     this.isDetailsLoading.set(true);
     this.error.set('');
-    this.owner.getOrder(order.shop_order_id).pipe(finalize(() => this.isDetailsLoading.set(false))).subscribe({
-      next: ({ data }) => this.selectedOrder.set(data),
-      error: (error) => this.error.set(error.error?.message || 'Unable to load order details.'),
+
+    this.owner.getOrder(order.shop_order_id).pipe(
+      finalize(() => this.isDetailsLoading.set(false)),
+    ).subscribe({
+      next: ({ data }) => {
+        // Ignore a late response if the drawer was closed or another order opened.
+        if (this.selectedOrder()?.shop_order_id === order.shop_order_id) {
+          this.selectedOrder.set(data);
+        }
+      },
+      error: (error) => {
+        if (this.selectedOrder()?.shop_order_id === order.shop_order_id) {
+          this.error.set(error.error?.message || 'Unable to load order details.');
+        }
+      },
     });
   }
 
   closeDetails(): void {
     this.selectedOrder.set(null);
+    this.isDetailsLoading.set(false);
   }
 
   updateStatus(order: Order, status: string): void {
     const action = status === 'cancelled' ? 'Reject/cancel' : 'Update';
-    if (!window.confirm(`${action} order ${order.shop_order_number}?`)) return;
+
+    if (!window.confirm(`${action} order ${order.shop_order_number}?`)) {
+      return;
+    }
+
     this.error.set('');
     this.message.set('');
+
     this.owner.updateOrderStatus(order.shop_order_id, status).subscribe({
       next: ({ message }) => {
         this.message.set(message);
         this.load(this.pagination().page);
+
         if (this.selectedOrder()?.shop_order_id === order.shop_order_id) {
           this.closeDetails();
         }
       },
-      error: (error) => this.error.set(error.error?.message || 'Unable to update order.'),
+      error: (error) => {
+        this.error.set(error.error?.message || 'Unable to update order.');
+      },
     });
   }
 
   pageChange(page: number): void {
-    if (page >= 1 && page <= this.pagination().totalPages) this.load(page);
+    if (page >= 1 && page <= this.pagination().totalPages) {
+      this.load(page);
+    }
   }
 }
