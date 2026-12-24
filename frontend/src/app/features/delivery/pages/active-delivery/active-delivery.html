@@ -216,17 +216,41 @@
             </div>
           </div>
 
-          <div class="mt-5 flex min-h-36 flex-col items-center justify-center rounded-xl border border-dashed border-[#DCE9D9] bg-[#F7FAF4] px-5 py-7 text-center">
-            <div class="flex size-12 items-center justify-center rounded-full bg-white text-2xl shadow-sm">
-              📍
+          @if (gps.latitude(); as partnerLatitude) {
+            @if (gps.longitude(); as partnerLongitude) {
+              @if (active.delivery_status === 'picked_up' || active.delivery_status === 'in_transit') {
+                @if (active.delivery_latitude && active.delivery_longitude) {
+                  <app-delivery-map
+                    class="mt-5 block"
+                    [latitude]="partnerLatitude"
+                    [longitude]="partnerLongitude"
+                    [destinationLatitude]="$any(active.delivery_latitude)"
+                    [destinationLongitude]="$any(active.delivery_longitude)"
+                    [shopLatitude]="$any(active.shop_latitude)"
+                    [shopLongitude]="$any(active.shop_longitude)" />
+                } @else {
+                  <div class="mt-5 flex min-h-36 items-center justify-center rounded-xl border border-dashed border-amber-200 bg-amber-50 p-5 text-center text-sm text-amber-800">
+                    Customer delivery coordinates are unavailable.
+                  </div>
+                }
+              } @else if (active.shop_latitude && active.shop_longitude) {
+                <app-delivery-map
+                  class="mt-5 block"
+                  [latitude]="partnerLatitude"
+                  [longitude]="partnerLongitude"
+                  [destinationLatitude]="$any(active.shop_latitude)"
+                  [destinationLongitude]="$any(active.shop_longitude)" />
+              } @else {
+                <div class="mt-5 flex min-h-36 items-center justify-center rounded-xl border border-dashed border-amber-200 bg-amber-50 p-5 text-center text-sm text-amber-800">
+                  Shop coordinates are unavailable.
+                </div>
+              }
+            }
+          } @else {
+            <div class="mt-5 flex min-h-36 items-center justify-center rounded-xl border border-dashed border-[#DCE9D9] bg-[#F7FAF4] p-5 text-center text-sm text-gray-500">
+              Waiting for your GPS location.
             </div>
-            <h3 class="mt-3 font-bold text-[#123B32]">
-              Open shop location
-            </h3>
-            <p class="mt-1 max-w-sm text-sm leading-6 text-gray-500">
-              Use navigation to find the shop's pickup location. Live route visualization is shown only when a map provider is configured.
-            </p>
-          </div>
+          }
 
           <a
             [href]="navigationUrl(active)"

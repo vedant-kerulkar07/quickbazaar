@@ -24,6 +24,8 @@ export class DeliveryMapComponent implements OnChanges, OnDestroy {
   @Input() longitude: number | null = null;
   @Input() destinationLatitude: number | null = null;
   @Input() destinationLongitude: number | null = null;
+  @Input() shopLatitude: number | null = null;
+  @Input() shopLongitude: number | null = null;
 
   readonly tileUrl = (
     globalThis as typeof globalThis & { QUICKBAZAAR_MAP_TILE_URL?: string }
@@ -32,6 +34,9 @@ export class DeliveryMapComponent implements OnChanges, OnDestroy {
   private map: import('leaflet').Map | null = null;
   private partnerMarker: import('leaflet').Marker | null = null;
   private destinationMarker: import('leaflet').Marker | null = null;
+  private shopMarker: import('leaflet').Marker | null = null;
+  private routeLine: import('leaflet').Polyline | null = null;
+  private animationFrame: number | null = null;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.tileUrl) {
@@ -40,6 +45,10 @@ export class DeliveryMapComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.animationFrame !== null) {
+      cancelAnimationFrame(this.animationFrame);
+      this.animationFrame = null;
+    }
     this.map?.remove();
     this.map = null;
   }
@@ -60,7 +69,7 @@ export class DeliveryMapComponent implements OnChanges, OnDestroy {
 
     const partnerIcon = L.divIcon({
       className: '',
-      html: '<div style="width:34px;height:34px;border-radius:50%;background:#123B32;border:4px solid #C8E56A;box-shadow:0 4px 12px rgba(18,59,50,.35)"></div>',
+      html: '<div style="display:flex;width:38px;height:38px;align-items:center;justify-content:center;border-radius:50%;background:#123B32;border:4px solid #C8E56A;box-shadow:0 4px 12px rgba(18,59,50,.35);color:white;font-size:20px">🛵</div>',
       iconSize: [34, 34],
       iconAnchor: [17, 17],
     });
@@ -68,11 +77,27 @@ export class DeliveryMapComponent implements OnChanges, OnDestroy {
     if (this.latitude !== null && this.longitude !== null) {
       const position = L.latLng(this.latitude, this.longitude);
       if (this.partnerMarker) {
-        this.partnerMarker.setLatLng(position);
+        this.animatePartnerMarker(position);
       } else {
         this.partnerMarker = L.marker(position, { icon: partnerIcon })
           .addTo(this.map)
           .bindPopup('Delivery partner');
+      }
+    }
+
+    if (this.shopLatitude !== null && this.shopLongitude !== null) {
+      const position = L.latLng(this.shopLatitude, this.shopLongitude);
+      if (this.shopMarker) {
+        this.shopMarker.setLatLng(position);
+      } else {
+        this.shopMarker = L.marker(position, {
+          icon: L.divIcon({
+            className: '',
+            html: '<div style="display:flex;width:32px;height:32px;align-items:center;justify-content:center;border-radius:8px;background:#168B45;border:3px solid white;box-shadow:0 3px 10px rgba(18,59,50,.28);font-size:16px">🏪</div>',
+            iconSize: [32, 32],
+            iconAnchor: [16, 16],
+          }),
+        }).addTo(this.map).bindPopup('Shop');
       }
     }
 
@@ -89,13 +114,63 @@ export class DeliveryMapComponent implements OnChanges, OnDestroy {
 
     const points: import('leaflet').LatLng[] = [];
     if (this.latitude !== null && this.longitude !== null) points.push(L.latLng(this.latitude, this.longitude));
+    if (this.shopLatitude !== null && this.shopLongitude !== null) {
+      points.push(L.latLng(this.shopLatitude, this.shopLongitude));
+    }
     if (this.destinationLatitude !== null && this.destinationLongitude !== null) {
       points.push(L.latLng(this.destinationLatitude, this.destinationLongitude));
+    }
+    const linePoints: import('leaflet').LatLng[] = [];
+    if (this.latitude !== null && this.longitude !== null) {
+      linePoints.push(L.latLng(this.latitude, this.longitude));
+    }
+    if (this.destinationLatitude !== null && this.destinationLongitude !== null) {
+      linePoints.push(L.latLng(this.destinationLatitude, this.destinationLongitude));
+    } else if (this.shopLatitude !== null && this.shopLongitude !== null) {
+      linePoints.push(L.latLng(this.shopLatitude, this.shopLongitude));
+    }
+    if (linePoints.length === 2) {
+      if (this.routeLine) {
+        this.routeLine.setLatLngs(linePoints);
+      } else {
+        this.routeLine = L.polyline(linePoints, {
+          color: '#168B45',
+          weight: 5,
+          opacity: 0.85,
+          dashArray: '10 8',
+        }).addTo(this.map);
+      }
+    } else if (this.routeLine) {
+      this.routeLine.remove();
+      this.routeLine = null;
     }
     if (points.length === 1) {
       this.map.setView(points[0], 16);
     } else if (points.length > 1) {
       this.map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 16 });
     }
+    window.setTimeout(() => this.map?.invalidateSize(), 0);
+  }
+
+  private animatePartnerMarker(destination: import('leaflet').LatLng): void {
+    if (!this.partnerMarker) return;
+    const start = this.partnerMarker.getLatLng();
+    const startedAt = performance.now();
+    if (this.animationFrame !== null) cancelAnimationFrame(this.animationFrame);
+
+    const animate = (now: number) => {
+      const progress = Math.min((now - startedAt) / 800, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      this.partnerMarker?.setLatLng([
+        start.lat + (destination.lat - start.lat) * eased,
+        start.lng + (destination.lng - start.lng) * eased,
+      ]);
+      if (progress < 1) {
+        this.animationFrame = requestAnimationFrame(animate);
+      } else {
+        this.animationFrame = null;
+      }
+    };
+    this.animationFrame = requestAnimationFrame(animate);
   }
 }

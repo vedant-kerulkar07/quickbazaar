@@ -55,6 +55,12 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
   );
   readonly latestLocation = computed(() => {
     const tracking = this.tracking();
+    if (
+      !tracking ||
+      !['picked_up', 'in_transit'].includes(tracking.delivery_status)
+    ) {
+      return null;
+    }
     const currentCoordinates = tracking
       ? this.parseCoordinates(
           tracking.current_latitude,
@@ -176,6 +182,14 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
             return;
           }
           this.tracking.set(response.data);
+          if (
+            this.isTerminalStatus(response.data) ||
+            !['picked_up', 'in_transit'].includes(response.data.delivery_status)
+          ) {
+            if (this.isTerminalStatus(response.data)) this.stopPolling();
+          } else if (!this.pollingSubscription && document.visibilityState === 'visible') {
+            this.startPolling();
+          }
         },
         error: (error: unknown) => {
           if (this.redirectToLogin(error)) {
@@ -255,12 +269,22 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
       return;
     }
     const tracking = this.tracking();
-    if (tracking && this.isTerminalStatus(tracking)) {
+    if (tracking && (
+      this.isTerminalStatus(tracking) ||
+      !['picked_up', 'in_transit'].includes(tracking.delivery_status)
+    )) {
       return;
     }
     this.pollingSubscription = interval(7000).subscribe(() => {
       const current = this.tracking();
       if (current && this.isTerminalStatus(current)) {
+        this.stopPolling();
+        return;
+      }
+      if (
+        current &&
+        !['picked_up', 'in_transit'].includes(current.delivery_status)
+      ) {
         this.stopPolling();
         return;
       }

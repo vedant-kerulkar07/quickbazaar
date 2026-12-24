@@ -5,10 +5,11 @@ import { finalize } from 'rxjs';
 import { DeliveryService } from '../../services/delivery.service';
 import { DeliveryGpsService } from '../../services/delivery-gps.service';
 import { DeliveryOrder } from '../../models/delivery.model';
+import { DeliveryMapComponent } from '../../../customer/tracking/components/delivery-map/delivery-map';
 
 @Component({
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, DeliveryMapComponent],
   templateUrl: './active-delivery.html',
 })
 export class ActiveDeliveryComponent implements OnInit, OnDestroy {
@@ -28,7 +29,7 @@ export class ActiveDeliveryComponent implements OnInit, OnDestroy {
     else this.loadActive();
   }
   ngOnDestroy(): void {
-    this.gps.stop();
+    // The GPS service remains active while navigating inside the delivery portal.
   }
 
   loadActive(): void {
@@ -45,7 +46,15 @@ export class ActiveDeliveryComponent implements OnInit, OnDestroy {
   load(orderId: number): void {
     this.isLoading.set(true);
     this.delivery.getOrder(orderId).pipe(finalize(() => this.isLoading.set(false))).subscribe({
-      next: (response) => this.order.set(response.data),
+      next: (response) => {
+        this.order.set(response.data);
+        if (
+          ['accepted', 'picked_up', 'in_transit'].includes(response.data.delivery_status) &&
+          this.gps.status() === 'inactive'
+        ) {
+          void this.gps.goOnline();
+        }
+      },
       error: (error) => this.errorMessage.set(error.error?.message || 'Unable to load delivery.'),
     });
   }
@@ -69,6 +78,9 @@ export class ActiveDeliveryComponent implements OnInit, OnDestroy {
     request.pipe(finalize(() => this.actionLoading.set(false))).subscribe({
       next: () => {
         this.successMessage.set(actionName === 'delivered' ? 'Delivery completed.' : 'Delivery status updated.');
+        if (actionName === 'delivered' || actionName === 'failed') {
+          this.gps.stop();
+        }
         this.load(order.shop_order_id);
       },
       error: (error) => this.errorMessage.set(error.error?.message || 'Unable to update delivery.'),

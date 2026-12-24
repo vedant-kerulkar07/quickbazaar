@@ -166,6 +166,7 @@ export const markMyOrderAsPickedUp = async (req, res) => {
             statusCode = 403;
         } else if (
             error.message === "ORDER_NOT_ACCEPTED" ||
+            error.message === "ORDER_NOT_READY_FOR_PICKUP" ||
             error.message === "PICKUP_UPDATE_FAILED"
         ) {
             statusCode = 409;

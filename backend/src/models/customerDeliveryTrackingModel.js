@@ -31,21 +31,36 @@ export const getCustomerDeliveryTracking = async (
             o.delivery_latitude,
             o.delivery_longitude,
 
-            dp.current_latitude,
-            dp.current_longitude,
-            dp.location_updated_at,
+            s.latitude AS shop_latitude,
+            s.longitude AS shop_longitude,
 
             CASE
+                WHEN so.delivery_status IN ('picked_up', 'in_transit')
+                    THEN dp.current_latitude
+                ELSE NULL
+            END AS current_latitude,
+            CASE
+                WHEN so.delivery_status IN ('picked_up', 'in_transit')
+                    THEN dp.current_longitude
+                ELSE NULL
+            END AS current_longitude,
+            CASE
+                WHEN so.delivery_status IN ('picked_up', 'in_transit')
+                    THEN dp.location_updated_at
+                ELSE NULL
+            END AS location_updated_at,
+
+            CASE
+                WHEN so.delivery_status NOT IN ('picked_up', 'in_transit')
+                    THEN 'not_available'
                 WHEN dp.location_updated_at IS NULL
                     THEN 'not_available'
-
                 WHEN dp.location_updated_at >=
                     DATE_SUB(
                         CURRENT_TIMESTAMP,
                         INTERVAL 2 MINUTE
                     )
                     THEN 'live'
-
                 ELSE 'stale'
             END AS location_status
 
@@ -53,6 +68,9 @@ export const getCustomerDeliveryTracking = async (
 
         INNER JOIN orders o
             ON so.order_id = o.id
+
+        INNER JOIN shops s
+            ON so.shop_id = s.id
 
         LEFT JOIN users u
             ON so.delivery_boy_id = u.id
@@ -62,13 +80,6 @@ export const getCustomerDeliveryTracking = async (
 
         WHERE so.id = ?
         AND o.customer_id = ?
-
-        AND so.delivery_status IN (
-            'assigned',
-            'accepted',
-            'picked_up',
-            'in_transit'
-        )
 
         LIMIT 1`,
         [shopOrderId, customerId]
@@ -158,11 +169,15 @@ export const getCustomerDeliveryLocationHistory = async (
             ON dah.shop_order_id = l.shop_order_id
             AND dah.delivery_boy_id = l.delivery_boy_id
 
+         INNER JOIN shop_orders so
+            ON so.id = l.shop_order_id
+
          LEFT JOIN users u
             ON l.delivery_boy_id = u.id
 
          WHERE l.shop_order_id = ?
-
+         AND so.delivery_status IN ('picked_up', 'in_transit', 'delivered')
+         AND dah.assignment_status IN ('picked_up', 'in_transit', 'delivered')
          ORDER BY l.recorded_at ASC, l.id ASC
 
          LIMIT ?`,

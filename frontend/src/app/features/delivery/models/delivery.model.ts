@@ -33,6 +33,9 @@ export interface DeliveryOrder {
   delivery_city?: string;
   delivery_state?: string;
   delivery_postal_code?: string;
+  delivery_address_line?: string;
+  delivery_latitude?: number | string | null;
+  delivery_longitude?: number | string | null;
   notes?: string;
   items?: Array<Record<string, unknown>>;
   created_at?: string;

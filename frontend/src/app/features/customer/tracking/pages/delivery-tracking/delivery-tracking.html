@@ -97,14 +97,35 @@
       @if (latestLocation(); as position) {
       @if (destinationCoordinates(); as destination) {
       <app-delivery-map [latitude]="position.latitude" [longitude]="position.longitude"
-        [destinationLatitude]="destination.latitude" [destinationLongitude]="destination.longitude" />
+        [destinationLatitude]="destination.latitude" [destinationLongitude]="destination.longitude"
+        [shopLatitude]="$any(currentTracking.shop_latitude)"
+        [shopLongitude]="$any(currentTracking.shop_longitude)" />
       } @else {
       <app-delivery-map [latitude]="position.latitude" [longitude]="position.longitude" [destinationLatitude]="null"
-        [destinationLongitude]="null" />
+        [destinationLongitude]="null"
+        [shopLatitude]="$any(currentTracking.shop_latitude)"
+        [shopLongitude]="$any(currentTracking.shop_longitude)" />
       }
+      } @else if (currentTracking.delivery_status === 'assigned' || currentTracking.delivery_status === 'accepted') {
+      @if (currentTracking.shop_latitude && currentTracking.shop_longitude) {
+      <app-delivery-map [latitude]="null" [longitude]="null"
+        [destinationLatitude]="$any(currentTracking.shop_latitude)"
+        [destinationLongitude]="$any(currentTracking.shop_longitude)"
+        [shopLatitude]="$any(currentTracking.shop_latitude)"
+        [shopLongitude]="$any(currentTracking.shop_longitude)" />
       } @else {
-      <app-delivery-map [latitude]="null" [longitude]="null" [destinationLatitude]="null"
-        [destinationLongitude]="null" />
+      <div class="flex h-[360px] items-center justify-center rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface-muted)] p-6 text-center">
+        <p class="text-sm text-[var(--qb-muted)]">Shop coordinates are unavailable.</p>
+      </div>
+      }
+      } @else if (currentTracking.delivery_status === 'picked_up' || currentTracking.delivery_status === 'in_transit') {
+      <div class="flex h-[360px] items-center justify-center rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface-muted)] p-6 text-center">
+        <p class="text-sm font-semibold text-[var(--qb-muted)]">Waiting for the delivery partner's live GPS update.</p>
+      </div>
+      } @else {
+      <div class="flex h-[360px] items-center justify-center rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface-muted)] p-6 text-center">
+        <p class="text-sm text-[var(--qb-muted)]">Live tracking is not active for this order status.</p>
+      </div>
       }
 
       <div class="mt-4 rounded-xl bg-[#F7FAF4] p-4">

@@ -13,7 +13,8 @@ import {
     getDeliveryBoyPerformanceById,
     findDeliveryBoyByContact,
     resendDeliveryBoyInvitation,
-    getActiveDeliveryTracking
+    getActiveDeliveryTracking,
+    getActiveDeliveryCount
 } from "../models/deliveryBoyModel.js";
 
 import {
@@ -518,6 +519,16 @@ export const updateDeliveryBoyAvailabilityService = async (
             throw createError(
                 "A recent valid GPS location is required before going online.",
                 400
+            );
+        }
+    }
+
+    if (!isAvailable) {
+        const activeDeliveryCount = await getActiveDeliveryCount(deliveryBoyId);
+        if (activeDeliveryCount > 0) {
+            throw createError(
+                "You cannot go offline while you have an active delivery.",
+                409
             );
         }
     }

@@ -174,6 +174,8 @@ export class DeliveryGpsService {
     }
 
     this.onlineRequestInProgress = true;
+    this.trackingEnabled = true;
+    this.start();
     this.errorMessage.set('');
     this.status.set('requesting');
     this.statusMessage.set('Getting your current location...');
@@ -231,25 +233,33 @@ export class DeliveryGpsService {
   }
 
   async goOffline(): Promise<boolean> {
-    if (this.offlineRequestInProgress || this.onlineRequestInProgress) {
+    if (this.offlineRequestInProgress) {
       return false;
     }
 
     this.offlineRequestInProgress = true;
     this.errorMessage.set('');
 
+    const wasTracking = this.trackingEnabled;
+    this.stop();
+
     try {
       await firstValueFrom(
         this.delivery.updateAvailability(false)
       );
 
-      this.stop();
       return true;
     } catch (error: any) {
       const message =
         error?.error?.message ||
         'Unable to go offline. Please try again.';
 
+      if (wasTracking) {
+        this.trackingEnabled = true;
+        this.status.set('tracking');
+        this.statusMessage.set('GPS tracking active.');
+        this.start();
+      }
       this.errorMessage.set(message);
       return false;
     } finally {

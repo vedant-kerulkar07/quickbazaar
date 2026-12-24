@@ -241,6 +241,17 @@ export const updateDeliveryBoyAvailability = async (
     return result.affectedRows > 0;
 };
 
+export const getActiveDeliveryCount = async (deliveryBoyId) => {
+    const [rows] = await pool.execute(
+        `SELECT COUNT(*) AS active_count
+         FROM shop_orders
+         WHERE delivery_boy_id = ?
+         AND delivery_status IN ('assigned', 'accepted', 'picked_up', 'in_transit')`,
+        [deliveryBoyId]
+    );
+    return Number(rows[0]?.active_count || 0);
+};
+
 // ======================================
 // UPDATE DELIVERY BOY GPS LOCATION
 // AND SAVE LOCATION HISTORY

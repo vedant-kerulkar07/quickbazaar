@@ -87,7 +87,10 @@ export const getDeliveryBoyAssignedOrders = async (
             o.delivery_phone,
             o.delivery_city,
             o.delivery_state,
-            o.delivery_postal_code
+            o.delivery_postal_code,
+            o.delivery_address_line,
+            o.delivery_latitude,
+            o.delivery_longitude
 
          FROM shop_orders so
 
@@ -143,7 +146,10 @@ export const getDeliveryBoyOrderDetails = async (
             o.delivery_phone,
             o.delivery_city,
             o.delivery_state,
-            o.delivery_postal_code
+            o.delivery_postal_code,
+            o.delivery_address_line,
+            o.delivery_latitude,
+            o.delivery_longitude
 
          FROM shop_orders so
 
@@ -207,7 +213,8 @@ export const acceptDeliveryBoyOrder = async (
             `SELECT
                 id,
                 delivery_boy_id,
-                delivery_status
+                delivery_status,
+                order_status
              FROM shop_orders
              WHERE id = ?
              FOR UPDATE`,
@@ -278,7 +285,8 @@ export const markDeliveryOrderAsPickedUp = async (
             `SELECT
                 id,
                 delivery_boy_id,
-                delivery_status
+                delivery_status,
+                order_status
              FROM shop_orders
              WHERE id = ?
              FOR UPDATE`,
@@ -299,9 +307,15 @@ export const markDeliveryOrderAsPickedUp = async (
             throw new Error("ORDER_NOT_ACCEPTED");
         }
 
+        if (order.order_status !== "ready_for_pickup") {
+            throw new Error("ORDER_NOT_READY_FOR_PICKUP");
+        }
+
         const [result] = await connection.execute(
             `UPDATE shop_orders
-             SET delivery_status = 'picked_up'
+             SET
+                delivery_status = 'picked_up',
+                order_status = 'out_for_delivery'
              WHERE id = ?
              AND delivery_boy_id = ?
              AND delivery_status = 'accepted'`,

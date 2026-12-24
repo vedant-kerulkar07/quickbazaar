@@ -52,17 +52,25 @@ export const updateDeliveryBoyLocationService = async ({
         throw new Error("INVALID_LONGITUDE");
     }
 
+    // ======================================
+    // VALIDATE GPS ACCURACY
+    // ======================================
+    // Accept low-accuracy GPS readings.
+    // Reject only invalid or negative accuracy values.
     if (accuracy !== undefined && accuracy !== null && accuracy !== "") {
         const parsedAccuracy = Number(accuracy);
+
         if (
             !Number.isFinite(parsedAccuracy) ||
-            parsedAccuracy < 0 ||
-            parsedAccuracy > 1000
+            parsedAccuracy < 0
         ) {
             throw new Error("INVALID_GPS_ACCURACY");
         }
     }
 
+    // ======================================
+    // VALIDATE GPS TIMESTAMP
+    // ======================================
     if (timestamp !== undefined && timestamp !== null && timestamp !== "") {
         const parsedTimestamp = typeof timestamp === "number"
             ? timestamp
@@ -77,7 +85,9 @@ export const updateDeliveryBoyLocationService = async ({
         const timestampMs = String(parsedTimestamp).length === 10
             ? parsedTimestamp * 1000
             : parsedTimestamp;
+
         const ageMs = Date.now() - timestampMs;
+
         if (ageMs > 5 * 60 * 1000 || ageMs < -30 * 1000) {
             throw new Error("STALE_GPS_TIMESTAMP");
         }
@@ -103,6 +113,9 @@ export const updateDeliveryBoyLocationService = async ({
         delivery_boy_id: Number(deliveryBoyId),
         latitude: Number(latitude),
         longitude: Number(longitude),
+        accuracy: accuracy !== undefined && accuracy !== null && accuracy !== ""
+            ? Number(accuracy)
+            : null,
         message: "Location updated successfully"
     };
 };
