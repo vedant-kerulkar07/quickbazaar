@@ -232,7 +232,12 @@ export class CustomerCartComponent implements OnInit {
   }
 
   isUnavailable(item: CartItem): boolean {
-    return item.product_status !== 'active' || item.shop_status !== 'active';
+    return (
+      item.is_available === false ||
+      item.is_available === 0 ||
+      item.product_status !== 'active' ||
+      item.shop_status !== 'active'
+    );
   }
 
   maxQuantity(item: CartItem): number {

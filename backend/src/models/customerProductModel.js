@@ -1,5 +1,8 @@
 
 import pool from "../config/database.js";
+import {
+    CUSTOMER_PRODUCT_VERIFICATION_SQL
+} from "../utils/customerProductVerification.js";
 
 // ======================================
 // GET CUSTOMER PRODUCTS
@@ -87,6 +90,9 @@ export const getCustomerProducts = async ({
         FROM products p
         INNER JOIN shops s ON s.id = p.shop_id
         INNER JOIN categories c ON c.id = p.category_id
+        INNER JOIN product_verifications pv
+            ON pv.product_id = p.id
+           AND ${CUSTOMER_PRODUCT_VERIFICATION_SQL}
         WHERE ${whereClause}
         `,
         values
@@ -115,6 +121,9 @@ export const getCustomerProducts = async ({
         FROM products p
         INNER JOIN shops s ON s.id = p.shop_id
         INNER JOIN categories c ON c.id = p.category_id
+        INNER JOIN product_verifications pv
+            ON pv.product_id = p.id
+           AND ${CUSTOMER_PRODUCT_VERIFICATION_SQL}
         WHERE ${whereClause}
         ORDER BY ${orderBy}
         LIMIT ? OFFSET ?
@@ -163,6 +172,9 @@ export const getCustomerProductById = async (productId) => {
         FROM products p
         INNER JOIN shops s ON s.id = p.shop_id
         INNER JOIN categories c ON c.id = p.category_id
+        INNER JOIN product_verifications pv
+            ON pv.product_id = p.id
+           AND ${CUSTOMER_PRODUCT_VERIFICATION_SQL}
         WHERE p.id = ?
           AND p.status = 'active'
           AND p.stock_quantity > 0

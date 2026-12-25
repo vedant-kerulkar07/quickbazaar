@@ -177,6 +177,9 @@ test("checkout locks and consumes cart so a retry cannot create a second order",
                 return [{ affectedRows: 1 }, []];
             }
             if (sql.includes("FROM cart_items")) {
+                assert.match(sql, /LEFT JOIN product_verifications pv/);
+                assert.match(sql, /pv\.revision_hash\s*=\s*p\.verification_revision_hash/);
+                assert.match(sql, /FOR UPDATE/);
                 return [cartHasItems ? [{
                     product_id: 3,
                     quantity: 1,
@@ -188,6 +191,7 @@ test("checkout locks and consumes cart so a retry cannot create a second order",
                     discount_price: null,
                     stock_quantity: 5,
                     product_status: "active",
+                    is_verification_approved: 1,
                     shop_name: "Shop",
                     shop_status: "active",
                     shop_accepting_orders: 1
@@ -283,6 +287,7 @@ test("checkout rejects a closed shop using the locked cart contents", async () =
                         discount_price: null,
                         stock_quantity: 5,
                         product_status: "active",
+                        is_verification_approved: 1,
                         shop_name: "Closed shop",
                         shop_status: "active",
                         shop_accepting_orders: 1

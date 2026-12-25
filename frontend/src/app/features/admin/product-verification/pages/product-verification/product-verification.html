@@ -1,0 +1,602 @@
+<main class="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
+  <header class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#78847D]">Catalog operations</p>
+      <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-[#123B32] sm:text-3xl">
+        Product verification
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm text-[#66736B]">
+        Review AI assessments and record revision-specific Admin decisions. AI scores are advisory, not probabilities.
+      </p>
+    </div>
+
+    <button type="button" (click)="loadQueue()" [disabled]="loading()"
+      class="min-h-11 rounded-xl border border-[#DDE4DA] bg-white px-4 text-sm font-bold transition hover:bg-[#F3F6EF] disabled:cursor-not-allowed disabled:opacity-50"
+      style="color: #123B32;">
+      Refresh queue
+    </button>
+  </header>
+
+  @if (successMessage()) {
+  <p class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900"
+    role="status">
+    {{ successMessage() }}
+  </p>
+  }
+
+  <section class="rounded-2xl border border-[#E6EAE2] bg-white p-3 shadow-sm sm:p-4" aria-label="Verification queues">
+    <div class="flex flex-wrap gap-2" role="tablist" aria-label="Product verification queues">
+      @for (queue of queues; track queue.id) {
+      <button type="button" role="tab" [attr.aria-selected]="activeQueue() === queue.id" (click)="selectQueue(queue.id)"
+        class="min-h-11 rounded-xl px-4 text-sm font-bold transition"
+        [style.backgroundColor]="activeQueue() === queue.id ? '#123B32' : '#F3F6EF'"
+        [style.color]="activeQueue() === queue.id ? '#FFFFFF' : '#536158'">
+        {{ queue.label }}
+      </button>
+      }
+    </div>
+
+    <div class="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_16rem]">
+      <label class="block">
+        <span class="sr-only">Search products, shops, owners, or categories</span>
+        <input type="search" [value]="searchText()" (input)="updateSearch($event)"
+          placeholder="Search products, shops, owners, or categories"
+          class="min-h-11 w-full rounded-xl border border-[#DDE4DA] px-3 text-sm text-[#202724] outline-none transition placeholder:text-[#89938C] focus:border-[#123B32] focus:ring-2 focus:ring-[#123B32]/10" />
+      </label>
+
+      @if (activeQueue() === 'history') {
+      <label class="block">
+        <span class="sr-only">Filter decision history by status</span>
+        <select [value]="statusFilter()" (change)="updateStatus($event)"
+          class="min-h-11 w-full rounded-xl border border-[#DDE4DA] bg-white px-3 text-sm text-[#202724] outline-none focus:border-[#123B32] focus:ring-2 focus:ring-[#123B32]/10">
+          <option value="">All decisions</option>
+          @for (status of historyStatuses; track status) {
+          <option [value]="status">{{ statusLabel(status) }}</option>
+          }
+        </select>
+      </label>
+      }
+    </div>
+  </section>
+
+  <div class="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(20rem,0.78fr)_minmax(0,1.55fr)]">
+    <section class="min-w-0" aria-label="Product verification results">
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 class="text-lg font-extrabold text-[#202724]">
+          @switch (activeQueue()) {
+          @case ('review') { Awaiting Admin review }
+          @case ('failed') { AI failures }
+          @case ('history') { Previous decisions }
+          }
+        </h2>
+        <span class="text-xs font-semibold text-[#78847D]">{{ pagination().total }} total</span>
+      </div>
+
+      @if (loading()) {
+      <div class="rounded-2xl border border-[#E6EAE2] bg-white p-8 text-center text-sm font-semibold text-[#66736B]"
+        role="status" aria-live="polite">
+        Loading product verifications…
+      </div>
+      } @else if (errorMessage()) {
+      <div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900" role="alert">
+        <p class="font-bold">Could not load this queue</p>
+        <p class="mt-1">{{ errorMessage() }}</p>
+        <button type="button" class="mt-3 min-h-10 rounded-lg bg-white px-3 font-bold" style="color: #123B32;"
+          (click)="loadQueue()">
+          Try again
+        </button>
+      </div>
+      } @else if (!records().length) {
+      <div class="rounded-2xl border border-dashed border-[#CDD6CB] bg-white p-8 text-center">
+        <p class="font-bold text-[#202724]">No products in this queue</p>
+        <p class="mt-1 text-sm text-[#78847D]">Try another queue or adjust your search.</p>
+      </div>
+      } @else {
+      <div class="space-y-3">
+        @for (record of records(); track record.product_id) {
+        <button type="button" (click)="selectProduct(record)"
+          [attr.aria-pressed]="selected()?.product_id === record.product_id"
+          class="flex w-full min-w-0 gap-3 rounded-2xl border bg-white p-3 text-left shadow-sm transition hover:border-[#9EAA9F] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#123B32]/25 sm:p-4"
+          [style.borderColor]="selected()?.product_id === record.product_id ? '#123B32' : '#E6EAE2'"
+          style="color: #202724;">
+          @if (record.product_image) {
+          <img [src]="imageUrl(record.product_image)" [alt]="record.product_name"
+            class="size-[4.5rem] shrink-0 rounded-xl bg-[#F3F5F0] object-cover" />
+          } @else {
+          <span
+            class="flex size-[4.5rem] shrink-0 items-center justify-center rounded-xl bg-[#F3F5F0] text-xs font-semibold text-[#78847D]">
+            No image
+          </span>
+          }
+
+          <span class="min-w-0 flex-1">
+            <span class="flex flex-wrap items-start justify-between gap-2">
+              <span class="min-w-0 truncate font-extrabold text-[#202724]">{{ record.product_name }}</span>
+              <span class="rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide"
+                [class]="statusClass(record.verification_status)">
+                {{ statusLabel(record.verification_status) }}
+              </span>
+            </span>
+
+            <span class="mt-1 block truncate text-xs text-[#66736B]">
+              {{ record.shop_name }} · {{ record.category_name }}
+            </span>
+
+            <span class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#78847D]">
+              <span>Revision {{ record.revision_number }}</span>
+              <span>AI score {{ scoreLabel(record.ai_score) }}</span>
+              @if (!record.is_current_revision) {
+              <span class="font-bold text-rose-700">Outdated revision</span>
+              }
+            </span>
+          </span>
+        </button>
+        }
+      </div>
+
+      <nav class="mt-4 flex items-center justify-between rounded-xl border border-[#E6EAE2] bg-white px-3 py-2"
+        aria-label="Verification result pages">
+        <button type="button" (click)="previousPage()" [disabled]="page() <= 1 || loading()"
+          class="min-h-10 rounded-lg px-3 text-sm font-bold hover:bg-[#F3F6EF] disabled:cursor-not-allowed disabled:opacity-40"
+          style="color: #123B32;">
+          Previous
+        </button>
+
+        <span class="text-xs font-semibold text-[#66736B]">
+          Page {{ page() }} of {{ pagination().totalPages || 1 }}
+        </span>
+
+        <button type="button" (click)="nextPage()" [disabled]="page() >= pagination().totalPages || loading()"
+          class="min-h-10 rounded-lg px-3 text-sm font-bold hover:bg-[#F3F6EF] disabled:cursor-not-allowed disabled:opacity-40"
+          style="color: #123B32;">
+          Next
+        </button>
+      </nav>
+      }
+    </section>
+
+    <section class="min-w-0" aria-label="Selected verification details" aria-live="polite">
+      @if (detailsLoading()) {
+      <div class="rounded-2xl border border-[#E6EAE2] bg-white p-10 text-center text-sm font-semibold text-[#66736B]"
+        role="status">
+        Loading verification details…
+      </div>
+      } @else if (detailsError()) {
+      <div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900" role="alert">
+        {{ detailsError() }}
+      </div>
+      } @else if (!selected()) {
+      <div class="rounded-2xl border border-dashed border-[#CDD6CB] bg-white p-10 text-center">
+        <p class="font-bold text-[#202724]">Select a product to review</p>
+        <p class="mt-1 text-sm text-[#78847D]">
+          Product information, AI assessment, and immutable decision history will appear here.
+        </p>
+      </div>
+      } @else {
+      <article class="overflow-hidden rounded-2xl border border-[#E6EAE2] bg-white shadow-sm">
+        <div class="border-b border-[#E6EAE2] p-4 sm:p-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-[0.14em] text-[#78847D]">
+                Product #{{ selected()!.product_id }}
+              </p>
+              <h2 class="mt-1 text-xl font-extrabold text-[#123B32]">
+                {{ selected()!.product_name }}
+              </h2>
+            </div>
+
+            <span class="rounded-full px-3 py-1.5 text-xs font-extrabold"
+              [class]="statusClass(selected()!.verification_status)">
+              {{ statusLabel(selected()!.verification_status) }}
+            </span>
+          </div>
+
+          <div class="mt-3 flex flex-wrap gap-2 text-xs">
+            <span class="rounded-full bg-[#F3F5F0] px-3 py-1.5 font-bold text-[#536158]">
+              Revision {{ selected()!.revision_number }}
+            </span>
+            <span class="rounded-full bg-[#F3F5F0] px-3 py-1.5 font-bold text-[#536158]">
+              Inventory: {{ selected()!.product_status }}
+            </span>
+            @if (!isCurrentRevision()) {
+            <span class="rounded-full bg-rose-50 px-3 py-1.5 font-bold text-rose-800">
+              Revision outdated — decisions disabled
+            </span>
+            }
+          </div>
+
+          <p class="mt-2 text-xs text-[#78847D]">
+            Submitted {{ selected()!.submitted_at | date:'medium' }}
+            @if (selected()!.model_name) {
+            · Model: {{ selected()!.model_name }}
+            }
+          </p>
+        </div>
+
+        <div class="space-y-5 p-4 sm:p-5">
+          <section>
+            <h3 class="text-sm font-extrabold text-[#202724]">Product and Shop Owner</h3>
+
+            <div class="mt-3 grid gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
+              @if (originalSnapshot()?.product_image) {
+              <img [src]="imageUrl(originalSnapshot()?.product_image)"
+                [alt]="originalSnapshot()?.product_name || 'Original product image'"
+                class="aspect-square w-full rounded-xl bg-[#F3F5F0] object-cover" />
+              } @else {
+              <div
+                class="flex aspect-square items-center justify-center rounded-xl bg-[#F3F5F0] text-xs font-semibold text-[#78847D]">
+                No image
+              </div>
+              }
+
+              <dl class="grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                <div class="col-span-2 min-w-0">
+                  <dt class="text-xs font-semibold text-[#78847D]">Shop</dt>
+                  <dd class="mt-0.5 truncate font-bold text-[#202724]">{{ selected()!.shop_name }}</dd>
+                </div>
+
+                <div class="col-span-2 min-w-0">
+                  <dt class="text-xs font-semibold text-[#78847D]">Shop Owner</dt>
+                  <dd class="mt-0.5 break-words font-bold text-[#202724]">
+                    {{ selected()!.shop_owner_name }} · {{ selected()!.shop_owner_email }}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt class="text-xs font-semibold text-[#78847D]">Category</dt>
+                  <dd class="mt-0.5 font-bold text-[#202724]">{{ selected()!.category_name }}</dd>
+                </div>
+
+                <div>
+                  <dt class="text-xs font-semibold text-[#78847D]">Unit</dt>
+                  <dd class="mt-0.5 font-bold text-[#202724]">
+                    {{ originalSnapshot()?.unit || selected()!.unit }}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt class="text-xs font-semibold text-[#78847D]">Price</dt>
+                  <dd class="mt-0.5 font-bold text-[#202724]">
+                    ₹{{ originalSnapshot()?.price ?? selected()!.price }}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt class="text-xs font-semibold text-[#78847D]">Discount price</dt>
+                  <dd class="mt-0.5 font-bold text-[#202724]">
+                    @if (originalSnapshot()?.discount_price !== null && originalSnapshot()?.discount_price !==
+                    undefined) {
+                    ₹{{ originalSnapshot()?.discount_price }}
+                    } @else {
+                    —
+                    }
+                  </dd>
+                </div>
+
+                <div>
+                  <dt class="text-xs font-semibold text-[#78847D]">Current stock</dt>
+                  <dd class="mt-0.5 font-bold text-[#202724]">{{ selected()!.stock_quantity }}</dd>
+                </div>
+
+                <div>
+                  <dt class="text-xs font-semibold text-[#78847D]">AI score · advisory</dt>
+                  <dd class="mt-0.5 font-bold text-[#202724]">{{ scoreLabel(selected()!.ai_score) }}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="mt-4 grid gap-4 lg:grid-cols-2">
+              <div class="rounded-xl bg-[#F7F8F5] p-3">
+                <h4 class="text-xs font-extrabold uppercase tracking-wide text-[#536158]">
+                  Submitted product name
+                </h4>
+                <p class="mt-1 text-sm font-bold text-[#202724]">
+                  {{ originalSnapshot()?.product_name || selected()!.product_name }}
+                </p>
+                <p class="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#536158]">
+                  {{ originalSnapshot()?.description || selected()!.description || 'No description supplied.' }}
+                </p>
+              </div>
+
+              <div class="rounded-xl bg-[#F7F8F5] p-3">
+                <h4 class="text-xs font-extrabold uppercase tracking-wide text-[#536158]">
+                  AI suggestions (not applied)
+                </h4>
+                @if (selected()!.ai_result_json; as ai) {
+                <p class="mt-1 text-sm font-bold text-[#202724]">
+                  {{ ai.name_suggestion || 'No name suggestion' }}
+                </p>
+                <p class="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#536158]">
+                  {{ ai.description_suggestion || 'No description suggestion' }}
+                </p>
+                @if (ai.suggested_category_id) {
+                <p class="mt-2 text-xs font-semibold text-[#536158]">
+                  Suggested category ID: {{ ai.suggested_category_id }}
+                </p>
+                }
+                } @else {
+                <p class="mt-1 text-sm text-[#78847D]">No AI suggestions are available.</p>
+                }
+              </div>
+            </div>
+          </section>
+
+          <section class="rounded-xl border border-[#E6EAE2] p-3 sm:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-[#202724]">AI assessment</h3>
+              <span class="text-xs font-semibold text-[#78847D]">
+                {{ selected()!.model_name || 'Model unavailable' }}
+              </span>
+            </div>
+
+            @if (mandatoryChecks().length) {
+            <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+              @for (check of mandatoryChecks(); track check.name) {
+              <li class="flex items-start gap-2 text-xs">
+                <span class="font-extrabold" [class.text-emerald-700]="check.passed"
+                  [class.text-rose-700]="!check.passed">
+                  {{ check.passed ? 'PASS' : 'FAIL' }}
+                </span>
+                <span class="break-words text-[#536158]">
+                  {{ check.name.replaceAll('_', ' ') }}
+                </span>
+              </li>
+              }
+            </ul>
+            }
+
+            @if (selected()!.ai_result_json?.image_assessment; as imageAssessment) {
+            <p class="mt-3 text-sm text-[#536158]">
+              <strong>Image:</strong> {{ imageAssessment.details || 'No details provided.' }}
+            </p>
+            }
+
+            @if (selected()!.ai_result_json?.quantity_assessment; as quantityAssessment) {
+            <p class="mt-2 text-sm text-[#536158]">
+              <strong>Quantity:</strong> {{ quantityAssessment.details || 'No details provided.' }}
+            </p>
+            }
+
+            @if (selected()!.ai_result_json; as aiAssessment) {
+            <p class="mt-2 text-sm text-[#536158]">
+              <strong>AI recommendation:</strong> {{ statusLabel(aiAssessment.recommendation) }}
+              · <strong>Category match:</strong> {{ aiAssessment.category_match ? 'Yes' : 'No' }}
+              · <strong>Mandatory checks:</strong> {{ selected()!.mandatory_checks_passed ? 'Passed' : 'Needs review' }}
+            </p>
+            }
+
+            <div class="mt-3 grid gap-3 sm:grid-cols-2">
+              <div>
+                <h4 class="text-xs font-extrabold uppercase tracking-wide text-[#536158]">Reasons</h4>
+                @if (resultReasons().length) {
+                <ul class="mt-1 list-disc space-y-1 pl-5 text-sm text-[#536158]">
+                  @for (reason of resultReasons(); track $index) {
+                  <li>{{ reason }}</li>
+                  }
+                </ul>
+                } @else {
+                <p class="mt-1 text-sm text-[#78847D]">No reasons recorded.</p>
+                }
+              </div>
+
+              <div>
+                <h4 class="text-xs font-extrabold uppercase tracking-wide text-[#536158]">
+                  Warnings and uncertainties
+                </h4>
+                @if (resultWarnings().length || selected()!.ai_result_json?.uncertainties?.length) {
+                <ul class="mt-1 list-disc space-y-1 pl-5 text-sm text-[#536158]">
+                  @for (warning of resultWarnings(); track $index) {
+                  <li>{{ warning }}</li>
+                  }
+                  @for (uncertainty of selected()!.ai_result_json?.uncertainties ?? []; track $index) {
+                  <li>{{ uncertainty }}</li>
+                  }
+                </ul>
+                } @else {
+                <p class="mt-1 text-sm text-[#78847D]">No warnings recorded.</p>
+                }
+              </div>
+            </div>
+
+            @if (selected()!.last_error_code) {
+            <p class="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-900">
+              <strong>Latest AI failure code:</strong> {{ selected()!.last_error_code }}
+            </p>
+            }
+          </section>
+
+          <section>
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-[#202724]">Complete verification history</h3>
+              <span class="text-xs text-[#78847D]">{{ selected()!.history.length }} events</span>
+            </div>
+
+            @if (selected()!.history.length) {
+            <ol class="mt-3 space-y-3 border-l-2 border-[#E6EAE2] pl-4">
+              @for (entry of selected()!.history; track trackHistory($index, entry)) {
+              <li class="relative rounded-xl bg-[#F7F8F5] p-3">
+                <span class="absolute -left-[1.42rem] top-4 size-2.5 rounded-full bg-[#7E9A68]"
+                  aria-hidden="true"></span>
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="text-sm font-extrabold text-[#202724]">
+                    {{ statusLabel(entry.event_type) }} · {{ statusLabel(entry.event_status) }}
+                  </p>
+                  <time class="text-xs text-[#78847D]">
+                    {{ entry.created_at | date:'medium' }}
+                  </time>
+                </div>
+
+                <p class="mt-1 text-xs text-[#66736B]">
+                  Revision {{ entry.revision_number }}
+                  @if (entry.attempt_number !== null) {
+                  · Attempt {{ entry.attempt_number }}
+                  }
+                  @if (entry.model_name) {
+                  · {{ entry.model_name }}
+                  }
+                  @if (entry.ai_score !== null) {
+                  · Score {{ scoreLabel(entry.ai_score) }}
+                  }
+                  @if (entry.admin_id !== null) {
+                  · Admin #{{ entry.admin_id }}
+                  }
+                </p>
+
+                @if (entry.admin_decision) {
+                <p class="mt-2 text-sm font-bold text-[#123B32]">
+                  {{ statusLabel(entry.admin_decision) }}
+                </p>
+                }
+
+                @if (entry.admin_note) {
+                <p class="mt-1 whitespace-pre-wrap text-sm text-[#536158]">{{ entry.admin_note }}</p>
+                }
+
+                @if (entry.error_code) {
+                <p class="mt-1 text-xs font-semibold text-rose-800">
+                  Failure code: {{ entry.error_code }}
+                </p>
+                }
+
+                @if (entry.ai_result_json?.reasons?.length) {
+                <ul class="mt-2 list-disc pl-5 text-xs text-[#536158]">
+                  @for (reason of entry.ai_result_json!.reasons; track $index) {
+                  <li>{{ reason }}</li>
+                  }
+                </ul>
+                }
+
+                @if (entry.original_snapshot_json || entry.ai_result_json || entry.suggestions_json) {
+                <details class="mt-2 rounded-lg border border-[#E6EAE2] bg-white p-2.5">
+                  <summary class="cursor-pointer text-xs font-bold text-[#123B32]">
+                    View complete event snapshot and AI output
+                  </summary>
+
+                  @if (entry.original_snapshot_json) {
+                  <h4 class="mt-3 text-[11px] font-extrabold uppercase tracking-wide text-[#536158]">
+                    Original product snapshot
+                  </h4>
+                  <pre
+                    class="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs text-[#536158]">{{ entry.original_snapshot_json | json }}</pre>
+                  }
+
+                  @if (entry.ai_result_json) {
+                  <h4 class="mt-3 text-[11px] font-extrabold uppercase tracking-wide text-[#536158]">
+                    Validated AI result
+                  </h4>
+                  <pre
+                    class="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs text-[#536158]">{{ entry.ai_result_json | json }}</pre>
+                  }
+
+                  @if (entry.suggestions_json) {
+                  <h4 class="mt-3 text-[11px] font-extrabold uppercase tracking-wide text-[#536158]">
+                    Recorded suggestions
+                  </h4>
+                  <pre
+                    class="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs text-[#536158]">{{ entry.suggestions_json | json }}</pre>
+                  }
+                </details>
+                }
+              </li>
+              }
+            </ol>
+            } @else {
+            <p class="mt-2 text-sm text-[#78847D]">No history events recorded.</p>
+            }
+          </section>
+
+          <section class="border-t border-[#E6EAE2] pt-4">
+            <h3 class="text-sm font-extrabold text-[#202724]">Admin actions</h3>
+
+            @if (!isCurrentRevision()) {
+            <p class="mt-2 text-sm text-rose-800">
+              This verification is for an outdated revision. Refresh and wait for the current revision to be verified.
+            </p>
+            } @else if (selected()!.verification_status === 'NEEDS_ADMIN_REVIEW') {
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button type="button" (click)="openDecision('approve')"
+                class="min-h-11 rounded-xl bg-[#123B32] px-4 text-sm font-bold text-white hover:bg-[#1B5144]"
+                style="color: #FFFFFF;">
+                Approve
+              </button>
+
+              <button type="button" (click)="openDecision('reject')"
+                class="min-h-11 rounded-xl border border-rose-200 bg-rose-50 px-4 text-sm font-bold text-rose-900 hover:bg-rose-100"
+                style="color: #881B1B;">
+                Reject
+              </button>
+
+              <button type="button" (click)="openDecision('correction')"
+                class="min-h-11 rounded-xl border border-amber-200 bg-amber-50 px-4 text-sm font-bold text-amber-900 hover:bg-amber-100"
+                style="color: #92400E;">
+                Request correction
+              </button>
+            </div>
+            } @else if (selected()!.verification_status === 'AI_FAILED') {
+            <button type="button" (click)="openDecision('retry')"
+              class="mt-3 min-h-11 rounded-xl bg-[#123B32] px-4 text-sm font-bold text-white hover:bg-[#1B5144]"
+              style="color: #FFFFFF;">
+              Retry AI verification
+            </button>
+            } @else {
+            <p class="mt-2 text-sm text-[#66736B]">
+              No action is available for this verification status.
+            </p>
+            }
+          </section>
+        </div>
+      </article>
+      }
+    </section>
+  </div>
+</main>
+
+@if (decisionDialog(); as dialog) {
+<div class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#17251F]/55 p-4"
+  (click)="cancelDecision()">
+  <section role="dialog" aria-modal="true" aria-labelledby="verification-dialog-title"
+    class="my-auto w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl sm:p-6" (click)="$event.stopPropagation()">
+    <h2 id="verification-dialog-title" class="text-xl font-extrabold text-[#123B32]">
+      {{ dialog.title }}
+    </h2>
+
+    <p class="mt-2 text-sm leading-6 text-[#66736B]">
+      {{ dialog.description }}
+    </p>
+
+    <label class="mt-4 block">
+      <span class="mb-1.5 block text-sm font-bold text-[#202724]">
+        {{ dialog.fieldLabel }}
+        @if (dialog.required) {
+        <span aria-hidden="true" class="text-rose-700">*</span>
+        }
+      </span>
+
+      <textarea [value]="decisionText()" (input)="updateDecisionText($event)" rows="4" maxlength="2000"
+        [attr.required]="dialog.required ? '' : null"
+        class="w-full rounded-xl border border-[#DDE4DA] p-3 text-sm text-[#202724] outline-none focus:border-[#123B32] focus:ring-2 focus:ring-[#123B32]/10"></textarea>
+    </label>
+
+    @if (decisionError()) {
+    <p class="mt-2 text-sm font-semibold text-rose-800" role="alert">
+      {{ decisionError() }}
+    </p>
+    }
+
+    <div class="mt-5 flex flex-col-reverse justify-end gap-2 sm:flex-row">
+      <button type="button" (click)="cancelDecision()" [disabled]="actionLoading()"
+        class="min-h-11 rounded-xl border border-[#DDE4DA] px-4 text-sm font-bold disabled:opacity-50"
+        style="color: #536158;">
+        Cancel
+      </button>
+
+      <button type="button" (click)="confirmDecision()" [disabled]="actionLoading()"
+        class="min-h-11 rounded-xl bg-[#123B32] px-4 text-sm font-bold hover:bg-[#1B5144] disabled:cursor-wait disabled:opacity-60"
+        style="color: #FFFFFF;">
+        {{ actionLoading() ? 'Saving…' : 'Confirm decision' }}
+      </button>
+    </div>
+  </section>
+</div>
+}

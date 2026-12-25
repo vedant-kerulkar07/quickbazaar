@@ -184,6 +184,12 @@ export const routes: Routes = [
             .then((m) => m.DashboardComponent),
       },
       {
+        path: 'product-verification',
+        loadComponent: () =>
+          import('./features/admin/product-verification/pages/product-verification/product-verification')
+            .then((m) => m.AdminProductVerificationComponent),
+      },
+      {
         path: 'users',
         loadComponent: () =>
           import('./features/admin/users/pages/users/users')

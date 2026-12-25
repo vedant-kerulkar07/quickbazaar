@@ -67,6 +67,16 @@
       </div>
     }
 
+    @if (hasUnavailableItems()) {
+      <div class="mb-5 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" class="mt-0.5 size-5 shrink-0" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 8v4m0 4h.01"/>
+        </svg>
+        <p>One or more products are unavailable for purchase. Return to your cart and remove those products before checkout.</p>
+      </div>
+    }
+
     <!-- Loading -->
     @if (isLoading()) {
       <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-6 sm:p-10">
@@ -386,6 +396,11 @@
                       <p class="mt-1 truncate text-[11px] text-[var(--qb-muted)]">
                         {{ item.shop_name }}
                       </p>
+                      @if (item.is_available === false || item.is_available === 0) {
+                        <p class="mt-1 text-xs font-semibold text-red-700">
+                          {{ item.availability_message || 'This product is currently unavailable for purchase.' }}
+                        </p>
+                      }
                     </div>
                     <span class="shrink-0 text-sm font-bold text-[var(--qb-ink)]">
                       {{ item.item_total | currency:'INR':'symbol':'1.0-2' }}

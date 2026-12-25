@@ -46,11 +46,19 @@ export class CustomerCheckoutComponent implements OnInit {
   readonly errorMessage = signal('');
   readonly validationMessage = signal('');
 
+  readonly hasUnavailableItems = computed(
+    () =>
+      this.cart()?.items.some(
+        (item) => item.is_available === false || item.is_available === 0
+      ) ?? false
+  );
+
   readonly canSubmit = computed(
     () =>
       !this.isLoading() &&
       !this.isSubmitting() &&
       !this.isPaymentInProgress() &&
+      !this.hasUnavailableItems() &&
       this.cart() !== null &&
       (this.cart()?.items.length ?? 0) > 0 &&
       this.addresses().length > 0 &&
@@ -128,6 +136,12 @@ export class CustomerCheckoutComponent implements OnInit {
 
     if (!this.cart()?.items.length) {
       this.validationMessage.set('Your cart is empty.');
+      return;
+    }
+    if (this.hasUnavailableItems()) {
+      this.validationMessage.set(
+        'Remove unavailable products from your cart before placing your order.'
+      );
       return;
     }
     const addressId = this.selectedAddressId();

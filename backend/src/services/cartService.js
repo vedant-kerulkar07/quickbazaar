@@ -76,6 +76,10 @@ const handleModelError = (error) => {
             message: "This product or shop is currently unavailable.",
             statusCode: 409
         },
+        PRODUCT_VERIFICATION_REQUIRED: {
+            message: "This product is not currently approved for purchase.",
+            statusCode: 409
+        },
         OUT_OF_STOCK: {
             message: "This product is out of stock.",
             statusCode: 409

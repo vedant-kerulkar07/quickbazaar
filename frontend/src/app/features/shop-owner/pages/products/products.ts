@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, switchMap } from 'rxjs';
@@ -7,7 +8,7 @@ import { ShopOwnerService } from '../../services/shop-owner.service';
 
 @Component({
   standalone: true,
-  imports: [FormsModule],
+  imports: [DatePipe, FormsModule],
   templateUrl: './products.html',
 })
 export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
@@ -37,6 +38,7 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
   readonly isFormOpen = signal(false);
   readonly imagePreview = signal('');
   readonly editingId = signal<number | null>(null);
+  readonly editingVerificationStatus = signal<Product['verification_status']>(null);
 
   formShopId = 0;
   product_name = '';
@@ -145,9 +147,17 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
   }
 
   edit(product: Product): void {
+    if (product.verification_status === 'ADMIN_REJECTED') {
+      this.error.set(
+        'This product was rejected and cannot be resubmitted. Contact support for assistance. You can still manage its stock from Inventory.',
+      );
+      return;
+    }
+
     this.clearPreview();
 
     this.editingId.set(product.id);
+    this.editingVerificationStatus.set(product.verification_status);
     this.formShopId = product.shop_id;
     this.product_name = product.product_name;
     this.category_id = product.category_id;
@@ -170,6 +180,7 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
     this.clearPreview();
 
     this.editingId.set(null);
+    this.editingVerificationStatus.set(null);
     this.product_name = '';
     this.category_id = this.categories()[0]?.id || 0;
     this.description = '';
@@ -295,10 +306,24 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
     request.pipe(
       finalize(() => this.isSaving.set(false)),
     ).subscribe({
-      next: () => {
-        this.message.set(
-          this.editingId() ? 'Product updated successfully.' : 'Product created successfully.',
-        );
+      next: (response) => {
+        const wasCorrectionRequested =
+          this.editingVerificationStatus() === 'CORRECTION_REQUESTED';
+        const verificationRestarted = response.data?.verification_restarted === true;
+        const correctionResubmitted = response.data?.correction_resubmitted === true;
+        if (correctionResubmitted) {
+          this.message.set('Corrections submitted. The updated product is pending verification and remains hidden from customers.');
+        } else if (wasCorrectionRequested && !verificationRestarted) {
+          this.message.set('No verification-related changes were detected. Update the requested product information before resubmitting.');
+        } else if (verificationRestarted) {
+          this.message.set('Product updated and queued for verification. It remains hidden until approved.');
+        } else {
+          this.message.set(
+            this.editingId()
+              ? 'Product updated successfully.'
+              : 'Product created and queued for verification. It remains hidden until approved.',
+          );
+        }
 
         this.closeForm();
         this.load(this.pagination().page);
@@ -373,5 +398,102 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
 
   assetUrl(path: string | null): string {
     return getApiAssetUrl(path);
+  }
+
+  verificationLabel(status: Product['verification_status']): string {
+    const labels: Record<NonNullable<Product['verification_status']>, string> = {
+      PENDING_AI: 'Pending AI verification',
+      AI_PROCESSING: 'AI is checking the product',
+      AUTO_APPROVED: 'Automatically approved',
+      NEEDS_ADMIN_REVIEW: 'Waiting for Admin review',
+      ADMIN_APPROVED: 'Approved by Admin',
+      ADMIN_REJECTED: 'Rejected by Admin',
+      CORRECTION_REQUESTED: 'Correction required',
+      AI_FAILED: 'Verification failed',
+    };
+    return status ? labels[status] : 'Verification unavailable';
+  }
+
+  verificationBadgeClass(status: Product['verification_status']): string {
+    switch (status) {
+      case 'AUTO_APPROVED':
+      case 'ADMIN_APPROVED':
+        return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+      case 'ADMIN_REJECTED':
+      case 'AI_FAILED':
+        return 'border-rose-200 bg-rose-50 text-rose-800';
+      case 'CORRECTION_REQUESTED':
+        return 'border-amber-200 bg-amber-50 text-amber-900';
+      case 'NEEDS_ADMIN_REVIEW':
+        return 'border-violet-200 bg-violet-50 text-violet-800';
+      case 'AI_PROCESSING':
+        return 'border-sky-200 bg-sky-50 text-sky-800';
+      case 'PENDING_AI':
+        return 'border-slate-200 bg-slate-50 text-slate-700';
+      default:
+        return 'border-gray-200 bg-gray-50 text-gray-700';
+    }
+  }
+
+  verificationReasons(product: Product): string[] {
+    return Array.isArray(product.verification_reasons)
+      ? product.verification_reasons
+      : [];
+  }
+
+  verificationWarnings(product: Product): string[] {
+    return Array.isArray(product.verification_warnings)
+      ? product.verification_warnings
+      : [];
+  }
+
+  verificationSuggestions(product: Product): Array<{ label: string; value: string }> {
+    const suggestions = product.verification_suggestions;
+    if (!suggestions) return [];
+    const fields: Array<[keyof NonNullable<Product['verification_suggestions']>, string]> = [
+      ['name_suggestion', 'Suggested product name'],
+      ['description_suggestion', 'Suggested description'],
+      ['suggested_category_id', 'Suggested category ID'],
+    ];
+    return fields.flatMap(([key, label]) => {
+      const value = suggestions[key];
+      if (value === undefined || value === null || value === '') return [];
+      return [{ label, value: String(value) }];
+    });
+  }
+
+  verificationMarketplaceMessage(product: Product): string {
+    if (product.marketplace_eligible) {
+      return 'Verification is approved for the current revision. Customer visibility also depends on inventory and shop availability.';
+    }
+    return 'Hidden from customers until the current product revision is approved.';
+  }
+
+  editingProductCorrections(): Product['verification_corrections'] {
+    const productId = this.editingId();
+    const product = this.products().find((item) => item.id === productId);
+    return product?.verification_corrections ?? [];
+  }
+
+  verificationActionMessage(product: Product): string {
+    switch (product.verification_status) {
+      case 'PENDING_AI':
+        return 'Verification is queued. No action is needed.';
+      case 'AI_PROCESSING':
+        return 'Verification is in progress. No action is needed.';
+      case 'NEEDS_ADMIN_REVIEW':
+        return 'An Admin will review this product. Shop Owners cannot approve it.';
+      case 'AI_FAILED':
+        return 'AI verification could not complete. Admin review or retry is required; Shop Owner retry is not available.';
+      case 'ADMIN_REJECTED':
+        return 'This rejection is final for this product. Ordinary resubmission is not available.';
+      case 'CORRECTION_REQUESTED':
+        return 'Update the requested product information, then save to create a new verification revision.';
+      case 'AUTO_APPROVED':
+      case 'ADMIN_APPROVED':
+        return 'This product revision passed verification.';
+      default:
+        return 'Verification information is not available.';
+    }
   }
 }

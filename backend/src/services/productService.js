@@ -8,6 +8,7 @@ import {
     updateProductStatus,
     deleteProduct
 } from "../models/productModel.js";
+import { createProductRevisionHash } from "../utils/productRevision.js";
 
 // ======================================
 // SERVICE ERROR HELPER
@@ -238,8 +239,28 @@ export const updateOwnerProductService = async (
     }
 
     const productData = validateProductData(data, existingProduct);
+    const verificationRestarted =
+        createProductRevisionHash(existingProduct) !==
+        createProductRevisionHash(productData);
 
-    return await updateProduct(id, ownerId, productData);
+    if (
+        existingProduct.verification_status === "ADMIN_REJECTED" &&
+        verificationRestarted
+    ) {
+        throw createError(
+            "This product was rejected and cannot be resubmitted. Contact support for assistance.",
+            409
+        );
+    }
+
+    const result = await updateProduct(id, ownerId, productData);
+    return {
+        ...result,
+        verification_restarted: verificationRestarted,
+        correction_resubmitted:
+            existingProduct.verification_status === "CORRECTION_REQUESTED" &&
+            verificationRestarted
+    };
 };
 
 // ======================================

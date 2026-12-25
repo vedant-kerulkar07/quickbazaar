@@ -16,7 +16,11 @@ import {
     getAdminOrders,
     getAdminOrderById,
     cancelAdminOrder,
-    getAdminReports
+    getAdminReports,
+    getAdminProductVerificationQueue,
+    getAdminProductVerificationDetails,
+    decideAdminProductVerification,
+    retryAdminProductVerification
 } from "../models/adminModel.js";
 
 // ======================================
@@ -589,4 +593,200 @@ export const getAdminReportsService = async (filters) => {
             filters.dateTo ?? filters.date_to
         )
     });
+};
+
+const verificationHistoryStatuses = new Set([
+    "AUTO_APPROVED",
+    "ADMIN_APPROVED",
+    "ADMIN_REJECTED",
+    "CORRECTION_REQUESTED"
+]);
+
+const validateProductVerificationId = (value) => {
+    const id = Number(value);
+    if (!Number.isSafeInteger(id) || id < 1) {
+        throw createError("Invalid product ID.");
+    }
+    return id;
+};
+
+const validateVerificationAdminId = (value) => {
+    const id = Number(value);
+    if (!Number.isSafeInteger(id) || id < 1) {
+        throw createError("Authenticated Admin identity is invalid.", 401);
+    }
+    return id;
+};
+
+const validateAdminVerificationNote = (value, { required = false } = {}) => {
+    if (value === undefined || value === null) {
+        if (required) throw createError("A decision reason or instruction is required.");
+        return null;
+    }
+    if (typeof value !== "string") {
+        throw createError("Decision note must be text.");
+    }
+    const note = value.trim();
+    if (required && !note) {
+        throw createError("A decision reason or instruction is required.");
+    }
+    if (note.length > 2000) {
+        throw createError("Decision notes cannot exceed 2000 characters.");
+    }
+    return note || null;
+};
+
+const adminVerificationModelError = (error) => {
+    const errorResponses = {
+        PRODUCT_VERIFICATION_NOT_FOUND: ["Product verification not found.", 404],
+        STALE_PRODUCT_REVISION: ["This product has changed. Refresh before deciding or retrying.", 409],
+        INVALID_VERIFICATION_STATE: ["This product is no longer awaiting an Admin decision.", 409],
+        ADMIN_DECISION_CONFLICT: ["The product verification changed during this action. Refresh and try again.", 409],
+        RETRY_NOT_ALLOWED: ["Only terminal AI_FAILED verifications can be retried.", 409],
+        ACTIVE_VERIFICATION_JOB: ["A verification job is already active for this product.", 409]
+    };
+    const response = errorResponses[error.message];
+    return response ? createError(response[0], response[1]) : error;
+};
+
+const runAdminVerificationModelAction = async (action) => {
+    try {
+        return await action();
+    } catch (error) {
+        throw adminVerificationModelError(error);
+    }
+};
+
+export const getAdminProductVerificationQueueService = async (filters = {}) => {
+    const {
+        queue = "review",
+        status = "",
+        search = "",
+        page = 1,
+        limit = 20
+    } = filters;
+
+    if (!["review", "failed", "history"].includes(queue)) {
+        throw createError("Invalid product verification queue.");
+    }
+    if (typeof search !== "string" || search.length > 100) {
+        throw createError("Search must be text and cannot exceed 100 characters.");
+    }
+    if (typeof status !== "string") {
+        throw createError("Invalid product verification status filter.");
+    }
+    if (status && (queue !== "history" || !verificationHistoryStatuses.has(status))) {
+        throw createError("Invalid product verification status filter.");
+    }
+
+    const currentPage = Number(page);
+    const pageLimit = Number(limit);
+    if (
+        !Number.isInteger(currentPage) ||
+        currentPage < 1 ||
+        !Number.isInteger(pageLimit) ||
+        pageLimit < 1 ||
+        pageLimit > 100
+    ) {
+        throw createError("Invalid pagination values.");
+    }
+
+    const result = await getAdminProductVerificationQueue({
+        queue,
+        status,
+        search: search.trim(),
+        page: currentPage,
+        limit: pageLimit
+    });
+    return { ...result, queue };
+};
+
+export const getAdminProductVerificationDetailsService = async (productId) => {
+    const id = validateProductVerificationId(productId);
+    const details = await getAdminProductVerificationDetails(id);
+    if (!details) {
+        throw createError("Product verification not found.", 404);
+    }
+    return details;
+};
+
+export const approveAdminProductVerificationService = async (
+    productId,
+    adminId,
+    note
+) => {
+    const id = validateProductVerificationId(productId);
+    const authenticatedAdminId = validateVerificationAdminId(adminId);
+    const decisionNote = validateAdminVerificationNote(note);
+
+    return runAdminVerificationModelAction(() =>
+        decideAdminProductVerification({
+            productId: id,
+            adminId: authenticatedAdminId,
+            decision: "ADMIN_APPROVED",
+            status: "ADMIN_APPROVED",
+            note: decisionNote
+        })
+    );
+};
+
+export const rejectAdminProductVerificationService = async (
+    productId,
+    adminId,
+    reason
+) => {
+    const id = validateProductVerificationId(productId);
+    const authenticatedAdminId = validateVerificationAdminId(adminId);
+    const decisionReason = validateAdminVerificationNote(reason, { required: true });
+
+    return runAdminVerificationModelAction(() =>
+        decideAdminProductVerification({
+            productId: id,
+            adminId: authenticatedAdminId,
+            decision: "ADMIN_REJECTED",
+            status: "ADMIN_REJECTED",
+            note: decisionReason
+        })
+    );
+};
+
+export const requestAdminProductCorrectionService = async (
+    productId,
+    adminId,
+    instructions
+) => {
+    const id = validateProductVerificationId(productId);
+    const authenticatedAdminId = validateVerificationAdminId(adminId);
+    const correctionInstructions = validateAdminVerificationNote(
+        instructions,
+        { required: true }
+    );
+
+    return runAdminVerificationModelAction(() =>
+        decideAdminProductVerification({
+            productId: id,
+            adminId: authenticatedAdminId,
+            decision: "CORRECTION_REQUESTED",
+            status: "CORRECTION_REQUESTED",
+            note: correctionInstructions
+        })
+    );
+};
+
+export const retryAdminProductVerificationService = async (
+    productId,
+    adminId,
+    note
+) => {
+    const id = validateProductVerificationId(productId);
+    const authenticatedAdminId = validateVerificationAdminId(adminId);
+    const retryNote = validateAdminVerificationNote(note);
+
+    return runAdminVerificationModelAction(() =>
+        retryAdminProductVerification({
+            productId: id,
+            adminId: authenticatedAdminId,
+            note: retryNote
+        })
+    );
 };

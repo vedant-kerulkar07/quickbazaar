@@ -43,6 +43,12 @@ import {
 } from '../models/admin-delivery-partner.model';
 import { AdminOrderDetails, AdminOrdersQuery, AdminOrderSummary } from '../models/admin-order.model';
 import { AdminReportsData } from '../models/admin-report.model';
+import {
+  AdminProductVerificationActionResponse,
+  AdminProductVerificationDetailsResponse,
+  AdminProductVerificationListResponse,
+  AdminProductVerificationQuery,
+} from '../models/admin-product-verification.model';
 
 @Injectable({
   providedIn: 'root',
@@ -354,5 +360,68 @@ export class AdminService {
       params,
       responseType: 'blob',
     });
+  }
+
+  getProductVerifications(
+    query: AdminProductVerificationQuery = {}
+  ): Observable<AdminProductVerificationListResponse> {
+    let params = new HttpParams();
+    if (query.queue) params = params.set('queue', query.queue);
+    if (query.status) params = params.set('status', query.status);
+    if (query.search) params = params.set('search', query.search);
+    if (query.page !== undefined) params = params.set('page', query.page);
+    if (query.limit !== undefined) params = params.set('limit', query.limit);
+    return this.http.get<AdminProductVerificationListResponse>(
+      `${this.baseUrl}/product-verifications`,
+      { params }
+    );
+  }
+
+  getProductVerificationById(
+    productId: number
+  ): Observable<AdminProductVerificationDetailsResponse> {
+    return this.http.get<AdminProductVerificationDetailsResponse>(
+      `${this.baseUrl}/product-verifications/${productId}`
+    );
+  }
+
+  approveProductVerification(
+    productId: number,
+    note: string | null
+  ): Observable<AdminProductVerificationActionResponse> {
+    return this.http.post<AdminProductVerificationActionResponse>(
+      `${this.baseUrl}/product-verifications/${productId}/approve`,
+      { note }
+    );
+  }
+
+  rejectProductVerification(
+    productId: number,
+    reason: string
+  ): Observable<AdminProductVerificationActionResponse> {
+    return this.http.post<AdminProductVerificationActionResponse>(
+      `${this.baseUrl}/product-verifications/${productId}/reject`,
+      { reason }
+    );
+  }
+
+  requestProductCorrection(
+    productId: number,
+    instructions: string
+  ): Observable<AdminProductVerificationActionResponse> {
+    return this.http.post<AdminProductVerificationActionResponse>(
+      `${this.baseUrl}/product-verifications/${productId}/correction`,
+      { instructions }
+    );
+  }
+
+  retryProductVerification(
+    productId: number,
+    note: string | null
+  ): Observable<AdminProductVerificationActionResponse> {
+    return this.http.post<AdminProductVerificationActionResponse>(
+      `${this.baseUrl}/product-verifications/${productId}/retry`,
+      { note }
+    );
   }
 }

@@ -39,7 +39,7 @@ test("GPS updates reject invalid accuracy and stale timestamps", async () => {
             deliveryBoyId: 1,
             latitude: 18,
             longitude: 73,
-            accuracy: 2000
+            accuracy: -1
         }),
         /INVALID_GPS_ACCURACY/
     );

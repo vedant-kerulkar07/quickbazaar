@@ -33,6 +33,11 @@ export class AdminLayoutComponent {
       route: '/admin/dashboard',
     },
     {
+      label: 'Product verification',
+      icon: 'shield-check',
+      route: '/admin/product-verification',
+    },
+    {
       label: 'Users',
       icon: 'users',
       route: '/admin/users',

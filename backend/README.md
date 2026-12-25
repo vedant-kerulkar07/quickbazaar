@@ -60,11 +60,42 @@ No database migration was added. Reports and notifications use existing `shops`,
 
 Existing location updates remain `PUT /api/delivery-boy/location`. Updates require an active, verified and online partner. Normal updates accept optional `accuracy` and `timestamp` metadata; invalid or more than five-minute-old timestamp values are rejected. The operational stale threshold is two minutes for assignment and customer/Admin tracking. A partner is marked offline automatically when stale GPS data is encountered by assignment processing, and the partner must have a location less than two minutes old before going online.
 
-Browser GPS can be inaccurate or falsified. The backend enforces ranges, freshness, accuracy limits, online ownership and update throttling, but it cannot cryptographically prove physical location. Anomaly detection should be extended with trusted device attestation or geofencing if stronger fraud prevention is required.
+Browser GPS can be inaccurate or falsified. The backend enforces coordinate ranges, freshness, finite nonnegative accuracy metadata, online ownership and update throttling. Low-accuracy readings are accepted, and the backend cannot cryptographically prove physical location. Anomaly detection should be extended with trusted device attestation or geofencing if stronger fraud prevention is required.
 
 Location history is retained by `LOCATION_HISTORY_RETENTION_DAYS`, defaulting to 90 days (minimum 7, maximum 365). The scheduled cleanup preserves records associated with active deliveries and does not delete active delivery business records. Set the environment variable explicitly when policy requires a different retention period.
 
 The assignment rejection migration is [20261223_delivery_partner_rejection.sql](database/migrations/20261223_delivery_partner_rejection.sql). It is required because the live `delivery_assignment_history.assignment_status` enum does not contain `rejected`. Run it manually against a backup/test database before deployment; it is not executed automatically.
+
+## Product verification foundation
+
+The product verification migration is [20261225_product_verification.sql](database/migrations/20261225_product_verification.sql). It creates separate verification state, immutable history and MySQL-backed queue tables. It is manual-only and must be applied against a backup/test database before deployment.
+
+For customer marketplace verification protection, apply [20261225_z_customer_product_revision_guard.sql](database/migrations/20261225_z_customer_product_revision_guard.sql) after the product verification migration. It adds and backfills product revision-number and revision-hash mirrors used by customer queries. Both migrations are manual-only; do not deploy the Stage 2 application until both have been applied and verified in a test database.
+
+Configure Groq using backend environment variables documented in [.env.example](.env.example). The default vision model is `qwen/qwen3.8-27b`. The queue worker uses `AI_PRODUCT_JOB_INTERVAL_SECONDS`, `AI_PRODUCT_JOB_LEASE_SECONDS`, and `AI_PRODUCT_JOB_MAX_ATTEMPTS`.
+
+Automatic approval requires all mandatory checks to pass, an active/matching category, a clear and relevant image, consistent quantity, no duplicate risk, no model-declared blocking warning or serious uncertainty, and an AI score at or above `AI_AUTO_APPROVAL_THRESHOLD` (default `0.85`). The score is a policy score, not a calibrated probability. Ordinary warnings, informational uncertainties, and any model recommendation do not independently block approval. QuickBazaar prices use INR, so an absent currency marker is not a blocking issue; spelling issues in category labels remain data-quality warnings and do not change the stored category. All warnings and uncertainties remain in the AI result/history, along with the policy decision reason.
+
+Clear, fixable image, category, description, or quantity issues can produce a persisted `CORRECTION_REQUESTED` decision when each finding has confidence at or above `AI_CORRECTION_CONFIDENCE_THRESHOLD` (default `0.85`) and no serious or ambiguous issue is present. Instructions are stored with that verification attempt and shown in the Shop Owner product workflow without exposing AI scores, model names, or analysis payloads. Low-confidence, suspicious, or unsupported mandatory-check failures remain in Admin review.
+
+Verification state is separate from the existing `products.status` inventory/activation enum. Important product edits create a new revision and queue cycle. Stock-only inventory operations do not reverify products.
+
+The authenticated Shop Owner `GET /api/owner/products` and `GET /api/owner/products/:productId` responses include owner-safe verification status, latest update time, AI reasons/warnings/suggestions, and correction or rejection instructions for that owner's product only. They do not return raw AI results, scores, model payloads, or internal failure messages. Important edits to a correction-requested product create a new revision and durable job through the existing product update transaction; stock-only edits do not. Admin-rejected products cannot be resubmitted through the owner update API, and owners have no approve, reject, or AI-retry endpoint.
+
+## Admin product verification
+
+The Admin verification APIs reuse the authenticated, Admin-authorized `/api/admin` router. The responsive standalone dashboard is available at `/admin/product-verification`.
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/admin/product-verifications?queue=review\|failed\|history&status=&search=&page=&limit=` | Paginated review, terminal AI failure, or completed decision queue. History status filters accept `AUTO_APPROVED`, `ADMIN_APPROVED`, `ADMIN_REJECTED`, or `CORRECTION_REQUESTED`. |
+| `GET /api/admin/product-verifications/:productId` | Current product and verification details, validated AI assessment, and full event history. |
+| `POST /api/admin/product-verifications/:productId/approve` | Approve a current `NEEDS_ADMIN_REVIEW` revision; optional `{ "note": "..." }`. |
+| `POST /api/admin/product-verifications/:productId/reject` | Reject a current review revision; requires `{ "reason": "..." }`. |
+| `POST /api/admin/product-verifications/:productId/correction` | Request changes on a current review revision; requires `{ "instructions": "..." }`. |
+| `POST /api/admin/product-verifications/:productId/retry` | Requeue a current terminal `AI_FAILED` revision; optional `{ "note": "..." }`. |
+
+Decision and retry transactions lock the product and current verification records, compare the product revision mirrors, and append history without changing inventory status. Admin identity is taken from the authenticated request. The APIs use the Stage 1 and Stage 2 verification migrations above; no Stage 3 migration is required.
 
 ## Authentication hardening
 

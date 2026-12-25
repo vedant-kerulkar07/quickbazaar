@@ -52,6 +52,11 @@ const handleOrderModelError = (error) => {
             statusCode: 400
         },
 
+        PRODUCT_VERIFICATION_REQUIRED: {
+            message: "One or more products are not currently approved for purchase",
+            statusCode: 409
+        },
+
         INSUFFICIENT_STOCK: {
             message: "Insufficient stock for one or more products",
             statusCode: 400

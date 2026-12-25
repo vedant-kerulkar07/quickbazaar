@@ -26,6 +26,11 @@ export interface ShopResponse {
 export interface ApiMessage {
   success: boolean;
   message: string;
+  data?: {
+    verification_restarted?: boolean;
+    correction_resubmitted?: boolean;
+    [key: string]: unknown;
+  };
 }
 
 export interface BusinessHour {
@@ -99,6 +104,30 @@ export interface Product {
   unit: string;
   product_image: string | null;
   status: 'active' | 'inactive' | 'out_of_stock';
+  verification_status:
+    | 'PENDING_AI'
+    | 'AI_PROCESSING'
+    | 'AUTO_APPROVED'
+    | 'NEEDS_ADMIN_REVIEW'
+    | 'ADMIN_APPROVED'
+    | 'ADMIN_REJECTED'
+    | 'CORRECTION_REQUESTED'
+    | 'AI_FAILED'
+    | null;
+  verification_updated_at: string | null;
+  verification_reasons: string[] | null;
+  verification_warnings: string[] | null;
+  verification_suggestions: {
+    name_suggestion?: string;
+    description_suggestion?: string;
+    suggested_category_id?: number;
+  } | null;
+  verification_instructions: string | null;
+  verification_corrections: Array<{
+    field: string;
+    instruction: string;
+  }>;
+  marketplace_eligible: boolean;
 }
 
 export interface ProductListResponse {

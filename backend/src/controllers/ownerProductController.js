@@ -182,7 +182,11 @@ export const updateMyProduct = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: "Product updated successfully.",
+            message: result.correction_resubmitted
+                ? "Product corrections submitted for verification."
+                : result.verification_restarted
+                    ? "Product updated and queued for re-verification."
+                    : "Product updated successfully.",
             data: result
         });
     } catch (error) {

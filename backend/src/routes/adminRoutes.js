@@ -22,7 +22,13 @@ import {
     cancelAdminOrder,
     processAdminRefund,
     getAdminReports,
-    exportAdminReport
+    exportAdminReport,
+    getAdminProductVerifications,
+    getAdminProductVerificationDetails,
+    approveAdminProductVerification,
+    rejectAdminProductVerification,
+    requestAdminProductCorrection,
+    retryAdminProductVerification
 } from "../controllers/adminController.js";
 
 // Shop controllers
@@ -88,6 +94,35 @@ adminRoutes.patch("/shops/:id/status", changeShopStatus);
 adminRoutes.get("/orders", getAdminOrders);
 adminRoutes.get("/orders/:id", getAdminOrderDetails);
 adminRoutes.patch("/orders/:id/cancel", sensitiveActionLimit, cancelAdminOrder);
+
+// ======================================
+// PRODUCT VERIFICATION
+// ======================================
+adminRoutes.get("/product-verifications", getAdminProductVerifications);
+adminRoutes.get(
+    "/product-verifications/:productId",
+    getAdminProductVerificationDetails
+);
+adminRoutes.post(
+    "/product-verifications/:productId/approve",
+    sensitiveActionLimit,
+    approveAdminProductVerification
+);
+adminRoutes.post(
+    "/product-verifications/:productId/reject",
+    sensitiveActionLimit,
+    rejectAdminProductVerification
+);
+adminRoutes.post(
+    "/product-verifications/:productId/correction",
+    sensitiveActionLimit,
+    requestAdminProductCorrection
+);
+adminRoutes.post(
+    "/product-verifications/:productId/retry",
+    sensitiveActionLimit,
+    retryAdminProductVerification
+);
 
 // ======================================
 // ADMIN REFUNDS AND REPORTS

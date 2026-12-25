@@ -218,6 +218,97 @@
               {{ product.stock_quantity }} {{ product.unit }} available
             </p>
 
+            <section class="mt-3 rounded-xl border border-[#E8EAE5] bg-[#FCFCFA] p-3" aria-label="Product verification">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wide text-[#536158]">
+                  Verification
+                </h3>
+                <span
+                  class="rounded-full border px-2.5 py-1 text-[10px] font-extrabold"
+                  [class]="verificationBadgeClass(product.verification_status)"
+                >
+                  {{ verificationLabel(product.verification_status) }}
+                </span>
+              </div>
+              <p class="mt-2 text-xs leading-5 text-[#536158]">
+                {{ verificationMarketplaceMessage(product) }}
+              </p>
+              <p class="mt-1 text-[11px] text-gray-500">
+                Inventory: {{ product.status === 'out_of_stock' ? 'Out of stock' : product.status }}
+                @if (product.verification_updated_at) {
+                  <span> · Updated {{ product.verification_updated_at | date:'mediumDate' }}</span>
+                }
+              </p>
+              @if (product.verification_status === 'CORRECTION_REQUESTED' && product.verification_corrections.length) {
+                <div class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                  <h4 class="text-xs font-extrabold text-amber-950">Correction required</h4>
+                  @if (product.verification_corrections.length === 1) {
+                    <p class="mt-2 text-xs font-extrabold text-amber-950">
+                      {{ product.verification_corrections[0].field }}
+                    </p>
+                    <p class="mt-1 whitespace-pre-wrap text-xs leading-5 text-amber-950">
+                      {{ product.verification_corrections[0].instruction }}
+                    </p>
+                  } @else {
+                    <ol class="mt-2 list-decimal space-y-2 pl-5 text-xs leading-5 text-amber-950">
+                      @for (correction of product.verification_corrections; track $index) {
+                        <li>
+                          <strong>{{ correction.field }}</strong>
+                          <p class="whitespace-pre-wrap">{{ correction.instruction }}</p>
+                        </li>
+                      }
+                    </ol>
+                  }
+                </div>
+              }
+              @if (product.verification_status) {
+                <details class="mt-2 border-t border-[#E8EAE5] pt-2">
+                  <summary class="cursor-pointer text-xs font-bold text-[#123B32]">
+                    View verification feedback
+                  </summary>
+                  <p class="mt-2 text-xs leading-5 text-[#536158]">
+                    {{ verificationActionMessage(product) }}
+                  </p>
+                  @if (product.verification_status === 'ADMIN_REJECTED' && product.verification_instructions) {
+                    <div class="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5">
+                      <h4 class="text-xs font-extrabold text-rose-950">Admin rejection reason</h4>
+                      <p class="mt-1 whitespace-pre-wrap text-xs leading-5 text-rose-950">{{ product.verification_instructions }}</p>
+                    </div>
+                  }
+                  @if (product.verification_status !== 'CORRECTION_REQUESTED' && verificationReasons(product).length) {
+                    <div class="mt-2">
+                      <h4 class="text-[11px] font-extrabold uppercase tracking-wide text-[#536158]">AI reasons</h4>
+                      <ul class="mt-1 list-disc space-y-1 pl-4 text-xs leading-5 text-[#536158]">
+                        @for (reason of verificationReasons(product); track $index) {
+                          <li>{{ reason }}</li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                  @if (product.verification_status !== 'CORRECTION_REQUESTED' && verificationWarnings(product).length) {
+                    <div class="mt-2">
+                      <h4 class="text-[11px] font-extrabold uppercase tracking-wide text-[#536158]">AI warnings</h4>
+                      <ul class="mt-1 list-disc space-y-1 pl-4 text-xs leading-5 text-[#536158]">
+                        @for (warning of verificationWarnings(product); track $index) {
+                          <li>{{ warning }}</li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                  @if (product.verification_status !== 'CORRECTION_REQUESTED' && verificationSuggestions(product).length) {
+                    <div class="mt-2 rounded-lg bg-white p-2.5">
+                      <h4 class="text-[11px] font-extrabold uppercase tracking-wide text-[#536158]">Suggested corrections</h4>
+                      @for (suggestion of verificationSuggestions(product); track suggestion.label) {
+                        <p class="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-[#536158]">
+                          <strong>{{ suggestion.label }}:</strong> {{ suggestion.value }}
+                        </p>
+                      }
+                    </div>
+                  }
+                </details>
+              }
+            </section>
+
             <div class="mt-4 flex items-end justify-between gap-2">
               <div class="min-w-0">
                 @if (product.discount_price && product.discount_price < product.price) {
@@ -250,9 +341,17 @@
               <button
                 type="button"
                 (click)="edit(product)"
-                class="min-h-10 rounded-xl border border-[#DCE4D9] px-3 text-sm font-bold text-[#123B32] transition hover:bg-[#F0F5E8]"
+                [disabled]="product.verification_status === 'ADMIN_REJECTED'"
+                [attr.aria-label]="product.verification_status === 'CORRECTION_REQUESTED' ? 'Edit and resubmit ' + product.product_name : 'Edit ' + product.product_name"
+                class="min-h-10 rounded-xl border border-[#DCE4D9] px-3 text-sm font-bold text-[#123B32] transition hover:bg-[#F0F5E8] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                Edit
+                @if (product.verification_status === 'CORRECTION_REQUESTED') {
+                  Edit and resubmit
+                } @else if (product.verification_status === 'ADMIN_REJECTED') {
+                  Resubmission unavailable
+                } @else {
+                  Edit
+                }
               </button>
 
               <button
@@ -344,6 +443,32 @@
           </button>
         </div>
 
+        @if (editingVerificationStatus() === 'CORRECTION_REQUESTED') {
+            <div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4" role="status">
+              <p class="text-sm font-extrabold text-amber-950">Correction required</p>
+              @if (editingProductCorrections().length === 1) {
+                <p class="mt-2 text-sm font-extrabold text-amber-950">
+                  {{ editingProductCorrections()[0].field }}
+                </p>
+                <p class="mt-1 whitespace-pre-wrap text-sm leading-6 text-amber-950">
+                  {{ editingProductCorrections()[0].instruction }}
+                </p>
+              } @else {
+                <ol class="mt-2 list-decimal space-y-2 pl-5 text-sm leading-6 text-amber-950">
+                  @for (correction of editingProductCorrections(); track $index) {
+                    <li>
+                      <strong>{{ correction.field }}</strong>
+                      <p class="whitespace-pre-wrap">{{ correction.instruction }}</p>
+                    </li>
+                  }
+                </ol>
+              }
+              <p class="mt-2 text-xs leading-5 text-amber-900">
+                Make a verification-related change and save to submit a new revision. Stock-only changes do not restart verification.
+              </p>
+            </div>
+        }
+
         <form (ngSubmit)="save()" class="grid gap-4 sm:grid-cols-2">
 
           <label class="text-sm font-semibold text-[#303B35] sm:col-span-2">
@@ -351,6 +476,7 @@
             <input
               name="product_name"
               [(ngModel)]="product_name"
+              [disabled]="editingVerificationStatus() === 'ADMIN_REJECTED'"
               required
               minlength="2"
               maxlength="150"
@@ -381,6 +507,7 @@
             <select
               name="category_id"
               [(ngModel)]="category_id"
+              [disabled]="editingVerificationStatus() === 'ADMIN_REJECTED'"
               required
               class="mt-1.5 min-h-11 w-full rounded-xl border border-[#DCE4D9] bg-white px-3 text-sm font-normal outline-none focus:border-[#168B45]"
             >
@@ -396,6 +523,7 @@
             <input
               name="unit"
               [(ngModel)]="unit"
+              [disabled]="editingVerificationStatus() === 'ADMIN_REJECTED'"
               required
               maxlength="30"
               placeholder="e.g. piece, kg, litre"
@@ -409,6 +537,7 @@
               type="number"
               name="price"
               [(ngModel)]="price"
+              [disabled]="editingVerificationStatus() === 'ADMIN_REJECTED'"
               required
               min="0.01"
               step="0.01"
@@ -423,6 +552,7 @@
               type="number"
               name="discount_price"
               [(ngModel)]="discount_price"
+              [disabled]="editingVerificationStatus() === 'ADMIN_REJECTED'"
               min="0.01"
               step="0.01"
               placeholder="Optional"
@@ -452,6 +582,7 @@
                 name="product_image_file"
                 accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                 (change)="selectImage($event)"
+                [disabled]="editingVerificationStatus() === 'ADMIN_REJECTED'"
                 class="mt-1.5 min-h-12 w-full rounded-xl border border-[#DCE4D9] bg-[#FCFCFA] px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#F0F5E8] file:px-3 file:py-2 file:font-semibold file:text-[#315C36]"
               />
             </label>
@@ -481,6 +612,7 @@
             <textarea
               name="description"
               [(ngModel)]="description"
+              [disabled]="editingVerificationStatus() === 'ADMIN_REJECTED'"
               rows="3"
               placeholder="Describe your product..."
               class="mt-1.5 w-full resize-y rounded-xl border border-[#DCE4D9] px-3 py-2 text-sm font-normal outline-none focus:border-[#168B45]"

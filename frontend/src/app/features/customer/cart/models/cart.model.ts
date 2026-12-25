@@ -18,6 +18,8 @@ export interface CartItem {
   unit: string;
   product_image: string | null;
   product_status: string;
+  is_available: boolean | number;
+  availability_message: string | null;
   shop_id: number;
   shop_name: string;
   shop_status: string;

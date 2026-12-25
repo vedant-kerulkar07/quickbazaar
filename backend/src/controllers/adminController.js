@@ -13,7 +13,13 @@ import {
     getAdminOrdersService,
     getAdminOrderDetailsService,
     cancelAdminOrderService,
-    getAdminReportsService
+    getAdminReportsService,
+    getAdminProductVerificationQueueService,
+    getAdminProductVerificationDetailsService,
+    approveAdminProductVerificationService,
+    rejectAdminProductVerificationService,
+    requestAdminProductCorrectionService,
+    retryAdminProductVerificationService
 } from "../services/adminService.js";
 import { processRazorpayRefundService } from "../services/paymentService.js";
 
@@ -333,5 +339,103 @@ export const exportAdminReport = async (req, res) => {
         return res.status(200).send(csv);
     } catch (error) {
         return handleError(res, error, "Failed to export report");
+    }
+};
+
+export const getAdminProductVerifications = async (req, res) => {
+    try {
+        const result = await getAdminProductVerificationQueueService(req.query);
+        return res.status(200).json({
+            success: true,
+            message: "Product verifications fetched successfully.",
+            data: result.items,
+            pagination: result.pagination,
+            queue: result.queue
+        });
+    } catch (error) {
+        return handleError(res, error, "Unable to fetch product verifications.");
+    }
+};
+
+export const getAdminProductVerificationDetails = async (req, res) => {
+    try {
+        const details = await getAdminProductVerificationDetailsService(
+            req.params.productId
+        );
+        return res.status(200).json({
+            success: true,
+            message: "Product verification details fetched successfully.",
+            data: details
+        });
+    } catch (error) {
+        return handleError(res, error, "Unable to fetch product verification details.");
+    }
+};
+
+export const approveAdminProductVerification = async (req, res) => {
+    try {
+        const result = await approveAdminProductVerificationService(
+            req.params.productId,
+            req.user.user_id,
+            req.body?.note
+        );
+        return res.status(200).json({
+            success: true,
+            message: "Product approved for customers.",
+            data: result
+        });
+    } catch (error) {
+        return handleError(res, error, "Unable to approve this product.");
+    }
+};
+
+export const rejectAdminProductVerification = async (req, res) => {
+    try {
+        const result = await rejectAdminProductVerificationService(
+            req.params.productId,
+            req.user.user_id,
+            req.body?.reason
+        );
+        return res.status(200).json({
+            success: true,
+            message: "Product verification rejected.",
+            data: result
+        });
+    } catch (error) {
+        return handleError(res, error, "Unable to reject this product.");
+    }
+};
+
+export const requestAdminProductCorrection = async (req, res) => {
+    try {
+        const result = await requestAdminProductCorrectionService(
+            req.params.productId,
+            req.user.user_id,
+            req.body?.instructions
+        );
+        return res.status(200).json({
+            success: true,
+            message: "Product correction requested.",
+            data: result
+        });
+    } catch (error) {
+        return handleError(res, error, "Unable to request product corrections.");
+    }
+};
+
+export const retryAdminProductVerification = async (req, res) => {
+    try {
+        const result = await retryAdminProductVerificationService(
+            req.params.productId,
+            req.user.user_id,
+            req.body?.note
+        );
+        return res.status(200).json({
+            success: true,
+            message: "Product verification retry queued.",
+            data: result
+        });
+    } catch (error) {
+        return handleError(res, error, "Unable to retry product verification.");
     }
 };

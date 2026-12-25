@@ -9,6 +9,9 @@ import {
 import {
     startDeliveryLocationRetentionJob
 } from "./jobs/deliveryLocationRetentionJob.js";
+import {
+    startProductVerificationJob
+} from "./jobs/productVerificationJob.js";
 
 dotenv.config();
 
@@ -27,6 +30,7 @@ const startServer = async () => {
         // Start automatic delivery assignment
         startDeliveryAssignmentJob();
         startDeliveryLocationRetentionJob();
+        startProductVerificationJob();
 
         // Start Express server
         app.listen(PORT, () => {

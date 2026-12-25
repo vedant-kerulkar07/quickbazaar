@@ -1,5 +1,8 @@
 
 import pool from "../config/database.js";
+import {
+    CUSTOMER_PRODUCT_VERIFICATION_SQL
+} from "../utils/customerProductVerification.js";
 
 // ======================================
 // GET OR CREATE CUSTOMER CART
@@ -47,6 +50,22 @@ export const getCartItems = async (customerId) => {
             p.unit,
             p.product_image,
             p.status AS product_status,
+            CASE
+                WHEN p.status = 'active'
+                 AND p.stock_quantity > 0
+                 AND s.status = 'active'
+                 AND (${CUSTOMER_PRODUCT_VERIFICATION_SQL})
+                THEN TRUE
+                ELSE FALSE
+            END AS is_available,
+            CASE
+                WHEN p.status = 'active'
+                 AND p.stock_quantity > 0
+                 AND s.status = 'active'
+                 AND (${CUSTOMER_PRODUCT_VERIFICATION_SQL})
+                THEN NULL
+                ELSE 'This product is currently unavailable for purchase.'
+            END AS availability_message,
 
             s.id AS shop_id,
             s.shop_name,
@@ -68,6 +87,8 @@ export const getCartItems = async (customerId) => {
 
         INNER JOIN shops s
             ON p.shop_id = s.id
+        LEFT JOIN product_verifications pv
+            ON pv.product_id = p.id
 
         WHERE c.customer_id = ?
 
@@ -128,12 +149,19 @@ export const addProductToCart = async (
                 p.stock_quantity,
                 p.status,
                 p.shop_id,
-                s.status AS shop_status
+                s.status AS shop_status,
+                CASE
+                    WHEN (${CUSTOMER_PRODUCT_VERIFICATION_SQL})
+                    THEN TRUE
+                    ELSE FALSE
+                END AS is_verification_approved
 
             FROM products p
 
             INNER JOIN shops s
                 ON p.shop_id = s.id
+            LEFT JOIN product_verifications pv
+                ON pv.product_id = p.id
 
             WHERE p.id = ?
 
@@ -147,6 +175,10 @@ export const addProductToCart = async (
         }
 
         const product = productRows[0];
+
+        if (!Number(product.is_verification_approved)) {
+            throw new Error("PRODUCT_VERIFICATION_REQUIRED");
+        }
 
         if (
             product.status !== "active" ||
@@ -246,7 +278,12 @@ export const updateCartItemQuantity = async (
                 ci.cart_id,
                 p.stock_quantity,
                 p.status AS product_status,
-                s.status AS shop_status
+                s.status AS shop_status,
+                CASE
+                    WHEN (${CUSTOMER_PRODUCT_VERIFICATION_SQL})
+                    THEN TRUE
+                    ELSE FALSE
+                END AS is_verification_approved
 
             FROM cart_items ci
 
@@ -258,6 +295,8 @@ export const updateCartItemQuantity = async (
 
             INNER JOIN shops s
                 ON p.shop_id = s.id
+            LEFT JOIN product_verifications pv
+                ON pv.product_id = p.id
 
             WHERE ci.id = ?
             AND c.customer_id = ?
@@ -272,6 +311,10 @@ export const updateCartItemQuantity = async (
         }
 
         const item = rows[0];
+
+        if (!Number(item.is_verification_approved)) {
+            throw new Error("PRODUCT_VERIFICATION_REQUIRED");
+        }
 
         if (
             item.product_status !== "active" ||

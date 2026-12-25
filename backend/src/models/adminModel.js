@@ -1,5 +1,6 @@
 
 import pool from "../config/database.js";
+import { createProductRevisionSnapshot } from "../utils/productRevision.js";
 
 const shopOwnerAssignmentJoin = `
     LEFT JOIN (
@@ -836,4 +837,583 @@ export const getAdminReports = async ({ dateFrom = "", dateTo = "" }) => {
         shopPerformance: shopRows,
         productPerformance: productRows
     };
+};
+
+const decodeAdminVerificationJson = (value) => {
+    if (value === null || value === undefined || typeof value !== "string") {
+        return value ?? null;
+    }
+    return JSON.parse(value);
+};
+
+const mapAdminVerificationJson = (record) => ({
+    ...record,
+    price: record.price === null || record.price === undefined
+        ? record.price
+        : Number(record.price),
+    discount_price: record.discount_price === null || record.discount_price === undefined
+        ? null
+        : Number(record.discount_price),
+    stock_quantity: record.stock_quantity === null || record.stock_quantity === undefined
+        ? record.stock_quantity
+        : Number(record.stock_quantity),
+    ai_score: record.ai_score === null || record.ai_score === undefined
+        ? null
+        : Number(record.ai_score),
+    is_current_revision: Boolean(record.is_current_revision),
+    ai_result_json: decodeAdminVerificationJson(record.ai_result_json),
+    reasons_json: decodeAdminVerificationJson(record.reasons_json),
+    warnings_json: decodeAdminVerificationJson(record.warnings_json),
+    suggestions_json: decodeAdminVerificationJson(record.suggestions_json)
+});
+
+export const getAdminProductVerificationQueue = async ({
+    queue,
+    status = "",
+    search = "",
+    page = 1,
+    limit = 20
+}) => {
+    const conditions = [];
+    const values = [];
+
+    if (queue === "review") {
+        conditions.push("pv.verification_status = 'NEEDS_ADMIN_REVIEW'");
+    } else if (queue === "failed") {
+        conditions.push("pv.verification_status = 'AI_FAILED'");
+    } else {
+        conditions.push(
+            "pv.verification_status IN ('AUTO_APPROVED', 'ADMIN_APPROVED', 'ADMIN_REJECTED', 'CORRECTION_REQUESTED')"
+        );
+        if (status) {
+            conditions.push("pv.verification_status = ?");
+            values.push(status);
+        }
+    }
+
+    if (search) {
+        conditions.push(`(
+            p.product_name LIKE ?
+            OR s.shop_name LIKE ?
+            OR owner.full_name LIKE ?
+            OR owner.email LIKE ?
+            OR c.category_name LIKE ?
+        )`);
+        const searchTerm = `%${search}%`;
+        values.push(searchTerm, searchTerm, searchTerm, searchTerm, searchTerm);
+    }
+
+    const whereClause = `WHERE ${conditions.join(" AND ")}`;
+    const joins = `
+        FROM product_verifications pv
+        INNER JOIN products p ON p.id = pv.product_id
+        INNER JOIN shops s ON s.id = p.shop_id
+        INNER JOIN users owner ON owner.id = s.shop_owner_id
+        INNER JOIN categories c ON c.id = p.category_id
+    `;
+
+    const [countRows] = await pool.execute(
+        `SELECT COUNT(*) AS total
+         ${joins}
+         ${whereClause}`,
+        values
+    );
+    const [rows] = await pool.execute(
+        `SELECT
+            p.id AS product_id,
+            p.product_name,
+            p.product_image,
+            p.category_id,
+            c.category_name,
+            p.price,
+            p.discount_price,
+            p.unit,
+            p.stock_quantity,
+            p.status AS product_status,
+            p.verification_revision_number AS product_revision_number,
+            p.shop_id,
+            s.shop_name,
+            s.slug AS shop_slug,
+            owner.id AS shop_owner_id,
+            owner.full_name AS shop_owner_name,
+            owner.email AS shop_owner_email,
+            pv.id AS verification_id,
+            pv.verification_status,
+            pv.revision_number,
+            pv.ai_score,
+            pv.model_name,
+            pv.reasons_json,
+            pv.warnings_json,
+            pv.suggestions_json,
+            pv.admin_decision,
+            pv.updated_at,
+            CASE
+                WHEN p.verification_revision_number = pv.revision_number
+                 AND p.verification_revision_hash = pv.revision_hash
+                THEN TRUE
+                ELSE FALSE
+            END AS is_current_revision
+         ${joins}
+         ${whereClause}
+         ORDER BY pv.updated_at DESC, p.id DESC
+         LIMIT ? OFFSET ?`,
+        [...values, Number(limit), (Number(page) - 1) * Number(limit)]
+    );
+
+    return {
+        items: rows.map(mapAdminVerificationJson),
+        pagination: {
+            total: Number(countRows[0]?.total || 0),
+            page: Number(page),
+            limit: Number(limit),
+            totalPages: Math.ceil(Number(countRows[0]?.total || 0) / Number(limit))
+        }
+    };
+};
+
+export const getAdminProductVerificationDetails = async (productId) => {
+    const [rows] = await pool.execute(
+        `SELECT
+            p.id AS product_id,
+            p.product_name,
+            p.slug AS product_slug,
+            p.description,
+            p.category_id,
+            c.category_name,
+            p.price,
+            p.discount_price,
+            p.unit,
+            p.stock_quantity,
+            p.product_image,
+            p.status AS product_status,
+            p.verification_revision_number AS product_revision_number,
+            p.verification_revision_hash AS product_revision_hash,
+            p.created_at AS product_created_at,
+            p.updated_at AS product_updated_at,
+            p.shop_id,
+            s.shop_name,
+            s.slug AS shop_slug,
+            owner.id AS shop_owner_id,
+            owner.full_name AS shop_owner_name,
+            owner.email AS shop_owner_email,
+            owner.phone AS shop_owner_phone,
+            pv.id AS verification_id,
+            pv.verification_status,
+            pv.revision_number,
+            pv.revision_hash,
+            pv.ai_score,
+            pv.model_name,
+            pv.attempt_count,
+            pv.mandatory_checks_passed,
+            pv.ai_result_json,
+            pv.reasons_json,
+            pv.warnings_json,
+            pv.suggestions_json,
+            pv.admin_decision,
+            pv.admin_id,
+            pv.admin_note,
+            pv.decided_at,
+            pv.last_error_code,
+            pv.submitted_at,
+            pv.updated_at AS verification_updated_at,
+            CASE
+                WHEN p.verification_revision_number = pv.revision_number
+                 AND p.verification_revision_hash = pv.revision_hash
+                THEN TRUE
+                ELSE FALSE
+            END AS is_current_revision
+         FROM product_verifications pv
+         INNER JOIN products p ON p.id = pv.product_id
+         INNER JOIN shops s ON s.id = p.shop_id
+         INNER JOIN users owner ON owner.id = s.shop_owner_id
+         INNER JOIN categories c ON c.id = p.category_id
+         WHERE p.id = ?
+         LIMIT 1`,
+        [productId]
+    );
+
+    if (!rows.length) return null;
+
+    const [historyRows] = await pool.execute(
+        `SELECT
+            id,
+            revision_number,
+            revision_hash,
+            event_type,
+            event_status,
+            attempt_number,
+            ai_score,
+            model_name,
+            original_snapshot_json,
+            ai_result_json,
+            reasons_json,
+            warnings_json,
+            suggestions_json,
+            admin_id,
+            admin_decision,
+            admin_note,
+            error_code,
+            created_at,
+            decided_at
+         FROM product_verification_history
+         WHERE product_id = ?
+         ORDER BY id ASC`,
+        [productId]
+    );
+
+    return {
+        ...mapAdminVerificationJson(rows[0]),
+        history: historyRows.map((entry) => ({
+            ...entry,
+            ai_score: entry.ai_score === null || entry.ai_score === undefined
+                ? null
+                : Number(entry.ai_score),
+            original_snapshot_json: decodeAdminVerificationJson(entry.original_snapshot_json),
+            ai_result_json: decodeAdminVerificationJson(entry.ai_result_json),
+            reasons_json: decodeAdminVerificationJson(entry.reasons_json),
+            warnings_json: decodeAdminVerificationJson(entry.warnings_json),
+            suggestions_json: decodeAdminVerificationJson(entry.suggestions_json)
+        }))
+    };
+};
+
+const getLockedAdminProductVerification = async (connection, productId) => {
+    const [productRows] = await connection.execute(
+        `SELECT p.*
+         FROM products p
+         WHERE p.id = ?
+         FOR UPDATE`,
+        [productId]
+    );
+    if (!productRows.length) {
+        throw new Error("PRODUCT_VERIFICATION_NOT_FOUND");
+    }
+
+    const [verificationRows] = await connection.execute(
+        `SELECT *
+         FROM product_verifications
+         WHERE product_id = ?
+         FOR UPDATE`,
+        [productId]
+    );
+    if (!verificationRows.length) {
+        throw new Error("PRODUCT_VERIFICATION_NOT_FOUND");
+    }
+
+    return {
+        product: productRows[0],
+        verification: verificationRows[0]
+    };
+};
+
+const ensureCurrentAdminProductRevision = (product, verification) => {
+    if (
+        Number(product.verification_revision_number) !== Number(verification.revision_number) ||
+        product.verification_revision_hash !== verification.revision_hash
+    ) {
+        throw new Error("STALE_PRODUCT_REVISION");
+    }
+};
+
+const encodeAdminVerificationJson = (value) => {
+    if (value === null || value === undefined) return null;
+    return typeof value === "string" ? value : JSON.stringify(value);
+};
+
+const insertAdminVerificationHistory = async (
+    connection,
+    product,
+    verification,
+    {
+        eventType,
+        eventStatus,
+        adminId,
+        decision,
+        note
+    }
+) => {
+    await connection.execute(
+        `INSERT INTO product_verification_history (
+            product_id,
+            verification_id,
+            revision_number,
+            revision_hash,
+            event_type,
+            event_status,
+            attempt_number,
+            ai_score,
+            model_name,
+            original_snapshot_json,
+            ai_result_json,
+            reasons_json,
+            warnings_json,
+            suggestions_json,
+            admin_id,
+            admin_decision,
+            admin_note,
+            error_code,
+            error_message,
+            decided_at
+         ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+        [
+            product.id,
+            verification.id,
+            verification.revision_number,
+            verification.revision_hash,
+            eventType,
+            eventStatus,
+            verification.ai_score,
+            verification.model_name,
+            JSON.stringify(createProductRevisionSnapshot(product)),
+            encodeAdminVerificationJson(verification.ai_result_json),
+            encodeAdminVerificationJson(verification.reasons_json),
+            encodeAdminVerificationJson(verification.warnings_json),
+            encodeAdminVerificationJson(verification.suggestions_json),
+            adminId,
+            decision,
+            note,
+            verification.last_error_code,
+            verification.last_error_message
+        ]
+    );
+};
+
+export const decideAdminProductVerification = async ({
+    productId,
+    adminId,
+    decision,
+    status,
+    note
+}) => {
+    const connection = await pool.getConnection();
+    try {
+        await connection.beginTransaction();
+        const { product, verification } =
+            await getLockedAdminProductVerification(connection, productId);
+        ensureCurrentAdminProductRevision(product, verification);
+
+        if (verification.verification_status !== "NEEDS_ADMIN_REVIEW") {
+            throw new Error("INVALID_VERIFICATION_STATE");
+        }
+
+        const [result] = await connection.execute(
+            `UPDATE product_verifications
+             SET verification_status = ?,
+                 admin_decision = ?,
+                 admin_id = ?,
+                 admin_note = ?,
+                 decided_at = CURRENT_TIMESTAMP,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?
+               AND verification_status = 'NEEDS_ADMIN_REVIEW'
+               AND revision_number = ?
+               AND revision_hash = ?`,
+            [
+                status,
+                decision,
+                adminId,
+                note,
+                verification.id,
+                verification.revision_number,
+                verification.revision_hash
+            ]
+        );
+        if (result.affectedRows !== 1) {
+            throw new Error("ADMIN_DECISION_CONFLICT");
+        }
+
+        await insertAdminVerificationHistory(
+            connection,
+            product,
+            verification,
+            {
+                eventType: "ADMIN_DECISION",
+                eventStatus: status,
+                adminId,
+                decision,
+                note
+            }
+        );
+
+        await connection.commit();
+        return {
+            product_id: Number(productId),
+            verification_status: status,
+            admin_decision: decision,
+            admin_id: adminId,
+            admin_note: note
+        };
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
+};
+
+export const retryAdminProductVerification = async ({
+    productId,
+    adminId,
+    note
+}) => {
+    const connection = await pool.getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const [productRows] = await connection.execute(
+            `SELECT p.*
+             FROM products p
+             WHERE p.id = ?
+             FOR UPDATE`,
+            [productId]
+        );
+        if (!productRows.length) {
+            throw new Error("PRODUCT_VERIFICATION_NOT_FOUND");
+        }
+        const product = productRows[0];
+
+        const [jobRows] = await connection.execute(
+            `SELECT *
+             FROM product_verification_jobs
+             WHERE product_id = ?
+             FOR UPDATE`,
+            [productId]
+        );
+        const job = jobRows[0] || null;
+
+        const [verificationRows] = await connection.execute(
+            `SELECT *
+             FROM product_verifications
+             WHERE product_id = ?
+             FOR UPDATE`,
+            [productId]
+        );
+        if (!verificationRows.length) {
+            throw new Error("PRODUCT_VERIFICATION_NOT_FOUND");
+        }
+        const verification = verificationRows[0];
+        ensureCurrentAdminProductRevision(product, verification);
+
+        if (verification.verification_status !== "AI_FAILED") {
+            throw new Error("RETRY_NOT_ALLOWED");
+        }
+        if (
+            job &&
+            ["pending", "processing", "retrying"].includes(job.job_status)
+        ) {
+            throw new Error("ACTIVE_VERIFICATION_JOB");
+        }
+        if (
+            job &&
+            (
+                Number(job.revision_number) !== Number(verification.revision_number) ||
+                job.revision_hash !== verification.revision_hash
+            )
+        ) {
+            throw new Error("STALE_PRODUCT_REVISION");
+        }
+
+        if (job) {
+            await connection.execute(
+                `UPDATE product_verification_jobs
+                 SET verification_id = ?,
+                     revision_number = ?,
+                     revision_hash = ?,
+                     job_status = 'pending',
+                     attempt_count = 0,
+                     next_attempt_at = CURRENT_TIMESTAMP,
+                     locked_by = NULL,
+                     lock_token = NULL,
+                     locked_at = NULL,
+                     lease_until = NULL,
+                     last_error_code = NULL,
+                     last_error_message = NULL,
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE id = ?`,
+                [
+                    verification.id,
+                    verification.revision_number,
+                    verification.revision_hash,
+                    job.id
+                ]
+            );
+        } else {
+            await connection.execute(
+                `INSERT INTO product_verification_jobs (
+                    product_id,
+                    verification_id,
+                    revision_number,
+                    revision_hash,
+                    job_status,
+                    priority,
+                    attempt_count,
+                    next_attempt_at
+                 ) VALUES (?, ?, ?, ?, 'pending', 100, 0, CURRENT_TIMESTAMP)`,
+                [
+                    productId,
+                    verification.id,
+                    verification.revision_number,
+                    verification.revision_hash
+                ]
+            );
+        }
+
+        await insertAdminVerificationHistory(
+            connection,
+            product,
+            verification,
+            {
+                eventType: "ADMIN_RETRY",
+                eventStatus: "PENDING_AI",
+                adminId,
+                decision: "RETRY",
+                note
+            }
+        );
+
+        const [result] = await connection.execute(
+            `UPDATE product_verifications
+             SET verification_status = 'PENDING_AI',
+                 ai_score = NULL,
+                 model_name = NULL,
+                 attempt_count = 0,
+                 mandatory_checks_passed = FALSE,
+                 ai_result_json = NULL,
+                 reasons_json = NULL,
+                 warnings_json = NULL,
+                 suggestions_json = NULL,
+                 admin_decision = NULL,
+                 admin_id = NULL,
+                 admin_note = NULL,
+                 decided_at = NULL,
+                 last_error_code = NULL,
+                 last_error_message = NULL,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?
+               AND verification_status = 'AI_FAILED'
+               AND revision_number = ?
+               AND revision_hash = ?`,
+            [
+                verification.id,
+                verification.revision_number,
+                verification.revision_hash
+            ]
+        );
+        if (result.affectedRows !== 1) {
+            throw new Error("ADMIN_DECISION_CONFLICT");
+        }
+
+        await connection.commit();
+        return {
+            product_id: Number(productId),
+            verification_status: "PENDING_AI",
+            job_status: "pending",
+            revision_number: Number(verification.revision_number)
+        };
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
 };

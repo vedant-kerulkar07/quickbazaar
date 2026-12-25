@@ -1,6 +1,9 @@
 
 import pool from "../config/database.js";
 import { randomBytes } from "crypto";
+import {
+    CUSTOMER_PRODUCT_VERIFICATION_SQL
+} from "../utils/customerProductVerification.js";
 
 // ======================================
 // GENERATE ORDER NUMBER
@@ -93,6 +96,11 @@ export const createCustomerOrder = async (
                 p.discount_price,
                 p.stock_quantity,
                 p.status AS product_status,
+                CASE
+                    WHEN (${CUSTOMER_PRODUCT_VERIFICATION_SQL})
+                    THEN TRUE
+                    ELSE FALSE
+                END AS is_verification_approved,
 
                 s.shop_name,
                 s.status AS shop_status,
@@ -105,6 +113,8 @@ export const createCustomerOrder = async (
 
              INNER JOIN shops s
                 ON p.shop_id = s.id
+             LEFT JOIN product_verifications pv
+                ON pv.product_id = p.id
 
              WHERE ci.cart_id = ?
 
@@ -135,6 +145,10 @@ export const createCustomerOrder = async (
         const shopGroups = new Map();
 
         for (const item of cartItems) {
+            if (!Number(item.is_verification_approved)) {
+                throw new Error("PRODUCT_VERIFICATION_REQUIRED");
+            }
+
             if (
                 item.product_status !== "active" ||
                 item.shop_status !== "active" ||
