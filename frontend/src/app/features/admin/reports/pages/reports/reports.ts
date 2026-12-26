@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { AdminService } from '../../../services/admin.service';
 import { AdminReportsData } from '../../../models/admin-report.model';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -12,6 +13,7 @@ import { AdminReportsData } from '../../../models/admin-report.model';
 })
 export class AdminReportsComponent implements OnInit {
   private readonly admin = inject(AdminService);
+  private readonly toast = inject(ToastService);
   readonly data = signal<AdminReportsData | null>(null);
   readonly isLoading = signal(false);
   readonly isExporting = signal(false);
@@ -42,7 +44,10 @@ export class AdminReportsComponent implements OnInit {
     this.isLoading.set(true); this.errorMessage.set('');
     this.admin.getReports(this.dateFrom(), this.dateTo()).pipe(finalize(() => this.isLoading.set(false))).subscribe({
       next: (response) => this.data.set(response.data),
-      error: (error) => this.errorMessage.set(error.error?.message || 'Unable to load reports')
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load reports.'));
+        this.errorMessage.set(error.error?.message || 'Unable to load reports');
+      }
     });
   }
 
@@ -55,8 +60,12 @@ export class AdminReportsComponent implements OnInit {
         const link = document.createElement('a');
         link.href = url; link.download = 'quickbazaar-report.csv'; link.click();
         URL.revokeObjectURL(url);
+        this.toast.success('Report exported successfully.');
       },
-      error: () => this.errorMessage.set('Unable to export report')
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to export report.'));
+        this.errorMessage.set('Unable to export report');
+      }
     });
   }
 

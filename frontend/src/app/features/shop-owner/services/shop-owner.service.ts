@@ -1,7 +1,8 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_CONFIG } from '../../../core/config/api.config';
+import { API_SUPPRESS_SUCCESS_TOAST } from '../../../core/interceptors/auth.interceptor';
 import {
   ApiMessage,
   BusinessHour,
@@ -125,10 +126,14 @@ export class ShopOwnerService {
     return this.http.get<ProductListResponse>(this.productUrl, { params });
   }
   createProduct(data: ProductRequest): Observable<ApiMessage> {
-    return this.http.post<ApiMessage>(this.productUrl, data);
+    return this.http.post<ApiMessage>(this.productUrl, data, {
+      context: new HttpContext().set(API_SUPPRESS_SUCCESS_TOAST, true),
+    });
   }
   updateProduct(id: number, data: ProductRequest): Observable<ApiMessage> {
-    return this.http.put<ApiMessage>(`${this.productUrl}/${id}`, data);
+    return this.http.put<ApiMessage>(`${this.productUrl}/${id}`, data, {
+      context: new HttpContext().set(API_SUPPRESS_SUCCESS_TOAST, true),
+    });
   }
   uploadProductImage(shopId: number, image: File): Observable<{ success: boolean; data: { image_url: string } }> {
     const body = new FormData();
@@ -137,6 +142,9 @@ export class ShopOwnerService {
     return this.http.post<{ success: boolean; data: { image_url: string } }>(
       `${this.productUrl}/upload-image`,
       body,
+      {
+        context: new HttpContext().set(API_SUPPRESS_SUCCESS_TOAST, true),
+      },
     );
   }
   updateStock(id: number, stock_quantity: number): Observable<ApiMessage> {

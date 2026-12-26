@@ -7,6 +7,7 @@ import {
     getCategoryById,
     updateCategory,
     updateCategoryStatus,
+    hasProductsForCategory,
     deleteCategory
 } from "../models/categoryModel.js";
 
@@ -276,6 +277,15 @@ export const removeCategory = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: "Category not found"
+            });
+        }
+
+        const hasProducts = await hasProductsForCategory(id);
+
+        if (hasProducts) {
+            return res.status(409).json({
+                success: false,
+                message: "Cannot delete this category because it has products associated with it. Move or remove the products first."
             });
         }
 

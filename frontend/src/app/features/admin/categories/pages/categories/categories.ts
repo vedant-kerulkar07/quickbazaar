@@ -1,4 +1,5 @@
 import {
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   OnInit,
@@ -16,6 +17,7 @@ import { CommonModule } from '@angular/common';
 import {
   debounceTime,
   distinctUntilChanged,
+  finalize,
 } from 'rxjs';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -28,6 +30,7 @@ import {
 } from '../../models/category.model';
 
 import { CategoryService } from '../../services/category.service';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-categories',
@@ -41,7 +44,9 @@ import { CategoryService } from '../../services/category.service';
 })
 export class CategoriesComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly categoryService = inject(CategoryService);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   categories: Category[] = [];
@@ -100,6 +105,7 @@ export class CategoriesComponent implements OnInit {
         next: (response) => {
           this.categories = response.categories ?? [];
           this.loading = false;
+          this.changeDetectorRef.markForCheck();
         },
         error: (error: HttpErrorResponse) => {
           this.categories = [];
@@ -108,6 +114,8 @@ export class CategoriesComponent implements OnInit {
             error,
             'Unable to load categories.',
           );
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load categories.'));
+          this.changeDetectorRef.markForCheck();
         },
       });
   }
@@ -297,21 +305,28 @@ export class CategoriesComponent implements OnInit {
 
     this.deletingId = category.id;
     this.errorMessage = '';
+    this.successMessage = '';
 
     this.categoryService.deleteCategory(category.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.deletingId = null;
+          this.changeDetectorRef.markForCheck();
+        }),
+      )
       .subscribe({
         next: (response) => {
-          this.deletingId = null;
           this.successMessage = response.message;
+          this.changeDetectorRef.markForCheck();
           this.loadCategories();
         },
         error: (error: HttpErrorResponse) => {
-          this.deletingId = null;
           this.errorMessage = this.getErrorMessage(
             error,
-            'Unable to delete category.',
+            'Failed to delete category. Please try again.',
           );
+          this.changeDetectorRef.markForCheck();
         },
       });
   }

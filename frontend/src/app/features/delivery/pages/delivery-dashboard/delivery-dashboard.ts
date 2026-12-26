@@ -5,6 +5,7 @@ import { finalize, forkJoin } from 'rxjs';
 import { DeliveryService } from '../../services/delivery.service';
 import { DeliveryGpsService } from '../../services/delivery-gps.service';
 import { DeliveryProfile, DeliveryOrder } from '../../models/delivery.model';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -13,6 +14,7 @@ import { DeliveryProfile, DeliveryOrder } from '../../models/delivery.model';
 })
 export class DeliveryDashboardComponent implements OnInit, OnDestroy {
   private readonly delivery = inject(DeliveryService);
+  private readonly toast = inject(ToastService);
 
   readonly gps = inject(DeliveryGpsService);
   readonly isLoading = signal(true);
@@ -69,6 +71,7 @@ export class DeliveryDashboardComponent implements OnInit, OnDestroy {
           }
         },
         error: (error) => {
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load dashboard.'));
           this.errorMessage.set(
             error.error?.message || 'Unable to load dashboard.'
           );
@@ -83,7 +86,7 @@ export class DeliveryDashboardComponent implements OnInit, OnDestroy {
 
     if (!success) {
       // Keep the GPS error visible. Do not pretend tracking is active.
-      this.refreshProfile();
+      this.refreshProfile(false);
     }
   }
 
@@ -105,12 +108,15 @@ export class DeliveryDashboardComponent implements OnInit, OnDestroy {
     }
   }
 
-  refreshProfile(): void {
+  refreshProfile(notifyOnError = true): void {
     this.delivery.getProfile().subscribe({
       next: (response) => {
         this.profile.set(response.data);
       },
       error: (error) => {
+        if (notifyOnError) {
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to refresh delivery profile.'));
+        }
         this.errorMessage.set(
           error.error?.message || 'Unable to refresh delivery profile.'
         );

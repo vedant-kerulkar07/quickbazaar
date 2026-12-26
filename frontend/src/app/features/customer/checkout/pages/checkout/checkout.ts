@@ -16,6 +16,7 @@ import {
 } from '../../models/checkout.model';
 import { CustomerCheckoutService } from '../../services/customer-checkout.service';
 import { CustomerPaymentFlowService } from '../../services/customer-payment-flow.service';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-customer-checkout',
@@ -34,6 +35,7 @@ export class CustomerCheckoutComponent implements OnInit {
   private readonly checkoutService = inject(CustomerCheckoutService);
   private readonly paymentFlow = inject(CustomerPaymentFlowService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly cart = signal<CustomerCart | null>(null);
   readonly addresses = signal<CustomerAddress[]>([]);
@@ -83,15 +85,15 @@ export class CustomerCheckoutComponent implements OnInit {
       .subscribe({
         next: ({ cart, addresses }) => {
           if (!cart.success || !cart.data) {
-            this.errorMessage.set(
-              cart.message || 'Unable to load your cart for checkout.'
-            );
+            const message = cart.message || 'Unable to load your cart for checkout.';
+            this.errorMessage.set(message);
+            this.toast.error(message);
             return;
           }
           if (!addresses.success || !addresses.data) {
-            this.errorMessage.set(
-              addresses.message || 'Unable to load your saved addresses.'
-            );
+            const message = addresses.message || 'Unable to load your saved addresses.';
+            this.errorMessage.set(message);
+            this.toast.error(message);
             return;
           }
 
@@ -106,12 +108,9 @@ export class CustomerCheckoutComponent implements OnInit {
           if (this.redirectToLogin(error)) {
             return;
           }
-          this.errorMessage.set(
-            this.getErrorMessage(
-              error,
-              'Unable to load checkout. Please try again.'
-            )
-          );
+          const message = this.getErrorMessage(error, 'Unable to load checkout. Please try again.');
+          this.errorMessage.set(message);
+          this.toast.error(this.toast.fromHttpError(error, message));
         },
       });
   }
@@ -136,12 +135,14 @@ export class CustomerCheckoutComponent implements OnInit {
 
     if (!this.cart()?.items.length) {
       this.validationMessage.set('Your cart is empty.');
+      this.toast.warning('Your cart is empty.');
       return;
     }
     if (this.hasUnavailableItems()) {
       this.validationMessage.set(
         'Remove unavailable products from your cart before placing your order.'
       );
+      this.toast.warning('Remove unavailable products from your cart before placing your order.');
       return;
     }
     const addressId = this.selectedAddressId();
@@ -152,6 +153,7 @@ export class CustomerCheckoutComponent implements OnInit {
       )
     ) {
       this.validationMessage.set('Choose a delivery address to continue.');
+      this.toast.warning('Choose a delivery address to continue.');
       return;
     }
 

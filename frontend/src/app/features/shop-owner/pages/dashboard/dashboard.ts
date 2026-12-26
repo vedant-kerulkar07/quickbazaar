@@ -4,6 +4,7 @@ import { finalize, forkJoin } from 'rxjs';
 
 import { Shop } from '../../models/shop-owner.model';
 import { ShopOwnerService } from '../../services/shop-owner.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -12,6 +13,7 @@ import { ShopOwnerService } from '../../services/shop-owner.service';
 })
 export class ShopOwnerDashboardComponent implements OnInit {
   private readonly owner = inject(ShopOwnerService);
+  private readonly toast = inject(ToastService);
 
   readonly isLoading = signal(true);
   readonly errorMessage = signal('');
@@ -75,6 +77,7 @@ export class ShopOwnerDashboardComponent implements OnInit {
           this.orders.set(orders.data);
         },
         error: (error) => {
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load dashboard.'));
           this.errorMessage.set(
             error.error?.message || 'Unable to load dashboard.'
           );

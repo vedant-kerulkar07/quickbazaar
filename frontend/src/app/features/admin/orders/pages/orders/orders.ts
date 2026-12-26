@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AdminService } from '../../../services/admin.service';
 import { AdminOrderSummary } from '../../../models/admin-order.model';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -13,6 +14,7 @@ import { AdminOrderSummary } from '../../../models/admin-order.model';
 })
 export class AdminOrdersComponent implements OnInit {
   private readonly admin = inject(AdminService);
+  private readonly toast = inject(ToastService);
   readonly orders = signal<AdminOrderSummary[]>([]);
   readonly isLoading = signal(false);
   readonly isAssigning = signal(false);
@@ -44,7 +46,10 @@ export class AdminOrdersComponent implements OnInit {
         this.totalPages.set(response.pagination?.totalPages ?? 1);
         this.total.set(response.pagination?.total ?? 0);
       },
-      error: (error) => this.errorMessage.set(error.error?.message || 'Unable to load orders.')
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load orders.'));
+        this.errorMessage.set(error.error?.message || 'Unable to load orders.');
+      }
     });
   }
 

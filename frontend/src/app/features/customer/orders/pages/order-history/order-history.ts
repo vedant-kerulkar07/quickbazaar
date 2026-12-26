@@ -9,6 +9,7 @@ import {
   OrderHistoryPagination,
 } from '../../models/order.model';
 import { CustomerOrderCardComponent } from '../../components/order-card/order-card';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-customer-order-history',
@@ -23,6 +24,7 @@ import { CustomerOrderCardComponent } from '../../components/order-card/order-ca
 export class CustomerOrderHistoryComponent implements OnInit {
   private readonly checkoutService = inject(CustomerCheckoutService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly orders = signal<CustomerOrderHistoryItem[]>([]);
   readonly pagination = signal<OrderHistoryPagination | null>(null);
@@ -60,6 +62,7 @@ export class CustomerOrderHistoryComponent implements OnInit {
           if (!response.success || !Array.isArray(response.data)) {
             this.orders.set([]);
             this.pagination.set(null);
+            this.toast.error(response.message || 'Unable to load your order history.');
             this.errorMessage.set(
               response.message || 'Unable to load your order history.'
             );
@@ -76,6 +79,7 @@ export class CustomerOrderHistoryComponent implements OnInit {
           }
           this.orders.set([]);
           this.pagination.set(null);
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load your order history. Please try again.'));
           this.errorMessage.set(
             this.getErrorMessage(
               error,

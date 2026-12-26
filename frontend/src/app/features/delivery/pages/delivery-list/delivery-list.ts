@@ -4,6 +4,7 @@ import { DatePipe } from '@angular/common';
 import { finalize } from 'rxjs';
 import { DeliveryService } from '../../services/delivery.service';
 import { DeliveryOrder } from '../../models/delivery.model';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -12,6 +13,7 @@ import { DeliveryOrder } from '../../models/delivery.model';
 })
 export class DeliveryListComponent implements OnInit {
   private readonly delivery = inject(DeliveryService);
+  private readonly toast = inject(ToastService);
   readonly orders = signal<DeliveryOrder[]>([]);
   readonly isLoading = signal(true);
   readonly errorMessage = signal('');
@@ -24,7 +26,10 @@ export class DeliveryListComponent implements OnInit {
     this.errorMessage.set('');
     this.delivery.getOrders().pipe(finalize(() => this.isLoading.set(false))).subscribe({
       next: (response) => this.orders.set(response.data || []),
-      error: (error) => this.errorMessage.set(error.error?.message || 'Unable to load deliveries.'),
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load deliveries.'));
+        this.errorMessage.set(error.error?.message || 'Unable to load deliveries.');
+      },
     });
   }
   accept(order: DeliveryOrder): void {

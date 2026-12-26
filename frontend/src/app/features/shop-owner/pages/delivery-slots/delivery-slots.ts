@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { DeliverySlot, Shop } from '../../models/shop-owner.model';
 import { ShopOwnerService } from '../../services/shop-owner.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -12,6 +13,7 @@ import { ShopOwnerService } from '../../services/shop-owner.service';
 })
 export class ShopOwnerDeliverySlotsComponent implements OnInit {
   private readonly owner = inject(ShopOwnerService);
+  private readonly toast = inject(ToastService);
   readonly shopId = signal<number | null>(null);
   readonly shops = signal<Shop[]>([]);
   readonly slots = signal<DeliverySlot[]>([]);
@@ -39,6 +41,7 @@ export class ShopOwnerDeliverySlotsComponent implements OnInit {
         this.load();
       },
       error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load your shops.'));
         this.error.set(error.error?.message || 'Unable to load your shops.');
         this.isLoading.set(false);
       },
@@ -58,7 +61,10 @@ export class ShopOwnerDeliverySlotsComponent implements OnInit {
     this.isLoading.set(true);
     this.owner.getDeliverySlots(id, this.filterDate || undefined).pipe(finalize(() => this.isLoading.set(false))).subscribe({
       next: ({ data }) => this.slots.set(data),
-      error: (error) => this.error.set(error.error?.message || 'Unable to load delivery slots.'),
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load delivery slots.'));
+        this.error.set(error.error?.message || 'Unable to load delivery slots.');
+      },
     });
   }
 
@@ -84,6 +90,7 @@ export class ShopOwnerDeliverySlotsComponent implements OnInit {
       this.end_time <= this.start_time || !Number.isInteger(Number(this.max_orders)) ||
       Number(this.max_orders) < 1 || Number(this.max_orders) > 1000) {
       this.error.set('Provide a valid date, a later end time and capacity from 1 to 1000.');
+      this.toast.warning('Provide a valid date, a later end time and capacity from 1 to 1000.');
       return;
     }
     this.error.set('');

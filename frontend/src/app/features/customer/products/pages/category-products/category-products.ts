@@ -30,6 +30,8 @@ import { LoadingStateComponent } from
   '../../../shared/components/loading-state/loading-state';
 import { ProductGridComponent } from
   '../../../shared/components/product-grid/product-grid';
+import { ToastService } from
+  '../../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-category-products',
@@ -47,6 +49,7 @@ export class CategoryProductsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly productService = inject(ProductService);
   private readonly categoryService = inject(CategoryService);
+  private readonly toast = inject(ToastService);
 
   readonly category = signal<Category | null>(null);
   readonly categories = signal<Category[]>([]);
@@ -106,9 +109,11 @@ export class CategoryProductsComponent implements OnInit {
             this.categoriesError.set(
               response.message || 'Unable to load categories.'
             );
+            this.toast.error(response.message || 'Unable to load categories.');
           }
         },
         error: (error) => {
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load categories. Please try again.'));
           this.categoriesError.set(
             error.error?.message ||
               'Unable to load categories. Please try again.'
@@ -135,6 +140,7 @@ export class CategoryProductsComponent implements OnInit {
             this.errorMessage.set(
               response.message || 'Unable to load category.'
             );
+            this.toast.error(response.message || 'Unable to load category.');
           }
         },
         error: (error) => {
@@ -142,6 +148,7 @@ export class CategoryProductsComponent implements OnInit {
           this.errorMessage.set(
             error.error?.message || 'Category not found.'
           );
+          this.toast.error(this.toast.fromHttpError(error, 'Category not found.'));
         },
       });
   }
@@ -171,6 +178,7 @@ export class CategoryProductsComponent implements OnInit {
             this.errorMessage.set(
               response.message || 'Unable to load products.'
             );
+            this.toast.error(response.message || 'Unable to load products.');
           }
         },
         error: (error) => {
@@ -180,6 +188,7 @@ export class CategoryProductsComponent implements OnInit {
             error.error?.message ||
               'Unable to load products. Please try again.'
           );
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load products. Please try again.'));
         },
       });
   }

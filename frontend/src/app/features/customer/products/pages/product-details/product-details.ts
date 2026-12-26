@@ -29,6 +29,8 @@ import { LoadingStateComponent } from
   '../../../shared/components/loading-state/loading-state';
 import { QuantityStepperComponent } from
   '../../../shared/components/quantity-stepper/quantity-stepper';
+import { ToastService } from
+  '../../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-product-details',
@@ -49,6 +51,7 @@ export class ProductDetailsComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly cartService = inject(CustomerCartService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly user = this.authService.user;
   readonly product = signal<ProductDetails | null>(null);
@@ -108,9 +111,11 @@ export class ProductDetailsComponent implements OnInit {
             this.errorMessage.set(
               response.message || 'Unable to load product.'
             );
+            this.toast.error(response.message || 'Unable to load product.');
           }
         },
         error: (error) => {
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load product. Please try again.'));
           this.errorMessage.set(
             error.error?.message ||
             'Unable to load product. Please try again.'
@@ -131,6 +136,7 @@ export class ProductDetailsComponent implements OnInit {
     const product = this.product();
 
     if (!product || product.stock_quantity <= 0) {
+      if (product) this.toast.warning('This product is out of stock.');
       return;
     }
 

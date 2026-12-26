@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { BusinessHour, Shop } from '../../models/shop-owner.model';
 import { ShopOwnerService } from '../../services/shop-owner.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 const WEEK: BusinessHour[] = [
   'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
@@ -20,6 +21,7 @@ const WEEK: BusinessHour[] = [
 })
 export class ShopOwnerBusinessHoursComponent implements OnInit {
   private readonly owner = inject(ShopOwnerService);
+  private readonly toast = inject(ToastService);
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
   readonly shopId = signal<number | null>(null);
@@ -42,6 +44,7 @@ export class ShopOwnerBusinessHoursComponent implements OnInit {
         this.loadHours();
       },
       error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load your shops.'));
         this.error.set(error.error?.message || 'Unable to load your shops.');
         this.isLoading.set(false);
       },
@@ -71,7 +74,10 @@ export class ShopOwnerBusinessHoursComponent implements OnInit {
           } : { ...day };
         }));
       },
-      error: (error) => this.error.set(error.error?.message || 'Unable to load business hours.'),
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load business hours.'));
+        this.error.set(error.error?.message || 'Unable to load business hours.');
+      },
     });
   }
 
@@ -91,6 +97,7 @@ export class ShopOwnerBusinessHoursComponent implements OnInit {
     );
     if (invalidRange) {
       this.error.set('Each open day must have a closing time later than its opening time.');
+      this.toast.warning('Each open day must have a closing time later than its opening time.');
       return;
     }
     this.error.set('');

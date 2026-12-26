@@ -8,6 +8,7 @@ import { CartItem, CustomerCart } from '../../models/cart.model';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state';
 import { QuantityStepperComponent } from '../../../shared/components/quantity-stepper/quantity-stepper';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 interface ShopCartGroup {
   shopId: number;
@@ -30,6 +31,7 @@ interface ShopCartGroup {
 export class CustomerCartComponent implements OnInit {
   private readonly cartService = inject(CustomerCartService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly cart = signal<CustomerCart | null>(null);
   readonly isLoading = signal(true);
@@ -78,6 +80,7 @@ export class CustomerCartComponent implements OnInit {
             this.cart.set(response.data);
           } else {
             this.cart.set(null);
+            this.toast.error(response.message || 'Unable to load your cart.');
             this.errorMessage.set(
               response.message || 'Unable to load your cart.'
             );
@@ -89,6 +92,7 @@ export class CustomerCartComponent implements OnInit {
           }
 
           this.cart.set(null);
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load your cart. Please try again.'));
           this.errorMessage.set(
             error.error?.message ||
               'Unable to load your cart. Please try again.'
@@ -98,10 +102,13 @@ export class CustomerCartComponent implements OnInit {
   }
 
   updateQuantity(item: CartItem, quantity: number): void {
+    if (this.isUnavailable(item)) {
+      this.toast.warning('This product is unavailable. Remove it from your cart to continue.');
+      return;
+    }
     if (
       this.isItemBusy(item.cart_item_id) ||
       this.isClearing() ||
-      this.isUnavailable(item) ||
       !Number.isSafeInteger(quantity) ||
       quantity < 1
     ) {

@@ -3,6 +3,7 @@ import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, switchMap } from 'rxjs';
 import { getApiAssetUrl } from '../../../../core/config/api.config';
+import { ToastService } from '../../../../core/services/toast.service';
 import { Category, Product, ProductRequest, Shop } from '../../models/shop-owner.model';
 import { ShopOwnerService } from '../../services/shop-owner.service';
 
@@ -13,6 +14,7 @@ import { ShopOwnerService } from '../../services/shop-owner.service';
 })
 export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
   private readonly owner = inject(ShopOwnerService);
+  private readonly toast = inject(ToastService);
 
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
@@ -58,6 +60,14 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
     'image/webp',
   ];
 
+  private readonly allowedImageExtensions = [
+    '.jpg',
+    '.jpeg',
+    '.jfif',
+    '.png',
+    '.webp',
+  ];
+
   private readonly maxImageSize = 5 * 1024 * 1024;
 
   ngOnInit(): void {
@@ -76,6 +86,7 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
         this.load();
       },
       error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load shops.'));
         this.error.set(error.error?.message || 'Unable to load shops.');
         this.isLoading.set(false);
       },
@@ -96,6 +107,7 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
         }
       },
       error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load product categories.'));
         this.error.set(
           error.error?.message || 'Unable to load product categories.',
         );
@@ -130,6 +142,7 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
         this.pagination.set(response.data.pagination);
       },
       error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load products.'));
         this.error.set(error.error?.message || 'Unable to load products.');
       },
     });
@@ -138,6 +151,7 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
   openCreate(): void {
     if (!this.shops().length) {
       this.error.set('Create a shop before adding products.');
+      this.toast.warning('Create a shop before adding products.');
       return;
     }
 
@@ -148,9 +162,9 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
 
   edit(product: Product): void {
     if (product.verification_status === 'ADMIN_REJECTED') {
-      this.error.set(
-        'This product was rejected and cannot be resubmitted. Contact support for assistance. You can still manage its stock from Inventory.',
-      );
+      const message = 'This product was rejected and cannot be resubmitted. Contact support for assistance. You can still manage its stock from Inventory.';
+      this.error.set(message);
+      this.toast.warning(message);
       return;
     }
 
@@ -203,14 +217,20 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
 
     if (!file) return;
 
-    if (!this.allowedImageTypes.includes(file.type)) {
-      this.error.set('Choose a JPEG, PNG or WebP image.');
+    const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+    if (
+      !this.allowedImageTypes.includes(file.type) ||
+      !this.allowedImageExtensions.includes(extension)
+    ) {
+      this.error.set('Choose a JPG, JPEG, JFIF, PNG or WebP image.');
+      this.toast.warning('Choose a JPG, JPEG, JFIF, PNG or WebP image.');
       input.value = '';
       return;
     }
 
     if (file.size > this.maxImageSize) {
       this.error.set('Image size must not exceed 5 MB.');
+      this.toast.warning('Image size must not exceed 5 MB.');
       input.value = '';
       return;
     }
@@ -307,22 +327,33 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
       finalize(() => this.isSaving.set(false)),
     ).subscribe({
       next: (response) => {
+        if (!response.success) {
+          this.error.set(response.message || 'Unable to save product.');
+          return;
+        }
         const wasCorrectionRequested =
           this.editingVerificationStatus() === 'CORRECTION_REQUESTED';
         const verificationRestarted = response.data?.verification_restarted === true;
         const correctionResubmitted = response.data?.correction_resubmitted === true;
         if (correctionResubmitted) {
-          this.message.set('Corrections submitted. The updated product is pending verification and remains hidden from customers.');
+          const message = 'Corrections submitted. The updated product is pending verification and remains hidden from customers.';
+          this.message.set(message);
+          this.toast.info(message);
         } else if (wasCorrectionRequested && !verificationRestarted) {
-          this.message.set('No verification-related changes were detected. Update the requested product information before resubmitting.');
+          const message = 'No verification-related changes were detected. Update the requested product information before resubmitting.';
+          this.message.set(message);
+          this.toast.warning(message);
         } else if (verificationRestarted) {
-          this.message.set('Product updated and queued for verification. It remains hidden until approved.');
+          const message = 'Product updated and queued for verification. It remains hidden until approved.';
+          this.message.set(message);
+          this.toast.info(message);
         } else {
-          this.message.set(
-            this.editingId()
-              ? 'Product updated successfully.'
-              : 'Product created and queued for verification. It remains hidden until approved.',
-          );
+          const message = this.editingId()
+            ? 'Product updated successfully.'
+            : 'Product created and queued for verification. It remains hidden until approved.';
+          this.message.set(message);
+          if (this.editingId()) this.toast.success(message);
+          else this.toast.info(message);
         }
 
         this.closeForm();
@@ -335,7 +366,10 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
   }
 
   changeStatus(product: Product): void {
-    if (product.status === 'out_of_stock') return;
+    if (product.status === 'out_of_stock') {
+      this.toast.warning('Restock this product before making it available.');
+      return;
+    }
 
     const next = product.status === 'active' ? 'inactive' : 'active';
 

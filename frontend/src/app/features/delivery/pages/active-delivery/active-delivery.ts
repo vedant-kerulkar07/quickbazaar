@@ -6,6 +6,7 @@ import { DeliveryService } from '../../services/delivery.service';
 import { DeliveryGpsService } from '../../services/delivery-gps.service';
 import { DeliveryOrder } from '../../models/delivery.model';
 import { DeliveryMapComponent } from '../../../customer/tracking/components/delivery-map/delivery-map';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -15,6 +16,7 @@ import { DeliveryMapComponent } from '../../../customer/tracking/components/deli
 export class ActiveDeliveryComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly delivery = inject(DeliveryService);
+  private readonly toast = inject(ToastService);
   readonly gps = inject(DeliveryGpsService);
   readonly order = signal<DeliveryOrder | null>(null);
   readonly isLoading = signal(true);
@@ -40,7 +42,10 @@ export class ActiveDeliveryComponent implements OnInit, OnDestroy {
         );
         if (active) this.load(active.shop_order_id);
       },
-      error: (error) => this.errorMessage.set(error.error?.message || 'Unable to load active delivery.'),
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load active delivery.'));
+        this.errorMessage.set(error.error?.message || 'Unable to load active delivery.');
+      },
     });
   }
   load(orderId: number): void {
@@ -55,7 +60,10 @@ export class ActiveDeliveryComponent implements OnInit, OnDestroy {
           void this.gps.goOnline();
         }
       },
-      error: (error) => this.errorMessage.set(error.error?.message || 'Unable to load delivery.'),
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load delivery.'));
+        this.errorMessage.set(error.error?.message || 'Unable to load delivery.');
+      },
     });
   }
   action(actionName: 'pickup' | 'transit' | 'delivered' | 'failed'): void {
@@ -63,6 +71,7 @@ export class ActiveDeliveryComponent implements OnInit, OnDestroy {
     if (!order || this.actionLoading()) return;
     if (actionName === 'failed' && !this.failureReason().trim()) {
       this.errorMessage.set('A failure reason is required.');
+      this.toast.warning('A failure reason is required.');
       return;
     }
     if (actionName === 'delivered' && !window.confirm(`Confirm that delivery ${order.shop_order_number} was completed?`)) return;

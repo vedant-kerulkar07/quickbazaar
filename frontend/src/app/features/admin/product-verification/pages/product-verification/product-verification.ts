@@ -13,6 +13,7 @@ import {
   AdminProductVerificationStatus,
 } from '../../../models/admin-product-verification.model';
 import { AdminService } from '../../../services/admin.service';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 type VerificationAction = 'approve' | 'reject' | 'correction' | 'retry';
 
@@ -33,6 +34,7 @@ interface DecisionDialog {
 export class AdminProductVerificationComponent implements OnInit {
   private readonly adminService = inject(AdminService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toast = inject(ToastService);
   private queueRequestId = 0;
   private detailsRequestId = 0;
 
@@ -94,6 +96,7 @@ export class AdminProductVerificationComponent implements OnInit {
       error: (error: unknown) => {
         if (requestId !== this.queueRequestId) return;
         this.errorMessage.set(this.readError(error, 'Unable to load product verifications.'));
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load product verifications.'));
         this.records.set([]);
         this.pagination.set({
           total: 0,
@@ -334,6 +337,7 @@ export class AdminProductVerificationComponent implements OnInit {
         error: (error: unknown) => {
           if (requestId !== this.detailsRequestId) return;
           this.detailsError.set(this.readError(error, 'Unable to refresh verification details.'));
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to refresh verification details.'));
           this.detailsLoading.set(false);
         },
       });

@@ -12,6 +12,7 @@ import {
   AdminAssignedShop,
   CreatedShopOwner,
 } from '../../../models/admin-shop-owner.model';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-admin-shop-owners',
@@ -23,6 +24,7 @@ import {
 export class ShopOwnersComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly adminService = inject(AdminService);
+  private readonly toast = inject(ToastService);
 
   readonly isCreating = signal(false);
   readonly ownersLoading = signal(false);
@@ -89,9 +91,11 @@ export class ShopOwnersComponent implements OnInit {
           this.totalPages.set(response.pagination.totalPages);
         } else {
           this.errorMessage.set(response.message || 'Unable to load Shop Owners.');
+          this.toast.error(response.message || 'Unable to load Shop Owners.');
         }
       },
       error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load Shop Owners.'));
         this.errorMessage.set(error.error?.message || 'Unable to load Shop Owners.');
       },
     });
@@ -190,9 +194,11 @@ export class ShopOwnersComponent implements OnInit {
           this.selectedOwner.set(response.data);
         } else {
           this.errorMessage.set(response.message || 'Unable to load owner details.');
+          this.toast.error(response.message || 'Unable to load owner details.');
         }
       },
       error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load owner details.'));
         this.errorMessage.set(error.error?.message || 'Unable to load owner details.');
       },
     });

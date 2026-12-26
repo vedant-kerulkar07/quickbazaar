@@ -1,0 +1,33 @@
+<div
+  class="toast-region fixed right-4 top-4 z-[9999] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-3"
+  aria-live="polite"
+  aria-label="Notifications"
+>
+  @for (toast of toastService.messages(); track toast.id) {
+    <div
+      class="toast-item pointer-events-auto flex min-h-14 items-start gap-3 rounded-2xl border px-4 py-3 shadow-[0_12px_35px_rgba(32,39,36,0.18)]"
+      [class.toast-success]="toast.type === 'success'"
+      [class.toast-error]="toast.type === 'error'"
+      [class.toast-warning]="toast.type === 'warning'"
+      [class.toast-info]="toast.type === 'info'"
+      [attr.role]="toast.type === 'error' ? 'alert' : 'status'"
+      [attr.aria-live]="toast.type === 'error' ? 'assertive' : 'polite'"
+      (mouseenter)="toastService.pause(toast.id)"
+      (mouseleave)="toastService.resume(toast.id)"
+    >
+      <span class="toast-icon mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
+        @if (toast.type === 'success') { <span>✓</span> }
+        @else if (toast.type === 'error') { <span>!</span> }
+        @else if (toast.type === 'warning') { <span>⚠</span> }
+        @else { <span>i</span> }
+      </span>
+      <p class="min-w-0 flex-1 break-words text-sm font-semibold leading-5">{{ toast.message }}</p>
+      <button
+        type="button"
+        class="toast-close flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-lg leading-none"
+        [attr.aria-label]="'Dismiss notification: ' + toast.message"
+        (click)="toastService.dismiss(toast.id)"
+      >×</button>
+    </div>
+  }
+</div>

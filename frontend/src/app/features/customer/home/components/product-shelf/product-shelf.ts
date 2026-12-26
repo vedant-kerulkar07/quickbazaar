@@ -7,6 +7,7 @@ import { Product } from '../../../products/models/product.model';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state';
 import { ProductGridComponent } from '../../../shared/components/product-grid/product-grid';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-product-shelf',
@@ -21,6 +22,7 @@ import { ProductGridComponent } from '../../../shared/components/product-grid/pr
 })
 export class ProductShelfComponent implements OnInit {
   private readonly productService = inject(ProductService);
+  private readonly toast = inject(ToastService);
 
   readonly products = signal<Product[]>([]);
   readonly isLoading = signal(true);
@@ -45,9 +47,11 @@ export class ProductShelfComponent implements OnInit {
             this.errorMessage.set(
               response.message || 'Unable to load products.'
             );
+            this.toast.error(response.message || 'Unable to load products.');
           }
         },
         error: (error) => {
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load products. Please try again.'));
           this.errorMessage.set(
             error.error?.message ||
               'Unable to load products. Please try again.'

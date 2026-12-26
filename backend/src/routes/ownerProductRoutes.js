@@ -36,11 +36,12 @@ const productImageUpload = multer({
         const allowed = {
             ".jpg": "image/jpeg",
             ".jpeg": "image/jpeg",
+            ".jfif": "image/jpeg",
             ".png": "image/png",
             ".webp": "image/webp"
         };
         if (allowed[extension] !== file.mimetype) {
-            return callback(new Error("Only JPEG, PNG or WebP images are accepted."));
+            return callback(new Error("Only JPEG/JFIF, PNG or WebP images are accepted."));
         }
         return callback(null, true);
     }

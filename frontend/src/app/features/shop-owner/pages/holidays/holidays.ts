@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { Holiday, Shop } from '../../models/shop-owner.model';
 import { ShopOwnerService } from '../../services/shop-owner.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -12,6 +13,7 @@ import { ShopOwnerService } from '../../services/shop-owner.service';
 })
 export class ShopOwnerHolidaysComponent implements OnInit {
   private readonly owner = inject(ShopOwnerService);
+  private readonly toast = inject(ToastService);
   readonly shopId = signal<number | null>(null);
   readonly shops = signal<Shop[]>([]);
   readonly holidays = signal<Holiday[]>([]);
@@ -37,6 +39,7 @@ export class ShopOwnerHolidaysComponent implements OnInit {
         this.load();
       },
       error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load your shops.'));
         this.error.set(error.error?.message || 'Unable to load your shops.');
         this.isLoading.set(false);
       },
@@ -56,7 +59,10 @@ export class ShopOwnerHolidaysComponent implements OnInit {
     this.isLoading.set(true);
     this.owner.getHolidays(id).pipe(finalize(() => this.isLoading.set(false))).subscribe({
       next: ({ data }) => this.holidays.set(data),
-      error: (error) => this.error.set(error.error?.message || 'Unable to load holidays.'),
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load holidays.'));
+        this.error.set(error.error?.message || 'Unable to load holidays.');
+      },
     });
   }
 
@@ -86,6 +92,7 @@ export class ShopOwnerHolidaysComponent implements OnInit {
     );
     if (duplicate) {
       this.error.set('This holiday date range already exists.');
+      this.toast.warning('This holiday date range already exists.');
       return;
     }
     this.error.set('');

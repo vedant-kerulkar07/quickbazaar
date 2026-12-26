@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { DeliveryService } from '../../services/delivery.service';
 import { DeliveryProfile } from '../../models/delivery.model';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -12,6 +13,7 @@ import { DeliveryProfile } from '../../models/delivery.model';
 export class DeliveryProfileComponent implements OnInit {
   private readonly delivery = inject(DeliveryService);
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ToastService);
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
   readonly errorMessage = signal('');
@@ -41,7 +43,10 @@ export class DeliveryProfileComponent implements OnInit {
           driving_license_number: profile.driving_license_number || '',
         });
       },
-      error: (error) => this.errorMessage.set(error.error?.message || 'Unable to load profile.'),
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load profile.'));
+        this.errorMessage.set(error.error?.message || 'Unable to load profile.');
+      },
     });
   }
   save(): void {

@@ -11,6 +11,7 @@ import { CustomerAddressService } from '../../services/customer-address.service'
 import { AddressFormComponent } from '../../components/address-form/address-form';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-customer-address-book',
@@ -25,6 +26,7 @@ import { LoadingStateComponent } from '../../../shared/components/loading-state/
 export class AddressBookComponent implements OnInit {
   private readonly addressService = inject(CustomerAddressService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly addresses = signal<CustomerAddress[]>([]);
   readonly isLoading = signal(true);
@@ -63,6 +65,7 @@ export class AddressBookComponent implements OnInit {
             this.addresses.set(response.data);
           } else {
             this.addresses.set([]);
+            this.toast.error(response.message || 'Unable to load saved addresses.');
             this.errorMessage.set(
               response.message || 'Unable to load saved addresses.'
             );
@@ -74,6 +77,7 @@ export class AddressBookComponent implements OnInit {
           }
 
           this.addresses.set([]);
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load saved addresses. Please try again.'));
           this.errorMessage.set(
             error.error?.message ||
               'Unable to load saved addresses. Please try again.'
@@ -113,6 +117,7 @@ export class AddressBookComponent implements OnInit {
             this.editingAddress.set(response.data);
           } else {
             this.formVisible.set(false);
+            this.toast.error(response.message || 'Unable to load this address.');
             this.actionError.set(
               response.message || 'Unable to load this address.'
             );
@@ -124,6 +129,7 @@ export class AddressBookComponent implements OnInit {
           }
 
           this.formVisible.set(false);
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load this address. Please try again.'));
           this.actionError.set(
             error.error?.message ||
               'Unable to load this address. Please try again.'

@@ -12,6 +12,7 @@ import {
   CustomerNotification,
 } from '../../models/customer-activity.model';
 import { CustomerActivityService } from '../../services/customer-activity.service';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-customer-notifications',
@@ -28,6 +29,7 @@ import { CustomerActivityService } from '../../services/customer-activity.servic
 export class CustomerNotificationsComponent implements OnInit {
   private readonly activityService = inject(CustomerActivityService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly items = signal<CustomerNotification[]>([]);
   readonly pagination = signal<ActivityPagination | null>(null);
@@ -55,6 +57,7 @@ export class CustomerNotificationsComponent implements OnInit {
           if (!response.success || !Array.isArray(response.items)) {
             this.items.set([]);
             this.pagination.set(null);
+            this.toast.error(response.message || 'Unable to load recent updates.');
             this.errorMessage.set(
               response.message || 'Unable to load recent updates.'
             );
@@ -70,6 +73,7 @@ export class CustomerNotificationsComponent implements OnInit {
           }
           this.items.set([]);
           this.pagination.set(null);
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load recent updates. Please try again.'));
           this.errorMessage.set(
             this.getErrorMessage(
               error,

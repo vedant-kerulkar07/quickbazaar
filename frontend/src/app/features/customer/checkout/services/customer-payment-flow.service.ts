@@ -8,6 +8,7 @@ import {
 } from '../models/checkout.model';
 import { CustomerCheckoutService } from './customer-checkout.service';
 import { RazorpayCheckoutService } from './razorpay-checkout.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Injectable({
   providedIn: 'root',
@@ -15,6 +16,7 @@ import { RazorpayCheckoutService } from './razorpay-checkout.service';
 export class CustomerPaymentFlowService {
   private readonly checkoutService = inject(CustomerCheckoutService);
   private readonly razorpayService = inject(RazorpayCheckoutService);
+  private readonly toast = inject(ToastService);
 
   async attempt(
     orderId: number,
@@ -26,6 +28,7 @@ export class CustomerPaymentFlowService {
         this.checkoutService.createRazorpayOrder(orderId)
       );
     } catch (error) {
+      this.toast.error('Unable to open online payment. Please try again.');
       return {
         status: 'retryable-error',
         message: this.getErrorMessage(
@@ -65,6 +68,7 @@ export class CustomerPaymentFlowService {
     }
 
     if (checkoutResult.status === 'cancelled') {
+      this.toast.warning('Payment was cancelled. The order remains unpaid.');
       return {
         status: 'cancelled',
         message: 'Payment was cancelled. The order remains unpaid.',
@@ -72,6 +76,7 @@ export class CustomerPaymentFlowService {
     }
 
     if (checkoutResult.status === 'failed') {
+      this.toast.error('Payment failed. Please try again or use another payment method.');
       return {
         status: 'failed',
         message: checkoutResult.message,

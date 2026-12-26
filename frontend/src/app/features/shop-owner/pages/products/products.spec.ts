@@ -275,6 +275,93 @@ describe('ShopOwnerProductsComponent verification integration', () => {
     expect(ownerService.updateProductStatus).toHaveBeenCalledWith(31, 'inactive');
   });
 
+  it('accepts and previews a JFIF image, then uploads it when creating a product', async () => {
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: vi.fn(() => 'blob:jfif-preview'),
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: vi.fn(),
+    });
+    try {
+      const file = new File(['jfif image data'], 'product.jfif', {
+        type: 'image/jpeg',
+      });
+      const event = {
+        target: { files: [file], value: '' },
+      } as unknown as Event;
+
+      ownerService.uploadProductImage.mockReturnValue(of({
+        success: true,
+        data: { image_url: '/uploads/products/new-image.jpg' },
+      }));
+      ownerService.createProduct.mockReturnValue(of({
+        success: true,
+        message: 'Created.',
+      }));
+
+      component.openCreate();
+      component.selectImage(event);
+      fixture.detectChanges();
+
+      expect(component.error()).toBe('');
+      expect((fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLImageElement>('img[alt="Product image preview"]')?.src)
+        .toContain('blob:jfif-preview');
+
+      component.product_name = 'Basmati Rice';
+      component.price = 120;
+      component.stock_quantity = 3;
+      component.unit = 'kg';
+      component.save();
+      await fixture.whenStable();
+
+      expect(ownerService.uploadProductImage).toHaveBeenCalledWith(8, file);
+      expect(ownerService.createProduct).toHaveBeenCalledWith(
+        expect.objectContaining({
+          product_image: '/uploads/products/new-image.jpg',
+        }),
+      );
+    } finally {
+      if (originalCreateObjectURL) {
+        Object.defineProperty(URL, 'createObjectURL', {
+          configurable: true,
+          value: originalCreateObjectURL,
+        });
+      } else {
+        delete (URL as { createObjectURL?: typeof URL.createObjectURL }).createObjectURL;
+      }
+      if (originalRevokeObjectURL) {
+        Object.defineProperty(URL, 'revokeObjectURL', {
+          configurable: true,
+          value: originalRevokeObjectURL,
+        });
+      } else {
+        delete (URL as { revokeObjectURL?: typeof URL.revokeObjectURL }).revokeObjectURL;
+      }
+    }
+  });
+
+  it('rejects unsupported image extensions with a helpful message', () => {
+    const input = { files: [new File(['data'], 'product.gif', { type: 'image/gif' })], value: '' };
+    component.selectImage({ target: input } as unknown as Event);
+
+    expect(component.error()).toBe('Choose a JPG, JPEG, JFIF, PNG or WebP image.');
+    expect(input.value).toBe('');
+  });
+
+  it('continues to show the existing product image while editing', () => {
+    component.edit(listedProduct);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLImageElement>('img[alt="Product image preview"]')?.src)
+      .toContain('/uploads/products/rice.jpg');
+  });
+
   it('renders loading, empty, and error states', async () => {
     const pending = new Subject<ProductListResponse>();
     ownerService.getProducts.mockReturnValue(pending);

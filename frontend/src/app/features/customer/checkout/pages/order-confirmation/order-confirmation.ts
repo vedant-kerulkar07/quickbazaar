@@ -17,6 +17,7 @@ import {
 import { CustomerOrderStatusComponent } from '../../../orders/components/order-status/order-status';
 import { CustomerCheckoutService } from '../../services/customer-checkout.service';
 import { CustomerPaymentFlowService } from '../../services/customer-payment-flow.service';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-customer-order-confirmation',
@@ -37,6 +38,7 @@ export class CustomerOrderConfirmationComponent implements OnInit {
   private readonly location = inject(Location);
   private readonly checkoutService = inject(CustomerCheckoutService);
   private readonly paymentFlow = inject(CustomerPaymentFlowService);
+  private readonly toast = inject(ToastService);
 
   readonly order = signal<CustomerOrderDetails | null>(null);
   readonly isLoading = signal(true);
@@ -194,6 +196,7 @@ export class CustomerOrderConfirmationComponent implements OnInit {
           if (!response.success) {
             this.order.set(null);
             this.errorMessage.set(response.message || 'The server did not confirm this order.');
+            this.toast.error(response.message || 'The server did not confirm this order.');
             return;
           }
           if (
@@ -202,6 +205,7 @@ export class CustomerOrderConfirmationComponent implements OnInit {
           ) {
             this.order.set(null);
             this.errorMessage.set('The server did not return details for this order.');
+            this.toast.error('The server did not return details for this order.');
             return;
           }
 
@@ -220,12 +224,9 @@ export class CustomerOrderConfirmationComponent implements OnInit {
             return;
           }
           this.order.set(null);
-          this.errorMessage.set(
-            this.getErrorMessage(
-              error,
-              'Unable to confirm the order status. Please try again.'
-            )
-          );
+          const message = this.getErrorMessage(error, 'Unable to confirm the order status. Please try again.');
+          this.errorMessage.set(message);
+          this.toast.error(this.toast.fromHttpError(error, message));
         },
       });
   }

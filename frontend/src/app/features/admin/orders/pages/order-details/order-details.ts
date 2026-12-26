@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AdminService } from '../../../services/admin.service';
 import { AdminOrderDetails } from '../../../models/admin-order.model';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -14,6 +15,7 @@ import { AdminOrderDetails } from '../../../models/admin-order.model';
 export class AdminOrderDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly admin = inject(AdminService);
+  private readonly toast = inject(ToastService);
   readonly order = signal<AdminOrderDetails | null>(null);
   readonly isLoading = signal(true);
   readonly isCancelling = signal(false);
@@ -30,7 +32,10 @@ export class AdminOrderDetailsComponent implements OnInit {
     this.isLoading.set(true); this.errorMessage.set('');
     this.admin.getOrderById(id).pipe(finalize(() => this.isLoading.set(false))).subscribe({
       next: (response) => this.order.set(response.data),
-      error: (error) => this.errorMessage.set(error.error?.message || 'Unable to load order details')
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load order details.'));
+        this.errorMessage.set(error.error?.message || 'Unable to load order details');
+      }
     });
   }
   cancelOrder(): void {

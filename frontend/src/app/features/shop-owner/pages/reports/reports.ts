@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { ShopOwnerReportData } from '../../models/shop-owner-report.model';
 import { ShopOwnerService } from '../../services/shop-owner.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -12,6 +13,7 @@ import { ShopOwnerService } from '../../services/shop-owner.service';
 })
 export class ShopOwnerReportsComponent implements OnInit {
   private readonly owner = inject(ShopOwnerService);
+  private readonly toast = inject(ToastService);
   readonly data = signal<ShopOwnerReportData | null>(null);
   readonly isLoading = signal(true);
   readonly isExporting = signal(false);
@@ -31,7 +33,10 @@ export class ShopOwnerReportsComponent implements OnInit {
     this.error.set('');
     this.owner.getReports(this.dateFrom, this.dateTo).pipe(finalize(() => this.isLoading.set(false))).subscribe({
       next: ({ data }) => this.data.set(data),
-      error: (error) => this.error.set(error.error?.message || 'Unable to load reports.'),
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load reports.'));
+        this.error.set(error.error?.message || 'Unable to load reports.');
+      },
     });
   }
 
@@ -46,8 +51,12 @@ export class ShopOwnerReportsComponent implements OnInit {
         link.download = 'shop-owner-report.csv';
         link.click();
         URL.revokeObjectURL(url);
+        this.toast.success('Report exported successfully.');
       },
-      error: (error) => this.error.set(error.error?.message || 'Unable to export report.'),
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to export report.'));
+        this.error.set(error.error?.message || 'Unable to export report.');
+      },
     });
   }
 

@@ -576,11 +576,11 @@
           <div class="sm:col-span-2">
             <label class="text-sm font-semibold text-[#303B35]">
               Product image
-              <span class="font-normal text-gray-400">(JPEG, PNG or WebP · up to 5 MB)</span>
+              <span class="font-normal text-gray-400">(JPG, JPEG, JFIF, PNG or WebP · up to 5 MB)</span>
               <input
                 type="file"
                 name="product_image_file"
-                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                accept=".jpg,.jpeg,.jfif,.png,.webp,image/jpeg,image/png,image/webp"
                 (change)="selectImage($event)"
                 [disabled]="editingVerificationStatus() === 'ADMIN_REJECTED'"
                 class="mt-1.5 min-h-12 w-full rounded-xl border border-[#DCE4D9] bg-[#FCFCFA] px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#F0F5E8] file:px-3 file:py-2 file:font-semibold file:text-[#315C36]"

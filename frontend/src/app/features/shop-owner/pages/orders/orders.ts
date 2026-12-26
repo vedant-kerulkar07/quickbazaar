@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { Order, Shop } from '../../models/shop-owner.model';
 import { ShopOwnerService } from '../../services/shop-owner.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -12,6 +13,7 @@ import { ShopOwnerService } from '../../services/shop-owner.service';
 })
 export class ShopOwnerOrdersComponent implements OnInit {
   private readonly owner = inject(ShopOwnerService);
+  private readonly toast = inject(ToastService);
 
   readonly isLoading = signal(true);
   readonly isDetailsLoading = signal(false);
@@ -44,6 +46,7 @@ export class ShopOwnerOrdersComponent implements OnInit {
         this.load();
       },
       error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load shops.'));
         this.error.set(error.error?.message || 'Unable to load shops.');
         this.isLoading.set(false);
       },
@@ -70,6 +73,7 @@ export class ShopOwnerOrdersComponent implements OnInit {
         this.pagination.set(response.pagination);
       },
       error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load orders.'));
         this.error.set(error.error?.message || 'Unable to load orders.');
       },
     });
@@ -109,6 +113,7 @@ export class ShopOwnerOrdersComponent implements OnInit {
       },
       error: (error) => {
         if (this.selectedOrder()?.shop_order_id === order.shop_order_id) {
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load order details.'));
           this.error.set(error.error?.message || 'Unable to load order details.');
         }
       },

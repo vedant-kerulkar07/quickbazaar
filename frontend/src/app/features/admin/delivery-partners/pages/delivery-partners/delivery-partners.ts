@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AdminService } from '../../../services/admin.service';
 import { DeliveryPartner } from '../../../models/admin-delivery-partner.model';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -11,6 +12,7 @@ import { DeliveryPartner } from '../../../models/admin-delivery-partner.model';
 })
 export class DeliveryPartnersComponent implements OnInit {
   private readonly adminService = inject(AdminService);
+  private readonly toast = inject(ToastService);
   readonly partners = signal<DeliveryPartner[]>([]);
   readonly isLoading = signal(true);
   readonly actionId = signal<number | null>(null);
@@ -26,7 +28,11 @@ export class DeliveryPartnersComponent implements OnInit {
     this.errorMessage.set('');
     this.adminService.getDeliveryPartners(this.selectedStatus(), this.search(), 1, 100).subscribe({
       next: (response) => { this.partners.set(response.data); this.isLoading.set(false); },
-      error: (error) => { this.errorMessage.set(error.error?.message || 'Unable to load delivery partners.'); this.isLoading.set(false); },
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load delivery partners.'));
+        this.errorMessage.set(error.error?.message || 'Unable to load delivery partners.');
+        this.isLoading.set(false);
+      },
     });
   }
 

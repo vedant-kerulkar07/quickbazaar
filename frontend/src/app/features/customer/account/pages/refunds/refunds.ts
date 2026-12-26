@@ -14,6 +14,7 @@ import {
   CustomerRefundDetails,
 } from '../../models/customer-activity.model';
 import { CustomerActivityService } from '../../services/customer-activity.service';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-customer-refunds',
@@ -33,6 +34,7 @@ export class CustomerRefundsComponent implements OnInit {
   private readonly activityService = inject(CustomerActivityService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly refunds = signal<CustomerRefund[]>([]);
   readonly refund = signal<CustomerRefundDetails | null>(null);
@@ -79,6 +81,7 @@ export class CustomerRefundsComponent implements OnInit {
           if (!response.success || !Array.isArray(response.refunds)) {
             this.refunds.set([]);
             this.pagination.set(null);
+            this.toast.error(response.message || 'Unable to load refund history.');
             this.errorMessage.set(
               response.message || 'Unable to load refund history.'
             );
@@ -94,6 +97,7 @@ export class CustomerRefundsComponent implements OnInit {
           }
           this.refunds.set([]);
           this.pagination.set(null);
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load refund history. Please try again.'));
           this.errorMessage.set(
             this.getErrorMessage(
               error,
@@ -129,6 +133,7 @@ export class CustomerRefundsComponent implements OnInit {
             this.errorMessage.set(
               response.message || 'The server did not return this refund.'
             );
+            this.toast.error(response.message || 'The server did not return this refund.');
             return;
           }
           this.refund.set(response.refund);
@@ -138,6 +143,7 @@ export class CustomerRefundsComponent implements OnInit {
             return;
           }
           this.refund.set(null);
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load refund details. Please try again.'));
           this.errorMessage.set(
             this.getErrorMessage(
               error,

@@ -14,6 +14,7 @@ import {
   DeliveryLocationHistoryEntry,
 } from '../../models/delivery-tracking.model';
 import { CustomerDeliveryTrackingService } from '../../services/customer-delivery-tracking.service';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 type LocationFreshness = 'live' | 'stale' | 'unavailable';
 
@@ -42,6 +43,7 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly trackingService = inject(CustomerDeliveryTrackingService);
+  private readonly toast = inject(ToastService);
 
   readonly tracking = signal<CustomerDeliveryTracking | null>(null);
   readonly history = signal<CustomerDeliveryLocationHistory | null>(null);
@@ -127,7 +129,7 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
   private readonly visibilityHandler = () => {
     if (document.visibilityState === 'visible') {
       this.startPolling();
-      this.loadTracking();
+      this.loadTracking(false);
     } else {
       this.stopPolling();
     }
@@ -157,7 +159,7 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
     this.loadHistory();
   }
 
-  loadTracking(): void {
+  loadTracking(notifyOnError = true): void {
     if (this.isLoadingTracking() || !this.shopOrderId) {
       return;
     }
@@ -179,6 +181,9 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
             this.trackingError.set(
               response.message || 'The server did not return active tracking.'
             );
+            if (notifyOnError) {
+              this.toast.error(response.message || 'The server did not return active tracking.');
+            }
             return;
           }
           this.tracking.set(response.data);
@@ -206,6 +211,9 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
               'Unable to load current delivery tracking.'
             )
           );
+          if (notifyOnError) {
+            this.toast.error(this.toast.fromHttpError(error, 'Unable to load current delivery tracking.'));
+          }
         },
       });
   }
@@ -233,6 +241,7 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
             this.historyError.set(
               response.message || 'The server did not return delivery history.'
             );
+            this.toast.error(response.message || 'The server did not return delivery history.');
             return;
           }
           this.history.set(response.data);
@@ -248,6 +257,7 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
               'Unable to load delivery history.'
             )
           );
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load delivery history.'));
         },
       });
   }
@@ -288,7 +298,7 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
         this.stopPolling();
         return;
       }
-      this.loadTracking();
+      this.loadTracking(false);
     });
   }
 

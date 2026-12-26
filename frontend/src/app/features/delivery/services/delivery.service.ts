@@ -1,7 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_CONFIG } from '../../../core/config/api.config';
+import { SUPPRESS_API_TOAST } from '../../../core/interceptors/auth.interceptor';
 import {
   ApiResponse,
   DeliveryHistoryItem,
@@ -91,7 +92,8 @@ export class DeliveryService {
   }): Observable<ApiResponse<unknown>> {
     return this.http.put<ApiResponse<unknown>>(
       `${this.baseUrl}/delivery-boy/location`,
-      payload
+      payload,
+      { context: new HttpContext().set(SUPPRESS_API_TOAST, true) }
     );
   }
 

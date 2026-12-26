@@ -15,6 +15,7 @@ import { AuthUser } from '../../../../auth/models/auth.model';
 import { AuthService } from '../../../../auth/services/auth.service';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 const passwordsMatch: ValidatorFn = (
   control: AbstractControl
@@ -47,6 +48,7 @@ export class CustomerProfileComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly profile = signal<AuthUser | null>(null);
   readonly isLoading = signal(true);
@@ -90,6 +92,7 @@ export class CustomerProfileComponent implements OnInit {
             this.profileError.set(
               response.message || 'Unable to load your profile.'
             );
+            this.toast.error(response.message || 'Unable to load your profile.');
             return;
           }
           this.setProfile(response.user);
@@ -98,12 +101,9 @@ export class CustomerProfileComponent implements OnInit {
           if (this.redirectToLogin(error)) {
             return;
           }
-          this.profileError.set(
-            this.getErrorMessage(
-              error,
-              'Unable to load your profile. Please try again.'
-            )
-          );
+          const message = this.getErrorMessage(error, 'Unable to load your profile. Please try again.');
+          this.profileError.set(message);
+          this.toast.error(this.toast.fromHttpError(error, message));
         },
       });
   }

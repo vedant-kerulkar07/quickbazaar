@@ -13,6 +13,7 @@ import {
 import { EligibleAdminShopOwner } from '../../../models/admin-shop-owner.model';
 import { LocationPickerComponent } from '../../../../../shared/components/location-picker/location-picker';
 import { Coordinates, LocationService } from '../../../../../core/services/location.service';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-admin-shops',
@@ -25,6 +26,7 @@ export class ShopsComponent implements OnInit {
   private readonly adminService = inject(AdminService);
   private readonly fb = inject(FormBuilder);
   private readonly locationService = inject(LocationService);
+  private readonly toast = inject(ToastService);
 
   readonly shops = signal<AdminShop[]>([]);
   readonly selectedShop = signal<AdminShop | null>(null);
@@ -91,9 +93,11 @@ export class ShopsComponent implements OnInit {
           this.totalShops.set(response.total ?? response.count);
         } else {
           this.errorMessage.set(response.message || 'Unable to load shops.');
+          this.toast.error(response.message || 'Unable to load shops.');
         }
       },
       error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to connect to the server.'));
         this.errorMessage.set(error.error?.message || 'Unable to connect to the server.');
       },
     });
@@ -192,11 +196,13 @@ export class ShopsComponent implements OnInit {
         this.eligibleOwners.set(response.success ? response.data : []);
         if (!response.success) {
           this.ownerLoadError.set(response.message || 'Unable to load eligible owners.');
+          this.toast.error(response.message || 'Unable to load eligible owners.');
         }
       },
       error: (error) => {
         this.eligibleOwners.set([]);
         this.ownerLoadError.set(error.error?.message || 'Unable to load eligible owners.');
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load eligible owners.'));
       },
     });
   }
@@ -263,6 +269,7 @@ export class ShopsComponent implements OnInit {
       .then((coordinates) => this.selectLocation(coordinates))
       .catch((error: unknown) => {
         this.locationError.set(error instanceof Error ? error.message : 'Unable to detect location.');
+        this.toast.warning(error instanceof Error ? error.message : 'Unable to detect location.');
       })
       .finally(() => this.locationLoading.set(false));
   }
@@ -290,9 +297,11 @@ export class ShopsComponent implements OnInit {
           : 'Location selected. Review the address fields before saving.');
       })
       .catch((error: unknown) => {
-        this.locationError.set(error instanceof Error
+        const message = error instanceof Error
           ? `Coordinates selected, but reverse geocoding failed: ${error.message}`
-          : 'Coordinates selected, but reverse geocoding failed.');
+          : 'Coordinates selected, but reverse geocoding failed.';
+        this.locationError.set(message);
+        this.toast.warning(message);
       })
       .finally(() => this.locationLoading.set(false));
   }
@@ -301,6 +310,7 @@ export class ShopsComponent implements OnInit {
     const query = this.addressSearch().trim();
     if (!query) {
       this.locationError.set('Enter an address to search.');
+      this.toast.warning('Enter an address to search.');
       return;
     }
 
@@ -310,12 +320,14 @@ export class ShopsComponent implements OnInit {
       .then((coordinates) => {
         if (!coordinates) {
           this.locationError.set('No matching location was found. Try a more specific address.');
+          this.toast.info('No matching location was found. Try a more specific address.');
           return;
         }
         void this.selectLocation(coordinates);
       })
       .catch((error: unknown) => {
         this.locationError.set(error instanceof Error ? error.message : 'Address lookup failed.');
+        this.toast.error(error instanceof Error ? error.message : 'Address lookup failed.');
       })
       .finally(() => this.locationLoading.set(false));
   }
@@ -335,10 +347,12 @@ export class ShopsComponent implements OnInit {
           this.loadEligibleOwners('');
         } else {
           this.errorMessage.set(response.message || 'Unable to load shop details.');
+          this.toast.error(response.message || 'Unable to load shop details.');
         }
       },
       error: (error) => {
         this.errorMessage.set(error.error?.message || 'Unable to load shop details.');
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load shop details.'));
       },
     });
   }

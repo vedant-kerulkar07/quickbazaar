@@ -7,6 +7,7 @@ import {
   AdminUserRole,
   AdminUserStatus,
 } from '../../../models/admin-user.model';
+import { ToastService } from '../../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-admin-users',
@@ -17,6 +18,7 @@ import {
 })
 export class UsersComponent implements OnInit {
   private readonly adminService = inject(AdminService);
+  private readonly toast = inject(ToastService);
 
   readonly users = signal<AdminUser[]>([]);
   readonly isLoading = signal(true);
@@ -52,11 +54,13 @@ export class UsersComponent implements OnInit {
           this.errorMessage.set(
             response.message || 'Unable to load users.'
           );
+          this.toast.error(response.message || 'Unable to load users.');
         }
 
         this.isLoading.set(false);
       },
       error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load users.'));
         this.errorMessage.set(
           error.error?.message || 'Unable to connect to the server.'
         );

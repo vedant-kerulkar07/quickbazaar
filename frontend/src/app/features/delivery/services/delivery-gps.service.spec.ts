@@ -8,10 +8,12 @@ describe('DeliveryGpsService', () => {
   let service: DeliveryGpsService;
   let watchPositionCalls: number;
   let clearWatchCalls: number[];
+  let availabilityResponse: { success: boolean; message?: string };
 
   beforeEach(() => {
     watchPositionCalls = 0;
     clearWatchCalls = [];
+    availabilityResponse = { success: true };
 
     Object.defineProperty(navigator, 'geolocation', {
       configurable: true,
@@ -41,7 +43,7 @@ describe('DeliveryGpsService', () => {
           provide: DeliveryService,
           useValue: {
             updateLocation: () => of({ success: true }),
-            updateAvailability: () => of({ success: true }),
+            updateAvailability: () => of(availabilityResponse),
           },
         },
       ],
@@ -73,5 +75,19 @@ describe('DeliveryGpsService', () => {
     service.destroy();
 
     expect(clearWatchCalls).toContain(1);
+  });
+
+  it('does not report online when the backend rejects availability in a success-shaped response', async () => {
+    availabilityResponse = {
+      success: false,
+      message: 'A current location is required.',
+    };
+
+    const wentOnline = await service.goOnline();
+
+    expect(wentOnline).toBe(false);
+    expect(service.status()).toBe('error');
+    expect(service.statusMessage()).toBe('A current location is required.');
+    expect(service.errorMessage()).toBe('A current location is required.');
   });
 });

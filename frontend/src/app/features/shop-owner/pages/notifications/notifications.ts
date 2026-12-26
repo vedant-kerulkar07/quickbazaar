@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
 import { OwnerNotification } from '../../models/shop-owner.model';
 import { ShopOwnerService } from '../../services/shop-owner.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -12,6 +13,7 @@ import { ShopOwnerService } from '../../services/shop-owner.service';
 })
 export class ShopOwnerNotificationsComponent implements OnInit, OnDestroy {
   private readonly owner = inject(ShopOwnerService);
+  private readonly toast = inject(ToastService);
 
   private notificationRequest?: Subscription;
 
@@ -47,6 +49,7 @@ export class ShopOwnerNotificationsComponent implements OnInit, OnDestroy {
         this.notifications.set(data);
       },
       error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load notifications.'));
         this.error.set(
           error.error?.message || 'Unable to load notifications.',
         );

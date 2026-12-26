@@ -101,6 +101,18 @@ export const updateCategoryStatus = async (id, status) => {
 };
 
 // ======================================
+// CHECK CATEGORY PRODUCTS
+// ======================================
+export const hasProductsForCategory = async (id) => {
+    const [rows] = await pool.execute(
+        "SELECT 1 FROM products WHERE category_id = ? LIMIT 1",
+        [id]
+    );
+
+    return rows.length > 0;
+};
+
+// ======================================
 // DELETE CATEGORY
 // ======================================
 export const deleteCategory = async (id) => {

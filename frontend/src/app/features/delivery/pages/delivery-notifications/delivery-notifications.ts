@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { finalize } from 'rxjs';
 import { DeliveryService } from '../../services/delivery.service';
 import { DeliveryNotification } from '../../models/delivery.model';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -11,6 +12,7 @@ import { DeliveryNotification } from '../../models/delivery.model';
 })
 export class DeliveryNotificationsComponent implements OnInit {
   private readonly delivery = inject(DeliveryService);
+  private readonly toast = inject(ToastService);
   readonly notifications = signal<DeliveryNotification[]>([]);
   readonly isLoading = signal(true);
   readonly errorMessage = signal('');
@@ -27,7 +29,10 @@ export class DeliveryNotificationsComponent implements OnInit {
         this.notifications.set(response.data.items || []);
         this.totalPages.set(response.data.pagination?.total_pages || 1);
       },
-      error: (error) => this.errorMessage.set(error.error?.message || 'Unable to load notifications.'),
+      error: (error) => {
+        this.toast.error(this.toast.fromHttpError(error, 'Unable to load notifications.'));
+        this.errorMessage.set(error.error?.message || 'Unable to load notifications.');
+      },
     });
   }
   previous(): void { if (this.page() > 1) { this.page.update(value => value - 1); this.load(); } }

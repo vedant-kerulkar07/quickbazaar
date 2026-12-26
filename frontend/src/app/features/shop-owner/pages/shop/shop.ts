@@ -9,6 +9,7 @@ import { finalize } from 'rxjs';
 
 import { ShopOwnerService } from '../../services/shop-owner.service';
 import { Shop } from '../../models/shop-owner.model';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   standalone: true,
@@ -18,6 +19,7 @@ import { Shop } from '../../models/shop-owner.model';
 export class ShopOwnerShopComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly owner = inject(ShopOwnerService);
+  private readonly toast = inject(ToastService);
 
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
@@ -62,6 +64,7 @@ export class ShopOwnerShopComponent implements OnInit {
           this.selectShop(firstShop.id);
         },
         error: (error) => {
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load shop.'));
           this.error.set(error.error?.message || 'Unable to load shop.');
         },
       });

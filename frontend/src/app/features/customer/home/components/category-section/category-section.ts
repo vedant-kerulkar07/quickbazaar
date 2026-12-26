@@ -16,6 +16,8 @@ import { Category } from
 
 import { ErrorStateComponent } from
   '../../../shared/components/error-state/error-state';
+import { ToastService } from
+  '../../../../../core/services/toast.service';
 
 
 @Component({
@@ -30,6 +32,7 @@ import { ErrorStateComponent } from
 export class CategorySectionComponent implements OnInit {
   private readonly categoryService = inject(CategoryService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly categories = signal<Category[]>([]);
   readonly isLoading = signal(true);
@@ -56,9 +59,11 @@ export class CategorySectionComponent implements OnInit {
             this.errorMessage.set(
               response.message || 'Unable to load categories.'
             );
+            this.toast.error(response.message || 'Unable to load categories.');
           }
         },
         error: (error) => {
+          this.toast.error(this.toast.fromHttpError(error, 'Unable to load categories. Please try again.'));
           this.errorMessage.set(
             error.error?.message ||
               'Unable to load categories. Please try again.'
