@@ -8,6 +8,9 @@ export interface CustomerDeliveryTracking {
   delivery_boy_phone: string | null;
   vehicle_type: string | null;
   vehicle_number: string | null;
+  shop_name: string | null;
+  shop_address: string | null;
+  shop_city: string | null;
   shop_latitude: number | string | null;
   shop_longitude: number | string | null;
   delivery_address_line: string | null;

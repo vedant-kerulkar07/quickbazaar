@@ -42,6 +42,11 @@ const handleOrderModelError = (error) => {
             statusCode: 404
         },
 
+        ADDRESS_LOCATION_MISSING: {
+            message: "Confirm a valid location for your delivery address before placing this order",
+            statusCode: 409
+        },
+
         CART_EMPTY: {
             message: "Your cart is empty",
             statusCode: 400

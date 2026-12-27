@@ -410,6 +410,68 @@ body:has(.customer-app) {
   font-size: 10px;
 }
 
+.qb-map-icon {
+  border: 0;
+  background: transparent;
+}
+
+.qb-marker {
+  position: relative;
+  display: grid;
+  width: 38px;
+  height: 42px;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 12px;
+  box-shadow: 0 5px 14px rgb(18 59 50 / 28%);
+  transform: rotate(-45deg);
+}
+
+.qb-marker svg {
+  width: 20px;
+  height: 20px;
+  color: #fff;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(45deg);
+}
+
+.qb-marker--partner {
+  width: 44px;
+  height: 44px;
+  border-color: #c8e56a;
+  border-radius: 50%;
+  background: #123b32;
+  animation: qb-location-pulse 2.6s ease-out infinite;
+  transform: none;
+}
+
+.qb-marker--partner svg {
+  width: 24px;
+  height: 24px;
+  transform: none;
+}
+
+.qb-marker--shop {
+  background: #e97c4b;
+}
+
+.qb-marker--customer {
+  background: #6b9425;
+}
+
+@keyframes qb-location-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(200 229 106 / 38%), 0 5px 14px rgb(18 59 50 / 28%);
+  }
+  55% {
+    box-shadow: 0 0 0 10px rgb(200 229 106 / 0%), 0 5px 14px rgb(18 59 50 / 28%);
+  }
+}
+
 /* ========================================
    RESPONSIVE
 ======================================== */
@@ -440,5 +502,9 @@ body:has(.customer-app) {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .qb-marker--partner {
+    animation: none;
   }
 }

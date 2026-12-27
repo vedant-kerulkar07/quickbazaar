@@ -261,17 +261,11 @@ export class ShopsComponent implements OnInit {
     };
   }
 
-  detectMyLocation(): void {
-    this.locationLoading.set(true);
+  addressChanged(): void {
+    this.shopForm.patchValue({ latitude: null, longitude: null });
     this.locationError.set('');
     this.locationSuccess.set('');
-    void this.locationService.getBrowserLocation()
-      .then((coordinates) => this.selectLocation(coordinates))
-      .catch((error: unknown) => {
-        this.locationError.set(error instanceof Error ? error.message : 'Unable to detect location.');
-        this.toast.warning(error instanceof Error ? error.message : 'Unable to detect location.');
-      })
-      .finally(() => this.locationLoading.set(false));
+    this.addressSearch.set('');
   }
 
   selectLocation(coordinates: Coordinates): void {
@@ -307,7 +301,12 @@ export class ShopsComponent implements OnInit {
   }
 
   searchAddress(): void {
-    const query = this.addressSearch().trim();
+    const query = this.addressSearch().trim() || [
+      this.shopForm.controls.address_line.value,
+      this.shopForm.controls.city.value,
+      this.shopForm.controls.state.value,
+      this.shopForm.controls.postal_code.value,
+    ].map((part) => part.trim()).filter(Boolean).join(', ');
     if (!query) {
       this.locationError.set('Enter an address to search.');
       this.toast.warning('Enter an address to search.');

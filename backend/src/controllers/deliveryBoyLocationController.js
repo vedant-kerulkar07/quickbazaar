@@ -40,7 +40,8 @@ export const updateDeliveryBoyLocation = async (req, res) => {
             "INVALID_LONGITUDE",
             "INVALID_GPS_ACCURACY",
             "INVALID_GPS_TIMESTAMP",
-            "STALE_GPS_TIMESTAMP"
+            "STALE_GPS_TIMESTAMP",
+            "OUT_OF_ORDER_GPS_TIMESTAMP"
         ];
 
         if (validationErrors.includes(error.message)) {

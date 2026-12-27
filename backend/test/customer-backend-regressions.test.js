@@ -11,8 +11,10 @@ import {
     createOrGetPendingPayment
 } from "../src/models/paymentModel.js";
 import { createCustomerOrder } from "../src/models/orderModel.js";
+import { getCustomerDeliveryTracking } from "../src/models/customerDeliveryTrackingModel.js";
 import {
-    updateCustomerAddressService
+    updateCustomerAddressService,
+    validateAddressData
 } from "../src/services/customerAddressService.js";
 import { deleteCustomerAddress } from "../src/models/customerAddressModel.js";
 import { getCustomerRefundDetails } from "../src/models/refundModel.js";
@@ -168,8 +170,8 @@ test("checkout locks and consumes cart so a retry cannot create a second order",
                     city: "Pune",
                     state: "Maharashtra",
                     postal_code: "411001",
-                    latitude: null,
-                    longitude: null
+                    latitude: 19.092952,
+                    longitude: 74.7493451
                 }], []];
             }
             if (sql.trimStart().startsWith("DELETE FROM cart_items")) {
@@ -271,8 +273,8 @@ test("checkout rejects a closed shop using the locked cart contents", async () =
                         city: "Pune",
                         state: "Maharashtra",
                         postal_code: "411001",
-                        latitude: null,
-                        longitude: null
+                        latitude: 19.092952,
+                        longitude: 74.7493451
                     }], []];
                 }
                 if (sql.includes("FROM cart_items")) {
@@ -310,6 +312,90 @@ test("checkout rejects a closed shop using the locked cart contents", async () =
     }
 });
 
+test("checkout blocks an address with missing delivery coordinates", async () => {
+    const originalGetConnection = pool.getConnection;
+    let insertedOrder = false;
+    let rolledBack = false;
+    pool.getConnection = async () => ({
+        beginTransaction: async () => {},
+        commit: async () => {},
+        rollback: async () => { rolledBack = true; },
+        release: () => {},
+        execute: async (sql) => {
+            if (sql.includes("FROM carts")) return [[{ id: 2 }], []];
+            if (sql.includes("FROM customer_addresses")) {
+                return [[{
+                    full_name: "Customer",
+                    phone: "9876543210",
+                    address_line: "1 Main Road",
+                    landmark: null,
+                    city: "Ahilyanagar",
+                    state: "Maharashtra",
+                    postal_code: "414001",
+                    latitude: null,
+                    longitude: null
+                }], []];
+            }
+            if (sql.includes("INSERT INTO orders")) insertedOrder = true;
+            throw new Error(`Unexpected SQL in test: ${sql}`);
+        }
+    });
+
+    try {
+        await assert.rejects(
+            createCustomerOrder(47, 12, "cod", null, async () => {}),
+            /ADDRESS_LOCATION_MISSING/
+        );
+        assert.equal(rolledBack, true);
+        assert.equal(insertedOrder, false);
+    } finally {
+        pool.getConnection = originalGetConnection;
+    }
+});
+
+test("tracking query keeps shop, customer and partner coordinates from their own records", async () => {
+    const originalExecute = pool.execute;
+    let query;
+    const response = {
+        shop_name: "Udau Kirana",
+        shop_address: "Mukundnagar",
+        shop_city: "Ahilyanagar",
+        shop_latitude: 19.111163,
+        shop_longitude: 74.7508695,
+        delivery_latitude: 19.092952,
+        delivery_longitude: 74.7493451,
+        current_latitude: 19.105,
+        current_longitude: 74.76,
+        location_updated_at: new Date().toISOString(),
+        location_status: "live"
+    };
+    pool.execute = async (sql, values) => {
+        query = { sql, values };
+        return [[response], []];
+    };
+
+    try {
+        const tracking = await getCustomerDeliveryTracking(47, 31);
+        assert.deepEqual(query.values, [31, 47]);
+        assert.match(query.sql, /s\.latitude AS shop_latitude/);
+        assert.match(query.sql, /s\.shop_name AS shop_name/);
+        assert.match(query.sql, /s\.address_line AS shop_address/);
+        assert.match(query.sql, /o\.delivery_latitude/);
+        assert.match(query.sql, /dp\.current_latitude/);
+        assert.equal(tracking.shop_latitude, 19.111163);
+        assert.equal(tracking.shop_longitude, 74.7508695);
+        assert.equal(tracking.shop_name, "Udau Kirana");
+        assert.equal(tracking.shop_address, "Mukundnagar");
+        assert.equal(tracking.shop_city, "Ahilyanagar");
+        assert.equal(tracking.delivery_latitude, 19.092952);
+        assert.equal(tracking.delivery_longitude, 74.7493451);
+        assert.equal(tracking.current_latitude, 19.105);
+        assert.equal(tracking.current_longitude, 74.76);
+    } finally {
+        pool.execute = originalExecute;
+    }
+});
+
 test("address partial updates retain existing type/default and stay owner-scoped", async () => {
     const originalExecute = pool.execute;
     const originalGetConnection = pool.getConnection;
@@ -327,8 +413,8 @@ test("address partial updates retain existing type/default and stay owner-scoped
         city: "Pune",
         state: "Maharashtra",
         postal_code: "411001",
-        latitude: null,
-        longitude: null,
+        latitude: 19.092952,
+        longitude: 74.7493451,
         is_default: 0
     };
 
@@ -360,11 +446,15 @@ test("address partial updates retain existing type/default and stay owner-scoped
     try {
         await updateCustomerAddressService(47, 20, {
             city: "New City",
+            latitude: 19.111163,
+            longitude: 74.7508695,
             is_default: true
         });
         assert.equal(otherDefaultsCleared, true);
         assert.equal(updateValues[2], "work");
         assert.equal(updateValues[5], "New City");
+        assert.equal(updateValues[8], 19.111163);
+        assert.equal(updateValues[9], 74.7508695);
         assert.equal(updateValues[10], 1);
         assert.equal(updateValues[11], 47);
 
@@ -376,6 +466,60 @@ test("address partial updates retain existing type/default and stay owner-scoped
     } finally {
         pool.execute = originalExecute;
         pool.getConnection = originalGetConnection;
+    }
+});
+
+test("Ahilyanagar customer addresses require and preserve their own valid coordinates", () => {
+    const address = {
+        full_name: "Customer",
+        phone: "9876543210",
+        address_type: "home",
+        address_line: "Mukundnagar Main Road",
+        landmark: "",
+        city: "Ahilyanagar",
+        state: "Maharashtra",
+        postal_code: "414001",
+        latitude: 19.111163,
+        longitude: 74.7508695,
+        is_default: true
+    };
+
+    assert.doesNotThrow(() => validateAddressData(address));
+    assert.throws(
+        () => validateAddressData({ ...address, latitude: null }),
+        /Invalid latitude/
+    );
+    assert.throws(
+        () => validateAddressData({ ...address, longitude: 181 }),
+        /Invalid longitude/
+    );
+});
+
+test("customer address location edits cannot omit replacement coordinates", async () => {
+    const originalExecute = pool.execute;
+    pool.execute = async () => [[{
+        id: 20,
+        customer_id: 47,
+        full_name: "Customer",
+        phone: "9876543210",
+        address_type: "home",
+        address_line: "1 Main Road",
+        landmark: null,
+        city: "Ahilyanagar",
+        state: "Maharashtra",
+        postal_code: "414001",
+        latitude: 19.111163,
+        longitude: 74.7508695,
+        is_default: 0
+    }], []];
+
+    try {
+        await assert.rejects(
+            updateCustomerAddressService(47, 20, { city: "Pune" }),
+            /Confirm the updated address location/
+        );
+    } finally {
+        pool.execute = originalExecute;
     }
 });
 

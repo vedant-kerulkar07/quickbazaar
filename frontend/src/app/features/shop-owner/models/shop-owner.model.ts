@@ -8,6 +8,8 @@ export interface Shop {
   city: string;
   state: string;
   postal_code: string;
+  latitude?: number | null;
+  longitude?: number | null;
   availability_mode: 'automatic' | 'force_open' | 'force_closed';
   accepting_orders: boolean | 0 | 1;
   status: string;

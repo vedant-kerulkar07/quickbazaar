@@ -158,6 +158,7 @@ export const validateShopData = (data, isUpdate = false) => {
         latitude !== undefined &&
         latitude !== null &&
         latitude !== "" &&
+        !(typeof latitude === "string" && !latitude.trim()) &&
         (
             !Number.isFinite(Number(latitude)) ||
             Number(latitude) < -90 ||
@@ -172,6 +173,7 @@ export const validateShopData = (data, isUpdate = false) => {
         longitude !== undefined &&
         longitude !== null &&
         longitude !== "" &&
+        !(typeof longitude === "string" && !longitude.trim()) &&
         (
             !Number.isFinite(Number(longitude)) ||
             Number(longitude) < -180 ||

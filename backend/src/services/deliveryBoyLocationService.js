@@ -13,6 +13,7 @@ export const updateDeliveryBoyLocationService = async ({
     accuracy,
     timestamp
 }) => {
+    let locationTimestamp = null;
 
     // ======================================
     // VALIDATE DELIVERY BOY ID
@@ -31,6 +32,7 @@ export const updateDeliveryBoyLocationService = async ({
         latitude === undefined ||
         latitude === null ||
         latitude === "" ||
+        (typeof latitude === "string" && !latitude.trim()) ||
         !Number.isFinite(Number(latitude)) ||
         Number(latitude) < -90 ||
         Number(latitude) > 90
@@ -45,6 +47,7 @@ export const updateDeliveryBoyLocationService = async ({
         longitude === undefined ||
         longitude === null ||
         longitude === "" ||
+        (typeof longitude === "string" && !longitude.trim()) ||
         !Number.isFinite(Number(longitude)) ||
         Number(longitude) < -180 ||
         Number(longitude) > 180
@@ -88,9 +91,11 @@ export const updateDeliveryBoyLocationService = async ({
 
         const ageMs = Date.now() - timestampMs;
 
-        if (ageMs > 5 * 60 * 1000 || ageMs < -30 * 1000) {
+        if (ageMs > 2 * 60 * 1000 || ageMs < -30 * 1000) {
             throw new Error("STALE_GPS_TIMESTAMP");
         }
+
+        locationTimestamp = new Date(timestampMs);
     }
 
     // ======================================
@@ -99,7 +104,8 @@ export const updateDeliveryBoyLocationService = async ({
     const updated = await updateDeliveryBoyLocation(
         Number(deliveryBoyId),
         Number(latitude),
-        Number(longitude)
+        Number(longitude),
+        locationTimestamp
     );
 
     if (!updated) {
@@ -113,6 +119,7 @@ export const updateDeliveryBoyLocationService = async ({
         delivery_boy_id: Number(deliveryBoyId),
         latitude: Number(latitude),
         longitude: Number(longitude),
+        timestamp: locationTimestamp?.toISOString() || null,
         accuracy: accuracy !== undefined && accuracy !== null && accuracy !== ""
             ? Number(accuracy)
             : null,

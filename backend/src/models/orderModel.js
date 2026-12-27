@@ -78,6 +78,20 @@ export const createCustomerOrder = async (
         }
 
         const address = addressRows[0];
+        if (
+            address.latitude === null ||
+            address.longitude === null ||
+            (typeof address.latitude === "string" && !address.latitude.trim()) ||
+            (typeof address.longitude === "string" && !address.longitude.trim()) ||
+            !Number.isFinite(Number(address.latitude)) ||
+            Number(address.latitude) < -90 ||
+            Number(address.latitude) > 90 ||
+            !Number.isFinite(Number(address.longitude)) ||
+            Number(address.longitude) < -180 ||
+            Number(address.longitude) > 180
+        ) {
+            throw new Error("ADDRESS_LOCATION_MISSING");
+        }
 
         // ======================================
         // GET CART ITEMS AND LOCK PRODUCTS

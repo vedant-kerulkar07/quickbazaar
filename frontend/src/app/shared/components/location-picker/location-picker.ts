@@ -81,7 +81,12 @@ export class LocationPickerComponent implements AfterViewInit, OnChanges, OnDest
   private updateMarker(): void {
     if (!this.map) return;
     if (this.latitude === null || this.longitude === null) {
-      this.map.setView([20.5937, 78.9629], 5);
+      if (this.marker) {
+        this.marker.remove();
+        this.marker = null;
+      }
+      this.map.fitWorld();
+      this.map.setZoom(2);
       return;
     }
 

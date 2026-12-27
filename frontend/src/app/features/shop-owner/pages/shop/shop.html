@@ -315,6 +315,7 @@
                   id="address"
                   type="text"
                   formControlName="address_line"
+                  (input)="addressChanged()"
                   placeholder="Building, street, area or locality"
                   autocomplete="street-address"
                   class="min-h-12 w-full rounded-xl border border-[#E2E8DE] bg-[#FAFBF8] px-4 text-sm text-[#202724] outline-none transition placeholder:text-[#A5AEA6] focus:border-[#456D43] focus:bg-white focus:ring-4 focus:ring-[#456D43]/10"
@@ -332,6 +333,7 @@
                   id="city"
                   type="text"
                   formControlName="city"
+                  (input)="addressChanged()"
                   placeholder="Enter city"
                   autocomplete="address-level2"
                   class="min-h-12 w-full rounded-xl border border-[#E2E8DE] bg-[#FAFBF8] px-4 text-sm text-[#202724] outline-none transition placeholder:text-[#A5AEA6] focus:border-[#456D43] focus:bg-white focus:ring-4 focus:ring-[#456D43]/10"
@@ -349,6 +351,7 @@
                   id="state"
                   type="text"
                   formControlName="state"
+                  (input)="addressChanged()"
                   placeholder="Enter state"
                   autocomplete="address-level1"
                   class="min-h-12 w-full rounded-xl border border-[#E2E8DE] bg-[#FAFBF8] px-4 text-sm text-[#202724] outline-none transition placeholder:text-[#A5AEA6] focus:border-[#456D43] focus:bg-white focus:ring-4 focus:ring-[#456D43]/10"
@@ -366,6 +369,7 @@
                   id="postal"
                   type="text"
                   formControlName="postal_code"
+                  (input)="addressChanged()"
                   placeholder="Enter postal code"
                   autocomplete="postal-code"
                   inputmode="numeric"
@@ -376,6 +380,49 @@
                 }
               </div>
 
+            </div>
+
+            <div class="mt-6 space-y-3">
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h4 class="text-sm font-bold text-[#526057]">Shop location</h4>
+                  <p class="mt-1 text-xs leading-5 text-[#87938A]">
+                    Find your address, then drag the marker or tap the map to set the exact shop entrance.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  (click)="findLocation()"
+                  [disabled]="isFindingLocation()"
+                  class="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-[#315B3D] px-4 text-sm font-bold text-[#315B3D] transition hover:bg-[#F1F7E9] disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+                >
+                  @if (isFindingLocation()) {
+                    <span class="size-4 animate-spin rounded-full border-2 border-[#315B3D]/30 border-t-[#315B3D]"></span>
+                    Finding location...
+                  } @else {
+                    Find Location
+                  }
+                </button>
+              </div>
+
+              @if (locationError()) {
+                <p class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+                  {{ locationError() }}
+                </p>
+              }
+
+              <app-location-picker
+                [latitude]="latitude()"
+                [longitude]="longitude()"
+                (locationChange)="selectLocation($event)"
+              />
+              <p class="text-xs text-[#87938A]" aria-live="polite">
+                @if (latitude() !== null && longitude() !== null) {
+                  Confirmed coordinates: {{ latitude() }}, {{ longitude() }}
+                } @else {
+                  No location confirmed yet. Find the address or select a point on the map.
+                }
+              </p>
             </div>
           </section>
 

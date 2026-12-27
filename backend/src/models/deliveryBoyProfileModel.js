@@ -18,7 +18,21 @@ export const getDeliveryPartnerProfile = async (deliveryBoyId) => {
             dp.is_available,
             dp.current_latitude,
             dp.current_longitude,
-            dp.location_updated_at
+            dp.location_updated_at,
+            CASE
+                WHEN dp.is_available = 1
+                 AND dp.current_latitude BETWEEN -90 AND 90
+                 AND dp.current_longitude BETWEEN -180 AND 180
+                 AND dp.location_updated_at >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 MINUTE)
+                 AND dp.location_updated_at <= DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 SECOND)
+                    THEN 'live'
+                WHEN dp.current_latitude BETWEEN -90 AND 90
+                 AND dp.current_longitude BETWEEN -180 AND 180
+                 AND dp.location_updated_at IS NOT NULL
+                 AND dp.location_updated_at <= DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 SECOND)
+                    THEN 'stale'
+                ELSE 'not_available'
+            END AS location_status
          FROM users u
          LEFT JOIN delivery_boy_profiles dp
             ON dp.delivery_boy_id = u.id

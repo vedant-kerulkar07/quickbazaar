@@ -60,6 +60,31 @@ test("admin shop actions reject invalid owner and shop input before database acc
 });
 
 test("shop location requires a valid coordinate pair", async () => {
+    const shopData = validateShopData({
+        shop_name: "Test Shop",
+        address_line: "1 Main Road",
+        city: "Pune",
+        state: "Maharashtra",
+        postal_code: "411001",
+        latitude: 18.5204,
+        longitude: 73.8567
+    });
+
+    assert.equal(shopData.latitude, 18.5204);
+    assert.equal(shopData.longitude, 73.8567);
+
+    const ahilyanagarShop = validateShopData({
+        shop_name: "Udau Kirana",
+        address_line: "Mukundnagar Main Road",
+        city: "Ahilyanagar",
+        state: "Maharashtra",
+        postal_code: "414001",
+        latitude: 19.111163,
+        longitude: 74.7508695
+    });
+    assert.equal(ahilyanagarShop.latitude, 19.111163);
+    assert.equal(ahilyanagarShop.longitude, 74.7508695);
+
     assert.throws(
         () => validateShopData({
             shop_name: "Test Shop",

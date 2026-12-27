@@ -59,7 +59,7 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
     const tracking = this.tracking();
     if (
       !tracking ||
-      !['picked_up', 'in_transit'].includes(tracking.delivery_status)
+      !['assigned', 'accepted', 'picked_up', 'in_transit'].includes(tracking.delivery_status)
     ) {
       return null;
     }
@@ -271,6 +271,89 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
     );
   }
 
+  routeTo(): 'shop' | 'customer' {
+    const status = this.tracking()?.delivery_status;
+    return status === 'picked_up' || status === 'in_transit'
+      ? 'customer'
+      : 'shop';
+  }
+
+  routeCoordinates(): { latitude: number; longitude: number } | null {
+    const tracking = this.tracking();
+    if (!tracking) return null;
+    if (this.routeTo() === 'customer') {
+      return this.destinationCoordinates();
+    }
+    return this.parseCoordinates(
+      tracking.shop_latitude,
+      tracking.shop_longitude
+    );
+  }
+
+  routeDestinationLabel(): string {
+    return this.routeTo() === 'shop' ? 'Shop pickup' : 'Customer destination';
+  }
+
+  mapDescription(): string {
+    const tracking = this.tracking();
+    if (tracking && !tracking.delivery_boy_id) {
+      return 'Waiting for a delivery partner assignment. Confirmed pickup and delivery stops are shown.';
+    }
+    return this.routeTo() === 'shop'
+      ? 'Partner heading to the pickup point'
+      : 'Partner heading to your address';
+  }
+
+  locationUnavailableMessage(): string {
+    const tracking = this.tracking();
+    if (tracking && !tracking.delivery_boy_id) {
+      return 'Waiting for delivery partner assignment. The map shows the confirmed stops without a partner marker.';
+    }
+    if (this.locationFreshness() === 'stale') {
+      return 'This is a last-known position and may not be current. The map does not show it as the live partner marker.';
+    }
+    return 'Waiting for a fresh delivery partner GPS update. No live partner marker is shown.';
+  }
+
+  progressIndex(): number {
+    const tracking = this.tracking();
+    if (!tracking) return -1;
+    const deliveryStatus = tracking.delivery_status.toLowerCase();
+    if (deliveryStatus === 'delivered' || tracking.order_status.toLowerCase() === 'delivered') {
+      return 5;
+    }
+    if (deliveryStatus === 'in_transit') return 4;
+    if (deliveryStatus === 'picked_up') return 3;
+    if (['assigned', 'accepted'].includes(deliveryStatus)) return 2;
+    switch (tracking.order_status.toLowerCase()) {
+      case 'ready_for_pickup':
+        return 2;
+      case 'confirmed':
+      case 'processing':
+      case 'processed':
+        return 1;
+      case 'pending':
+      case 'created':
+        return 0;
+      default:
+        return -1;
+    }
+  }
+
+  isDeliveryComplete(): boolean {
+    return this.tracking()?.delivery_status.toLowerCase() === 'delivered' ||
+      this.tracking()?.order_status.toLowerCase() === 'delivered';
+  }
+
+  isDeliveryCancelled(): boolean {
+    const tracking = this.tracking();
+    if (!tracking || this.isDeliveryComplete()) return false;
+    return [
+      tracking.delivery_status.toLowerCase(),
+      tracking.order_status.toLowerCase(),
+    ].some((status) => ['cancelled', 'failed', 'rejected', 'refunded'].includes(status));
+  }
+
   private startPolling(): void {
     if (
       this.pollingSubscription ||
@@ -318,17 +401,24 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
   }
 
   locationStatusLabel(): string {
+    const tracking = this.tracking();
     switch (this.locationFreshness()) {
       case 'live':
         return 'Live location';
       case 'stale':
         return 'Last known location';
       default:
-        return 'Location unavailable';
+        return tracking && !tracking.delivery_boy_id
+          ? 'Waiting for partner'
+          : 'Location unavailable';
     }
   }
 
   locationStatusDescription(): string {
+    const tracking = this.tracking();
+    if (tracking && !tracking.delivery_boy_id) {
+      return 'A delivery partner has not been assigned yet. No partner location is available to show.';
+    }
     switch (this.locationFreshness()) {
       case 'live':
         return 'The backend reports a recent location update. The map refreshes automatically while this delivery is active.';
@@ -415,13 +505,16 @@ export class CustomerDeliveryTrackingComponent implements OnInit, OnDestroy {
     status: string,
     updatedAt: string | null
   ): LocationFreshness {
-    if (!this.validTimestamp(updatedAt)) {
+    if (typeof updatedAt !== 'string' || !this.validTimestamp(updatedAt)) {
       return 'unavailable';
     }
-    if (status === 'live') {
+    const age = Date.now() - Date.parse(updatedAt);
+    if (status === 'live' && age >= -30_000 && age <= 2 * 60_000) {
       return 'live';
     }
-    return status === 'stale' ? 'stale' : 'unavailable';
+    return status === 'stale' || (status === 'live' && age > 2 * 60_000)
+      ? 'stale'
+      : 'unavailable';
   }
 
   private redirectToLogin(error: unknown): boolean {

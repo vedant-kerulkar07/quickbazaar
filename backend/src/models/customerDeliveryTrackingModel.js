@@ -31,35 +31,50 @@ export const getCustomerDeliveryTracking = async (
             o.delivery_latitude,
             o.delivery_longitude,
 
+            s.shop_name AS shop_name,
+            s.address_line AS shop_address,
+            s.city AS shop_city,
+
             s.latitude AS shop_latitude,
             s.longitude AS shop_longitude,
 
             CASE
-                WHEN so.delivery_status IN ('picked_up', 'in_transit')
+                WHEN so.delivery_status IN ('assigned', 'accepted', 'picked_up', 'in_transit')
+                 AND dp.current_latitude BETWEEN -90 AND 90
+                 AND dp.current_longitude BETWEEN -180 AND 180
                     THEN dp.current_latitude
                 ELSE NULL
             END AS current_latitude,
             CASE
-                WHEN so.delivery_status IN ('picked_up', 'in_transit')
+                WHEN so.delivery_status IN ('assigned', 'accepted', 'picked_up', 'in_transit')
+                 AND dp.current_latitude BETWEEN -90 AND 90
+                 AND dp.current_longitude BETWEEN -180 AND 180
                     THEN dp.current_longitude
                 ELSE NULL
             END AS current_longitude,
             CASE
-                WHEN so.delivery_status IN ('picked_up', 'in_transit')
+                WHEN so.delivery_status IN ('assigned', 'accepted', 'picked_up', 'in_transit')
                     THEN dp.location_updated_at
                 ELSE NULL
             END AS location_updated_at,
 
             CASE
-                WHEN so.delivery_status NOT IN ('picked_up', 'in_transit')
+                WHEN so.delivery_status NOT IN ('assigned', 'accepted', 'picked_up', 'in_transit')
                     THEN 'not_available'
                 WHEN dp.location_updated_at IS NULL
+                  OR dp.current_latitude NOT BETWEEN -90 AND 90
+                  OR dp.current_longitude NOT BETWEEN -180 AND 180
+                  OR dp.location_updated_at >
+                    DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 SECOND)
                     THEN 'not_available'
-                WHEN dp.location_updated_at >=
+                WHEN dp.is_available = 1
+                 AND dp.location_updated_at >=
                     DATE_SUB(
                         CURRENT_TIMESTAMP,
                         INTERVAL 2 MINUTE
                     )
+                 AND dp.location_updated_at <=
+                    DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 SECOND)
                     THEN 'live'
                 ELSE 'stale'
             END AS location_status

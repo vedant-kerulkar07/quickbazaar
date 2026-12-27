@@ -28,7 +28,7 @@ const isPositiveInteger = (value) => {
 // ======================================
 // VALIDATE ADDRESS DATA
 // ======================================
-const validateAddressData = (data) => {
+export const validateAddressData = (data) => {
     if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw createError("Invalid address data");
     }
@@ -111,8 +111,10 @@ const validateAddressData = (data) => {
     }
 
     if (
-        data.latitude !== undefined &&
-        data.latitude !== null &&
+        data.latitude === undefined ||
+        data.latitude === null ||
+        data.latitude === "" ||
+        (typeof data.latitude === "string" && !data.latitude.trim()) ||
         (
             !Number.isFinite(Number(data.latitude)) ||
             Number(data.latitude) < -90 ||
@@ -123,8 +125,10 @@ const validateAddressData = (data) => {
     }
 
     if (
-        data.longitude !== undefined &&
-        data.longitude !== null &&
+        data.longitude === undefined ||
+        data.longitude === null ||
+        data.longitude === "" ||
+        (typeof data.longitude === "string" && !data.longitude.trim()) ||
         (
             !Number.isFinite(Number(data.longitude)) ||
             Number(data.longitude) < -180 ||
@@ -243,10 +247,48 @@ export const updateCustomerAddressService = async (
         throw createError("Address not found", 404);
     }
 
+    const locationFields = [
+        "address_line",
+        "landmark",
+        "city",
+        "state",
+        "postal_code"
+    ];
+    const locationChanged = locationFields.some(
+        (field) =>
+            addressData[field] !== undefined &&
+            String(addressData[field] ?? "").trim() !==
+                String(existingAddress[field] ?? "").trim()
+    );
+    const coordinatesProvided =
+        addressData.latitude !== undefined &&
+        addressData.latitude !== null &&
+        addressData.latitude !== "" &&
+        addressData.longitude !== undefined &&
+        addressData.longitude !== null &&
+        addressData.longitude !== "";
+
+    if (locationChanged && !coordinatesProvided) {
+        throw createError(
+            "Confirm the updated address location before saving"
+        );
+    }
+
     const mergedAddress = {
         ...existingAddress,
         ...addressData
     };
+
+    const hasCoordinatePair =
+        mergedAddress.latitude !== undefined &&
+        mergedAddress.latitude !== null &&
+        mergedAddress.latitude !== "" &&
+        mergedAddress.longitude !== undefined &&
+        mergedAddress.longitude !== null &&
+        mergedAddress.longitude !== "";
+    if (!hasCoordinatePair) {
+        throw createError("Confirm a valid delivery location before saving");
+    }
 
     validateAddressData(mergedAddress);
 

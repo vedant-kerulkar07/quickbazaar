@@ -496,16 +496,26 @@ export const updateDeliveryBoyAvailabilityService = async (
         let recentLocation = Boolean(
             deliveryBoy.current_latitude !== null &&
             deliveryBoy.current_longitude !== null &&
+            Number.isFinite(Number(deliveryBoy.current_latitude)) &&
+            Number(deliveryBoy.current_latitude) >= -90 &&
+            Number(deliveryBoy.current_latitude) <= 90 &&
+            Number.isFinite(Number(deliveryBoy.current_longitude)) &&
+            Number(deliveryBoy.current_longitude) >= -180 &&
+            Number(deliveryBoy.current_longitude) <= 180 &&
             deliveryBoy.location_updated_at &&
             new Date(deliveryBoy.location_updated_at).getTime() >=
-                Date.now() - 2 * 60 * 1000
+                Date.now() - 2 * 60 * 1000 &&
+            new Date(deliveryBoy.location_updated_at).getTime() <=
+                Date.now() + 30 * 1000
         );
 
         if (location?.latitude !== undefined && location?.longitude !== undefined) {
             if (
+                (typeof location.latitude === "string" && !location.latitude.trim()) ||
                 !Number.isFinite(Number(location.latitude)) ||
                 Number(location.latitude) < -90 ||
                 Number(location.latitude) > 90 ||
+                (typeof location.longitude === "string" && !location.longitude.trim()) ||
                 !Number.isFinite(Number(location.longitude)) ||
                 Number(location.longitude) < -180 ||
                 Number(location.longitude) > 180

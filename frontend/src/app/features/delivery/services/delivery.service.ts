@@ -97,7 +97,15 @@ export class DeliveryService {
     );
   }
 
-  updateAvailability(isAvailable: boolean, location?: { latitude: number; longitude: number }): Observable<ApiResponse<unknown>> {
+  updateAvailability(
+    isAvailable: boolean,
+    location?: {
+      latitude: number;
+      longitude: number;
+      accuracy?: number;
+      timestamp?: number;
+    },
+  ): Observable<ApiResponse<unknown>> {
     return this.http.patch<ApiResponse<unknown>>(
       `${this.baseUrl}/delivery-boy/location/availability`,
       { is_available: isAvailable, ...location }

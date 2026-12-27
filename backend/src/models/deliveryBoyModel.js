@@ -109,6 +109,20 @@ export const getAllDeliveryBoys = async ({
             dp.current_longitude,
             dp.location_updated_at,
             dp.is_available,
+            CASE
+                WHEN dp.is_available = 1
+                 AND dp.current_latitude BETWEEN -90 AND 90
+                 AND dp.current_longitude BETWEEN -180 AND 180
+                 AND dp.location_updated_at >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 MINUTE)
+                 AND dp.location_updated_at <= DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 SECOND)
+                    THEN 'live'
+                WHEN dp.current_latitude BETWEEN -90 AND 90
+                 AND dp.current_longitude BETWEEN -180 AND 180
+                 AND dp.location_updated_at IS NOT NULL
+                 AND dp.location_updated_at <= DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 SECOND)
+                    THEN 'stale'
+                ELSE 'not_available'
+            END AS location_status,
 
             u.created_at
 
@@ -171,6 +185,20 @@ export const getDeliveryBoyById = async (
             dp.current_longitude,
             dp.location_updated_at,
             dp.is_available,
+            CASE
+                WHEN dp.is_available = 1
+                 AND dp.current_latitude BETWEEN -90 AND 90
+                 AND dp.current_longitude BETWEEN -180 AND 180
+                 AND dp.location_updated_at >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 MINUTE)
+                 AND dp.location_updated_at <= DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 SECOND)
+                    THEN 'live'
+                WHEN dp.current_latitude BETWEEN -90 AND 90
+                 AND dp.current_longitude BETWEEN -180 AND 180
+                 AND dp.location_updated_at IS NOT NULL
+                 AND dp.location_updated_at <= DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 SECOND)
+                    THEN 'stale'
+                ELSE 'not_available'
+            END AS location_status,
 
             u.created_at,
             u.updated_at
@@ -259,7 +287,8 @@ export const getActiveDeliveryCount = async (deliveryBoyId) => {
 export const updateDeliveryBoyLocation = async (
     deliveryBoyId,
     latitude,
-    longitude
+    longitude,
+    locationTimestamp = null
 ) => {
     const connection = await pool.getConnection();
 
@@ -299,6 +328,15 @@ export const updateDeliveryBoyLocation = async (
 
         if (latestLocations.length > 0) {
             const latest = latestLocations[0];
+            const latestTime = latest.location_updated_at
+                ? new Date(latest.location_updated_at).getTime()
+                : Number.NaN;
+            const reportedTime = locationTimestamp
+                ? locationTimestamp.getTime()
+                : Date.now();
+            if (Number.isFinite(latestTime) && reportedTime < latestTime) {
+                throw new Error("OUT_OF_ORDER_GPS_TIMESTAMP");
+            }
             const elapsedMs = latest.location_updated_at
                 ? Date.now() - new Date(latest.location_updated_at).getTime()
                 : Number.POSITIVE_INFINITY;
@@ -307,6 +345,12 @@ export const updateDeliveryBoyLocation = async (
                 Math.abs(Number(latest.current_longitude) - longitude);
 
             if (elapsedMs >= 0 && elapsedMs < 5000 && coordinateDelta < 0.00001) {
+                await connection.execute(
+                    `UPDATE delivery_boy_profiles
+                     SET location_updated_at = COALESCE(?, CURRENT_TIMESTAMP)
+                     WHERE delivery_boy_id = ?`,
+                    [locationTimestamp, deliveryBoyId]
+                );
                 await connection.commit();
                 return true;
             }
@@ -318,11 +362,12 @@ export const updateDeliveryBoyLocation = async (
              SET
                 current_latitude = ?,
                 current_longitude = ?,
-                location_updated_at = CURRENT_TIMESTAMP
+                location_updated_at = COALESCE(?, CURRENT_TIMESTAMP)
              WHERE delivery_boy_id = ?`,
             [
                 latitude,
                 longitude,
+                locationTimestamp,
                 deliveryBoyId
             ]
         );
@@ -810,15 +855,33 @@ export const getActiveDeliveryTracking = async () => {
             u.id AS delivery_boy_id,
             u.full_name,
             dp.is_available,
-            dp.current_latitude,
-            dp.current_longitude,
+            CASE
+                WHEN dp.current_latitude BETWEEN -90 AND 90
+                 AND dp.current_longitude BETWEEN -180 AND 180
+                    THEN dp.current_latitude
+                ELSE NULL
+            END AS current_latitude,
+            CASE
+                WHEN dp.current_latitude BETWEEN -90 AND 90
+                 AND dp.current_longitude BETWEEN -180 AND 180
+                    THEN dp.current_longitude
+                ELSE NULL
+            END AS current_longitude,
             dp.location_updated_at,
             CASE
-                WHEN dp.location_updated_at IS NULL THEN 'not_available'
-                WHEN dp.location_updated_at >=
+                WHEN dp.is_available = 1
+                 AND dp.current_latitude BETWEEN -90 AND 90
+                 AND dp.current_longitude BETWEEN -180 AND 180
+                 AND dp.location_updated_at >=
                     DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 MINUTE)
+                 AND dp.location_updated_at <=
+                    DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 SECOND)
                 THEN 'live'
-                ELSE 'stale'
+                WHEN dp.current_latitude BETWEEN -90 AND 90
+                 AND dp.current_longitude BETWEEN -180 AND 180
+                 AND dp.location_updated_at IS NOT NULL
+                    THEN 'stale'
+                ELSE 'not_available'
             END AS location_status,
             so.id AS shop_order_id,
             so.shop_order_number,

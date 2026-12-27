@@ -209,6 +209,11 @@
                           <br />
                           {{ address.phone }}
                         </span>
+                        @if (!hasDeliveryCoordinates(address)) {
+                          <span class="mt-2 block text-xs font-semibold text-amber-800">
+                            Map location needed. Update this address before ordering.
+                          </span>
+                        }
                       </span>
 
                       @if (selectedAddressId() === address.id) {

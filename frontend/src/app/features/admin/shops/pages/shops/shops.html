@@ -556,28 +556,28 @@
           </div>
           <div class="sm:col-span-2">
             <label for="admin-shop-address" class="mb-1.5 block text-sm font-semibold text-gray-700">Address *</label>
-            <input id="admin-shop-address" formControlName="address_line" required maxlength="255" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
+            <input id="admin-shop-address" formControlName="address_line" (input)="addressChanged()" required maxlength="255" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
             @if (shopForm.controls.address_line.touched && shopForm.controls.address_line.invalid) {
               <p class="mt-1 text-xs text-red-600">Address is required and must be 255 characters or fewer.</p>
             }
           </div>
           <div>
             <label for="admin-shop-city" class="mb-1.5 block text-sm font-semibold text-gray-700">City *</label>
-            <input id="admin-shop-city" formControlName="city" required maxlength="100" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
+            <input id="admin-shop-city" formControlName="city" (input)="addressChanged()" required maxlength="100" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
             @if (shopForm.controls.city.touched && shopForm.controls.city.invalid) {
               <p class="mt-1 text-xs text-red-600">City is required.</p>
             }
           </div>
           <div>
             <label for="admin-shop-state" class="mb-1.5 block text-sm font-semibold text-gray-700">State *</label>
-            <input id="admin-shop-state" formControlName="state" required maxlength="100" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
+            <input id="admin-shop-state" formControlName="state" (input)="addressChanged()" required maxlength="100" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
             @if (shopForm.controls.state.touched && shopForm.controls.state.invalid) {
               <p class="mt-1 text-xs text-red-600">State is required.</p>
             }
           </div>
           <div>
             <label for="admin-shop-postal" class="mb-1.5 block text-sm font-semibold text-gray-700">Postal code *</label>
-            <input id="admin-shop-postal" formControlName="postal_code" required maxlength="10" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
+            <input id="admin-shop-postal" formControlName="postal_code" (input)="addressChanged()" required maxlength="10" class="min-h-11 w-full rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none" />
             @if (shopForm.controls.postal_code.touched && shopForm.controls.postal_code.invalid) {
               <p class="mt-1 text-xs text-red-600">Postal code must contain 3 to 10 letters, numbers, spaces or hyphens.</p>
             }
@@ -586,16 +586,8 @@
             <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div>
                 <h3 class="text-sm font-bold text-[#252525]">Shop location *</h3>
-                <p class="mt-1 text-xs text-gray-500">Detect, search, or move the map pin to the actual shop location.</p>
+                <p class="mt-1 text-xs text-gray-500">Search the entered address or move the pin to the actual shop location.</p>
               </div>
-              <button
-                type="button"
-                (click)="detectMyLocation()"
-                [disabled]="locationLoading()"
-                class="min-h-11 rounded-lg bg-[#168B45] px-4 text-sm font-semibold !text-white disabled:opacity-50"
-              >
-                {{ locationLoading() ? 'Resolving...' : 'Detect My Location' }}
-              </button>
             </div>
 
             <div class="flex flex-col gap-2 sm:flex-row">
@@ -604,12 +596,12 @@
                 [value]="addressSearch()"
                 (input)="addressSearch.set($any($event.target).value)"
                 (keydown.enter)="$event.preventDefault(); searchAddress()"
-                placeholder="Search an address or postal code"
+                placeholder="Search place, or leave blank to search the entered address"
                 aria-label="Search shop address"
                 class="min-h-11 min-w-0 flex-1 rounded-lg border border-[#E8EAE5] px-3 text-sm focus:border-[#168B45] focus:outline-none"
               />
               <button type="button" (click)="searchAddress()" [disabled]="locationLoading()" class="min-h-11 rounded-lg border border-[#E8EAE5] px-4 text-sm font-semibold text-gray-700 disabled:opacity-50">
-                Search address
+                Find Location
               </button>
             </div>
 

@@ -13,6 +13,7 @@ export interface DeliveryProfile {
   current_latitude?: number | null;
   current_longitude?: number | null;
   location_updated_at?: string | null;
+  location_status?: 'live' | 'stale' | 'not_available';
 }
 
 export interface DeliveryOrder {
@@ -26,8 +27,8 @@ export interface DeliveryOrder {
   shop_address?: string;
   shop_city?: string;
   shop_phone?: string;
-  shop_latitude?: number | null;
-  shop_longitude?: number | null;
+  shop_latitude?: number | string | null;
+  shop_longitude?: number | string | null;
   delivery_full_name?: string;
   delivery_phone?: string;
   delivery_city?: string;

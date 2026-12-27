@@ -125,7 +125,10 @@ export class DeliveryDashboardComponent implements OnInit, OnDestroy {
   }
 
   isAvailable(): boolean {
-    return Number(this.profile()?.is_available) === 1;
+    return (
+      Number(this.profile()?.is_available) === 1 &&
+      this.gps.hasFreshLocation()
+    );
   }
 
   completedOrders(): number {

@@ -1,123 +1,185 @@
-<div class="min-w-0 space-y-6">
-
-  <!-- Page header -->
-  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+<div class="mx-auto min-w-0 max-w-[1600px] space-y-5">
+  <header class="flex flex-wrap items-center justify-between gap-4">
     <div>
-      <p class="text-sm font-semibold text-[#168B45]">Live delivery workflow</p>
+      <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-[#6C842F]">
+        Delivery workspace
+      </p>
       <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-[#123B32] sm:text-3xl">
-        Active Delivery
+        Active delivery
       </h1>
-      <p class="mt-2 text-sm text-gray-500">
-        Manage your assigned order from pickup to successful delivery.
+      <p class="mt-1 text-sm text-[#66716D]">
+        Your map and next stop update as the delivery progresses.
       </p>
     </div>
-
     <a
       routerLink="/delivery/deliveries"
-      class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#DCE9D9] bg-white px-4 text-sm font-bold text-[#315B36] shadow-sm transition hover:bg-[#F0F6EA]">
-      <span class="mr-2">←</span> Back to deliveries
+      class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#DCE4D8] bg-white px-4 text-sm font-bold text-[#315B36] shadow-sm transition hover:bg-[#F0F6EA]">
+      <svg viewBox="0 0 24 24" fill="none" class="size-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6"/><path d="M9 12h12"/>
+      </svg>
+      Deliveries
     </a>
   </header>
 
-  <!-- Error -->
   @if (errorMessage()) {
-    <div role="alert"
-      class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-      <span class="text-lg">⚠️</span>
+    <div role="alert" class="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <svg viewBox="0 0 24 24" fill="none" class="mt-0.5 size-5 shrink-0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/>
+      </svg>
       <p>{{ errorMessage() }}</p>
     </div>
   }
 
-  <!-- Success -->
   @if (successMessage()) {
-    <div role="status"
-      class="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">
-      <span class="text-lg">✓</span>
+    <div role="status" class="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+      <svg viewBox="0 0 24 24" fill="none" class="mt-0.5 size-5 shrink-0" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>
+      </svg>
       <p>{{ successMessage() }}</p>
     </div>
   }
 
-  <!-- Loading -->
   @if (isLoading()) {
-    <div class="animate-pulse space-y-5">
-      <div class="h-44 rounded-2xl bg-gray-100"></div>
-      <div class="grid gap-5 md:grid-cols-2">
-        <div class="h-48 rounded-2xl bg-gray-100"></div>
-        <div class="h-48 rounded-2xl bg-gray-100"></div>
-      </div>
-      <div class="h-56 rounded-2xl bg-gray-100"></div>
+    <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div class="min-h-[420px] animate-pulse rounded-3xl bg-[#E8ECE3] lg:min-h-[560px]"></div>
+      <div class="min-h-[420px] animate-pulse rounded-3xl bg-white"></div>
     </div>
-  }
-
-  <!-- No delivery -->
-  @else if (!order()) {
-    <section class="rounded-2xl border border-[#E8EAE5] bg-white px-5 py-16 text-center shadow-sm">
-      <div class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#F0F6EA] text-3xl">
-        🛵
+  } @else if (!order()) {
+    <section class="rounded-3xl border border-[#E2E7DE] bg-white px-5 py-16 text-center shadow-sm">
+      <div class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#F0F6EA] text-[#123B32]">
+        <svg viewBox="0 0 24 24" fill="none" class="size-8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 16.5h2.1l1.8-5.3h5.7l2.4 5.3h1.8"/><path d="M8.8 11.2 11 7h4.8l2 4.2M9 7h3"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/>
+        </svg>
       </div>
-      <h2 class="mt-5 text-lg font-extrabold text-[#123B32]">
-        No active delivery found
-      </h2>
-      <p class="mx-auto mt-2 max-w-sm text-sm leading-6 text-gray-500">
+      <h2 class="mt-5 text-xl font-extrabold text-[#123B32]">No active delivery found</h2>
+      <p class="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#66716D]">
         Accept an assignment from your deliveries page to start managing a delivery.
       </p>
-      <a
-        routerLink="/delivery/deliveries"
-        class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#123B32] px-5 text-sm font-bold !text-white transition hover:bg-[#1B5144]">
+      <a routerLink="/delivery/deliveries" class="mt-6 inline-flex min-h-11 items-center rounded-xl bg-[#123B32] px-5 text-sm font-bold !text-white transition hover:bg-[#1B5144]">
         View available deliveries
       </a>
     </section>
-  }
-
-  @else {
+  } @else {
     @let active = order()!;
+    @let headingForCustomer = isAfterPickup(active);
 
-    <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-
-      <!-- Main column -->
-      <div class="min-w-0 space-y-6">
-
-        <!-- Order progress -->
-        <section class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white shadow-sm">
-
-          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#EEF0EB] p-5 sm:p-6">
-            <div class="min-w-0">
-              <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                Delivery order
-              </p>
-              <h2 class="mt-1 break-all text-xl font-extrabold text-[#123B32]">
-                {{ active.shop_order_number }}
-              </h2>
-            </div>
-
-            <span class="inline-flex shrink-0 items-center rounded-full bg-[#F0F6EA] px-3 py-2 text-xs font-bold capitalize text-[#315B36]">
-              {{ active.delivery_status.replace('_', ' ') }}
-            </span>
+    <div class="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <section class="min-w-0 overflow-hidden rounded-3xl border border-[#DCE4D8] bg-white shadow-[0_16px_40px_rgba(18,59,50,0.08)]">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0EB] px-4 py-4 sm:px-6">
+          <div class="min-w-0">
+            <p class="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#718078]">Navigation view</p>
+            <h2 class="mt-1 truncate text-lg font-extrabold text-[#123B32] sm:text-xl">
+              {{ destinationLabel(active) }}
+            </h2>
           </div>
+          <span class="inline-flex min-h-9 items-center gap-2 rounded-full bg-[#F0F6EA] px-3 text-xs font-bold capitalize text-[#315B36]">
+            <span class="size-2 rounded-full" [class.bg-[#6B9425]]="gps.hasFreshLocation()" [class.bg-[#E97C4B]]="!gps.hasFreshLocation()"></span>
+            {{ gps.hasFreshLocation() ? 'GPS active' : 'GPS unavailable' }}
+          </span>
+        </div>
 
-          <div class="p-5 sm:p-6">
-            <h3 class="text-sm font-bold text-[#123B32]">Delivery progress</h3>
-            <p class="mt-1 text-xs text-gray-500">
-              Follow each step to complete the delivery.
-            </p>
+        <div class="p-2 sm:p-4">
+          @if (gps.hasFreshLocation()) {
+            @if (headingForCustomer) {
+              @if (hasValidDestination(active)) {
+                <app-delivery-map
+                  [latitude]="gps.latitude()"
+                  [longitude]="gps.longitude()"
+                  [accuracyMeters]="gps.accuracy()"
+                  [destinationLatitude]="active.delivery_latitude ?? null"
+                  [destinationLongitude]="active.delivery_longitude ?? null"
+                  destinationLabel="Customer delivery address"
+                  routeTo="customer"
+                  mode="partner" />
+              } @else {
+                <div role="status" class="flex min-h-[360px] items-center justify-center rounded-3xl border border-dashed border-amber-200 bg-amber-50 p-6 text-center text-sm text-amber-900">
+                  Customer delivery coordinates are unavailable. Navigation is disabled until a confirmed destination is available.
+                </div>
+              }
+            } @else if (hasValidDestination(active)) {
+              <app-delivery-map
+                [latitude]="gps.latitude()"
+                [longitude]="gps.longitude()"
+                [accuracyMeters]="gps.accuracy()"
+                [shopLatitude]="active.shop_latitude ?? null"
+                [shopLongitude]="active.shop_longitude ?? null"
+                destinationLabel="Shop pickup"
+                routeTo="shop"
+                mode="partner" />
+            } @else {
+              <div role="status" class="flex min-h-[360px] items-center justify-center rounded-3xl border border-dashed border-amber-200 bg-amber-50 p-6 text-center text-sm text-amber-900">
+                Shop coordinates are unavailable. Navigation is disabled until a confirmed pickup location is available.
+              </div>
+            }
+          } @else {
+            <div role="status" class="flex min-h-[360px] flex-col items-center justify-center rounded-3xl border border-dashed border-[#DCE4D8] bg-[#F7FAF4] p-6 text-center lg:min-h-[520px]">
+              <span class="flex size-14 items-center justify-center rounded-2xl bg-white text-[#123B32] shadow-sm">
+                <svg viewBox="0 0 24 24" fill="none" class="size-7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+                </svg>
+              </span>
+              <p class="mt-4 font-bold text-[#123B32]">{{ gps.statusMessage() }}</p>
+              <p class="mt-1 max-w-sm text-sm leading-6 text-[#66716D]">
+                The map only shows your current position when a fresh, valid GPS fix is available.
+              </p>
+            </div>
+          }
+        </div>
 
-            <div class="mt-7 grid grid-cols-5 gap-1 sm:gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF0EB] px-4 py-3 sm:px-6">
+          <p class="text-xs text-[#66716D]">
+            @if (gps.updatedAt(); as updatedAt) {
+              GPS updated {{ updatedAt | date:'shortTime' }}
+            } @else {
+              Waiting for a GPS update
+            }
+          </p>
+          @if (navigationUrl(active); as directionsUrl) {
+            <a
+              [href]="directionsUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#123B32] px-4 text-sm font-bold !text-white transition hover:bg-[#1B5144] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E97C4B] sm:w-auto">
+              Navigate to {{ headingForCustomer ? 'customer' : 'shop' }}
+              <svg viewBox="0 0 24 24" fill="none" class="size-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17 17 7M7 7h10v10"/>
+              </svg>
+            </a>
+          } @else {
+            <span class="text-xs font-semibold text-amber-800">Confirmed destination coordinates unavailable</span>
+          }
+        </div>
+      </section>
+
+      <details class="group min-w-0 overflow-hidden rounded-3xl border border-[#E2E7DE] bg-white shadow-sm xl:open:overflow-visible" open>
+        <summary class="flex min-h-[72px] cursor-pointer list-none items-center justify-between gap-3 bg-[#123B32] px-5 py-4 text-white marker:hidden xl:cursor-default [&::-webkit-details-marker]:hidden">
+          <span class="min-w-0">
+            <span class="block text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#C8E56A]">Order {{ active.shop_order_number }}</span>
+            <span class="mt-1 block truncate text-lg font-extrabold capitalize">{{ active.delivery_status.replaceAll('_', ' ') }}</span>
+          </span>
+          <svg viewBox="0 0 24 24" fill="none" class="size-5 shrink-0 transition group-open:rotate-180 xl:hidden" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </summary>
+
+        <div class="space-y-5 p-4 sm:p-5">
+          <section aria-labelledby="delivery-progress-heading">
+            <div class="flex items-center justify-between gap-3">
+              <h2 id="delivery-progress-heading" class="text-sm font-extrabold text-[#123B32]">Delivery progress</h2>
+              <span class="text-xs font-bold capitalize text-[#6B9425]">{{ active.delivery_status.replaceAll('_', ' ') }}</span>
+            </div>
+            <ol class="mt-4 grid grid-cols-5 gap-1" aria-label="Delivery status timeline">
               @for (step of ['assigned', 'accepted', 'picked_up', 'in_transit', 'delivered']; track step; let i = $index) {
-                <div class="min-w-0 text-center">
-                  <div
-                    class="mx-auto flex size-8 items-center justify-center rounded-full text-xs font-extrabold transition sm:size-10"
+                <li class="min-w-0 text-center">
+                  <span
+                    class="mx-auto flex size-8 items-center justify-center rounded-full text-xs font-extrabold"
                     [class.bg-[#123B32]]="statusStep(active.delivery_status) >= i"
-                    [class.!text-white]="statusStep(active.delivery_status) >= i"
-                    [class.bg-gray-100]="statusStep(active.delivery_status) < i"
-                    [class.text-gray-400]="statusStep(active.delivery_status) < i">
-                    @if (statusStep(active.delivery_status) > i) {
-                      ✓
-                    } @else {
-                      {{ i + 1 }}
-                    }
-                  </div>
-
-                  <p class="mt-2 text-[10px] font-semibold leading-4 text-gray-500 sm:text-xs">
+                    [class.text-white]="statusStep(active.delivery_status) >= i"
+                    [class.bg-[#F1F3EA]]="statusStep(active.delivery_status) < i"
+                    [class.text-[#87918B]]="statusStep(active.delivery_status) < i">
+                    @if (statusStep(active.delivery_status) > i) { ✓ } @else { {{ i + 1 }} }
+                  </span>
+                  <span class="mt-2 block text-[9px] font-semibold leading-3 text-[#66716D] sm:text-[10px]">
                     @switch (step) {
                       @case ('assigned') { Assigned }
                       @case ('accepted') { Accepted }
@@ -125,287 +187,128 @@
                       @case ('in_transit') { On the way }
                       @case ('delivered') { Delivered }
                     }
-                  </p>
-                </div>
+                  </span>
+                </li>
               }
-            </div>
-          </div>
-        </section>
+            </ol>
+          </section>
 
-        <!-- Pickup and customer details -->
-        <section class="grid min-w-0 gap-5 md:grid-cols-2">
-
-          <!-- Shop details -->
-          <article class="min-w-0 rounded-2xl border border-[#E8EAE5] bg-white p-5 shadow-sm">
-            <div class="flex items-center gap-3">
-              <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F6EA] text-xl">
-                🏪
-              </div>
-              <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                  Pickup location
-                </p>
-                <h3 class="font-bold text-[#123B32]">Shop details</h3>
-              </div>
-            </div>
-
-            <div class="mt-5">
-              <p class="break-words text-base font-extrabold text-[#202724]">
-                {{ active.shop_name }}
-              </p>
-              <p class="mt-2 text-sm leading-6 text-gray-500">
-                {{ active.shop_address }}, {{ active.shop_city }}
-              </p>
-
-              @if (active.shop_phone) {
-                <a
-                  [href]="'tel:' + active.shop_phone"
-                  class="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#F0F6EA] px-3 text-sm font-bold text-[#315B36] transition hover:bg-[#E4EEDC]">
-                  <span>☎</span> Call shop
-                </a>
-              }
-            </div>
-          </article>
-
-          <!-- Customer details -->
-          <article class="min-w-0 rounded-2xl border border-[#E8EAE5] bg-white p-5 shadow-sm">
-            <div class="flex items-center gap-3">
-              <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xl">
-                📍
-              </div>
-              <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                  Delivery destination
-                </p>
-                <h3 class="font-bold text-[#123B32]">Customer details</h3>
-              </div>
-            </div>
-
-            <div class="mt-5">
-              <p class="break-words text-base font-extrabold text-[#202724]">
-                {{ active.delivery_full_name }}
-              </p>
-              <p class="mt-2 text-sm leading-6 text-gray-500">
-                {{ active.delivery_city }}, {{ active.delivery_state }}
-                {{ active.delivery_postal_code }}
-              </p>
-
-              @if (active.delivery_phone) {
-                <a
-                  [href]="'tel:' + active.delivery_phone"
-                  class="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg bg-blue-50 px-3 text-sm font-bold text-blue-700 transition hover:bg-blue-100">
-                  <span>☎</span> Call customer
-                </a>
-              }
-            </div>
-          </article>
-
-        </section>
-
-        <!-- Navigation -->
-        <section class="overflow-hidden rounded-2xl border border-[#E8EAE5] bg-white p-5 shadow-sm sm:p-6">
-          <div class="flex items-center gap-3">
-            <div class="flex size-11 items-center justify-center rounded-xl bg-[#F0F6EA] text-xl">
-              🗺️
-            </div>
-            <div>
-              <h2 class="font-bold text-[#123B32]">Navigation</h2>
-              <p class="mt-1 text-xs text-gray-500">
-                Navigate to the pickup location.
-              </p>
-            </div>
-          </div>
-
-          @if (gps.latitude(); as partnerLatitude) {
-            @if (gps.longitude(); as partnerLongitude) {
-              @if (active.delivery_status === 'picked_up' || active.delivery_status === 'in_transit') {
-                @if (active.delivery_latitude && active.delivery_longitude) {
-                  <app-delivery-map
-                    class="mt-5 block"
-                    [latitude]="partnerLatitude"
-                    [longitude]="partnerLongitude"
-                    [destinationLatitude]="$any(active.delivery_latitude)"
-                    [destinationLongitude]="$any(active.delivery_longitude)"
-                    [shopLatitude]="$any(active.shop_latitude)"
-                    [shopLongitude]="$any(active.shop_longitude)" />
+          <section class="rounded-2xl border border-[#E8EAE5] bg-[#FBFCF8] p-4">
+            <div class="flex items-start gap-3">
+              <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F0F6EA] text-[#123B32]">
+                @if (headingForCustomer) {
+                  <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/>
+                  </svg>
                 } @else {
-                  <div class="mt-5 flex min-h-36 items-center justify-center rounded-xl border border-dashed border-amber-200 bg-amber-50 p-5 text-center text-sm text-amber-800">
-                    Customer delivery coordinates are unavailable.
-                  </div>
+                  <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 10h18M5 10v10h14V10M3 10l2-6h14l2 6M9 20v-6h6v6"/>
+                  </svg>
                 }
-              } @else if (active.shop_latitude && active.shop_longitude) {
-                <app-delivery-map
-                  class="mt-5 block"
-                  [latitude]="partnerLatitude"
-                  [longitude]="partnerLongitude"
-                  [destinationLatitude]="$any(active.shop_latitude)"
-                  [destinationLongitude]="$any(active.shop_longitude)" />
-              } @else {
-                <div class="mt-5 flex min-h-36 items-center justify-center rounded-xl border border-dashed border-amber-200 bg-amber-50 p-5 text-center text-sm text-amber-800">
-                  Shop coordinates are unavailable.
+              </span>
+              <div class="min-w-0">
+                <p class="text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#718078]">
+                  {{ headingForCustomer ? 'Delivery destination' : 'Pickup location' }}
+                </p>
+                <p class="mt-1 break-words font-extrabold text-[#202724]">
+                  {{ headingForCustomer ? active.delivery_full_name : active.shop_name }}
+                </p>
+                <p class="mt-1 break-words text-sm leading-5 text-[#66716D]">
+                  @if (headingForCustomer) {
+                    {{ active.delivery_address_line }}
+                    @if (active.delivery_city) { · {{ active.delivery_city }} }
+                    @if (active.delivery_state) { · {{ active.delivery_state }} }
+                    @if (active.delivery_postal_code) { {{ active.delivery_postal_code }} }
+                  } @else {
+                    {{ active.shop_address }}@if (active.shop_city) { · {{ active.shop_city }} }
+                  }
+                </p>
+                @if (headingForCustomer && active.notes) {
+                  <p class="mt-3 rounded-xl bg-white p-3 text-xs leading-5 text-[#66716D]">
+                    <span class="font-bold text-[#123B32]">Delivery instructions:</span>
+                    {{ active.notes }}
+                  </p>
+                }
+                @if (headingForCustomer && active.delivery_phone) {
+                  <a [href]="'tel:' + active.delivery_phone" class="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#DCE4D8] bg-white px-3 text-xs font-bold text-[#315B36] hover:bg-[#F0F6EA]">
+                    <svg viewBox="0 0 24 24" fill="none" class="size-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.4 2.8a2 2 0 0 1-.6 1.7L7.6 9.5a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.7-.6l2.8.4a2 2 0 0 1 1.6 1.9Z"/>
+                    </svg>
+                    Call customer
+                  </a>
+                } @else if (!headingForCustomer && active.shop_phone) {
+                  <a [href]="'tel:' + active.shop_phone" class="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#DCE4D8] bg-white px-3 text-xs font-bold text-[#315B36] hover:bg-[#F0F6EA]">
+                    <svg viewBox="0 0 24 24" fill="none" class="size-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.4 2.8a2 2 0 0 1-.6 1.7L7.6 9.5a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.7-.6l2.8.4a2 2 0 0 1 1.6 1.9Z"/>
+                    </svg>
+                    Call shop
+                  </a>
+                }
+              </div>
+            </div>
+          </section>
+
+          <section aria-labelledby="gps-status-heading" class="rounded-2xl bg-[#F5F7F1] p-4">
+            <div class="flex items-center gap-2">
+              <span class="size-2 rounded-full" [class.bg-[#6B9425]]="gps.hasFreshLocation()" [class.bg-[#E97C4B]]="!gps.hasFreshLocation()"></span>
+              <h2 id="gps-status-heading" class="text-sm font-extrabold text-[#123B32]">GPS status</h2>
+            </div>
+            <p class="mt-2 text-sm font-semibold text-[#315B36]">{{ gps.statusMessage() }}</p>
+            @if (gps.errorMessage()) {
+              <p role="alert" class="mt-2 text-xs leading-5 text-amber-900">{{ gps.errorMessage() }}</p>
+            }
+          </section>
+
+          <section aria-labelledby="delivery-actions-heading">
+            <h2 id="delivery-actions-heading" class="text-sm font-extrabold text-[#123B32]">Next action</h2>
+            <div class="mt-3 space-y-3">
+              @if (active.delivery_status === 'assigned') {
+                <div class="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+                  <p class="font-bold">Assignment awaiting acceptance</p>
+                  <p class="mt-1 text-xs leading-5">Accept this assignment from your deliveries page before proceeding.</p>
+                  <a routerLink="/delivery/deliveries" class="mt-3 inline-flex min-h-10 items-center rounded-lg bg-white px-3 text-xs font-bold hover:bg-amber-100">Go to deliveries</a>
                 </div>
               }
-            }
-          } @else {
-            <div class="mt-5 flex min-h-36 items-center justify-center rounded-xl border border-dashed border-[#DCE9D9] bg-[#F7FAF4] p-5 text-center text-sm text-gray-500">
-              Waiting for your GPS location.
-            </div>
-          }
-
-          <a
-            [href]="navigationUrl(active)"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#123B32] px-4 text-sm font-bold !text-white transition hover:bg-[#1B5144]">
-            Open in Google Maps
-            <span>↗</span>
-          </a>
-        </section>
-
-      </div>
-
-      <!-- Right column -->
-      <aside class="min-w-0 space-y-5">
-
-        <!-- GPS status -->
-        <section class="rounded-2xl border border-[#E8EAE5] bg-white p-5 shadow-sm">
-          <div class="flex items-center gap-3">
-            <div class="flex size-11 items-center justify-center rounded-xl bg-[#EAF4E8] text-xl">
-              📡
-            </div>
-            <div>
-              <h2 class="font-bold text-[#123B32]">GPS tracking</h2>
-              <p class="mt-1 text-xs text-gray-500">Your location status</p>
-            </div>
-          </div>
-
-          <div class="mt-5 rounded-xl bg-[#F7FAF4] p-4">
-            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">
-              Tracking status
-            </p>
-            <p class="mt-2 break-words text-sm font-bold text-[#123B32]">
-              {{ gps.statusMessage() }}
-            </p>
-          </div>
-
-          @if (gps.updatedAt(); as updatedAt) {
-            <div class="mt-4 flex items-center justify-between gap-3 text-xs">
-              <span class="text-gray-500">Last browser update</span>
-              <span class="font-semibold text-gray-700">
-                {{ updatedAt | date:'mediumTime' }}
-              </span>
-            </div>
-          }
-        </section>
-
-        <!-- Delivery actions -->
-        <section class="rounded-2xl border border-[#E8EAE5] bg-white p-5 shadow-sm">
-          <div>
-            <h2 class="font-bold text-[#123B32]">Delivery actions</h2>
-            <p class="mt-1 text-xs text-gray-500">
-              Update the status as you complete each step.
-            </p>
-          </div>
-
-          <div class="mt-5 space-y-3">
-
-            @if (active.delivery_status === 'assigned') {
-              <div class="rounded-xl bg-amber-50 p-4">
-                <p class="text-sm font-bold text-amber-800">
-                  Assignment awaiting acceptance
+              @if (active.delivery_status === 'accepted') {
+                <p class="rounded-xl bg-[#F0F6EA] p-3 text-xs leading-5 text-[#315B36]">
+                  Confirm pickup only after collecting the order from the shop.
                 </p>
-                <p class="mt-1 text-xs leading-5 text-amber-700">
-                  Accept this assignment from your deliveries page before proceeding.
-                </p>
-                <a
-                  routerLink="/delivery/deliveries"
-                  class="mt-3 inline-flex min-h-10 items-center rounded-lg bg-white px-3 text-xs font-bold text-amber-800 transition hover:bg-amber-100">
-                  Go to deliveries →
-                </a>
-              </div>
-            }
-
-            @if (active.delivery_status === 'accepted') {
-              <div class="rounded-xl bg-[#F0F6EA] p-4">
-                <p class="text-sm font-bold text-[#315B36]">Next step: Pick up order</p>
-                <p class="mt-1 text-xs leading-5 text-[#64776B]">
-                  Confirm pickup after collecting the order from the shop.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                class="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#123B32] px-4 text-sm font-bold !text-white transition hover:bg-[#1B5144] disabled:cursor-not-allowed disabled:opacity-50"
-                [disabled]="actionLoading()"
-                (click)="action('pickup')">
-                {{ actionLoading() ? 'Updating...' : '✓ Confirm picked up' }}
-              </button>
-            }
-
-            @if (active.delivery_status === 'picked_up') {
-              <div class="rounded-xl bg-blue-50 p-4">
-                <p class="text-sm font-bold text-blue-800">Next step: Start delivery</p>
-                <p class="mt-1 text-xs leading-5 text-blue-700">
+                <button type="button" class="min-h-12 w-full rounded-xl bg-[#123B32] px-4 text-sm font-extrabold text-white transition hover:bg-[#1B5144] disabled:opacity-50" [disabled]="actionLoading()" (click)="action('pickup')">
+                  {{ actionLoading() ? 'Updating…' : 'Confirm picked up' }}
+                </button>
+              }
+              @if (active.delivery_status === 'picked_up') {
+                <p class="rounded-xl bg-blue-50 p-3 text-xs leading-5 text-blue-800">
                   Confirm when you leave the shop with the order.
                 </p>
-              </div>
-
-              <button
-                type="button"
-                class="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#123B32] px-4 text-sm font-bold !text-white transition hover:bg-[#1B5144] disabled:cursor-not-allowed disabled:opacity-50"
-                [disabled]="actionLoading()"
-                (click)="action('transit')">
-                {{ actionLoading() ? 'Updating...' : 'Start delivery' }}
-              </button>
-            }
-
-            @if (active.delivery_status === 'in_transit') {
-              <div class="rounded-xl bg-green-50 p-4">
-                <p class="text-sm font-bold text-green-800">Order is on the way</p>
-                <p class="mt-1 text-xs leading-5 text-green-700">
-                  Complete the delivery and confirm only after handing over the order.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                class="flex min-h-12 w-full items-center justify-center rounded-xl bg-green-600 px-4 text-sm font-bold !text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-                [disabled]="actionLoading()"
-                (click)="action('delivered')">
-                {{ actionLoading() ? 'Updating...' : '✓ Confirm delivered' }}
-              </button>
-
-              <div class="border-t border-[#EEF0EB] pt-4">
-                <label for="failure-reason" class="text-sm font-bold text-gray-700">
-                  Report delivery failure
-                </label>
-                <p class="mt-1 text-xs leading-5 text-gray-500">
-                  Enter the reason if you cannot complete this delivery.
-                </p>
-                <textarea
-                  id="failure-reason"
-                  [value]="failureReason()"
-                  (input)="failureReason.set($any($event.target).value)"
-                  rows="3"
-                  placeholder="Explain why delivery could not be completed..."
-                  class="mt-3 w-full resize-y rounded-xl border border-[#E8EAE5] bg-[#FAFBF8] p-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-[#168B45] focus:ring-2 focus:ring-[#168B45]/10">
-                </textarea>
-
-                <button
-                  type="button"
-                  class="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl border border-red-200 bg-white px-4 text-sm font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                  [disabled]="actionLoading()"
-                  (click)="action('failed')">
-                  {{ actionLoading() ? 'Updating...' : 'Report failed delivery' }}
+                <button type="button" class="min-h-12 w-full rounded-xl bg-[#123B32] px-4 text-sm font-extrabold text-white transition hover:bg-[#1B5144] disabled:opacity-50" [disabled]="actionLoading()" (click)="action('transit')">
+                  {{ actionLoading() ? 'Updating…' : 'Start delivery' }}
                 </button>
-              </div>
-            }
-
-          </div>
-        </section>
-
-      </aside>
+              }
+              @if (active.delivery_status === 'in_transit') {
+                <p class="rounded-xl bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">
+                  Confirm delivery only after handing the order to the customer.
+                </p>
+                <button type="button" class="min-h-12 w-full rounded-xl bg-[#6B9425] px-4 text-sm font-extrabold text-white transition hover:bg-[#587D1E] disabled:opacity-50" [disabled]="actionLoading()" (click)="action('delivered')">
+                  {{ actionLoading() ? 'Updating…' : 'Confirm delivered' }}
+                </button>
+                <div class="border-t border-[#E2E7DE] pt-3">
+                  <label for="failure-reason" class="text-xs font-extrabold text-[#202724]">Report delivery failure</label>
+                  <textarea id="failure-reason" [value]="failureReason()" (input)="failureReason.set($any($event.target).value)" rows="3" placeholder="Explain why delivery could not be completed…" class="mt-2 w-full resize-y rounded-xl border border-[#E2E7DE] bg-white p-3 text-sm outline-none focus:border-[#123B32] focus:ring-2 focus:ring-[#123B32]/10"></textarea>
+                  <button type="button" class="mt-2 min-h-11 w-full rounded-xl border border-red-200 bg-white px-4 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-50" [disabled]="actionLoading()" (click)="action('failed')">
+                    {{ actionLoading() ? 'Updating…' : 'Report failed delivery' }}
+                  </button>
+                </div>
+              }
+              @if (['delivered', 'failed', 'cancelled', 'rejected'].includes(active.delivery_status)) {
+                <p role="status" class="rounded-xl bg-[#F5F7F1] p-3 text-sm text-[#66716D]">
+                  This delivery is complete. No further delivery actions are available.
+                </p>
+              }
+            </div>
+          </section>
+        </div>
+      </details>
     </div>
   }
-
 </div>

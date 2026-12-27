@@ -9,11 +9,19 @@ describe('DeliveryGpsService', () => {
   let watchPositionCalls: number;
   let clearWatchCalls: number[];
   let availabilityResponse: { success: boolean; message?: string };
+  let deliveryService: {
+    updateLocation: ReturnType<typeof vi.fn>;
+    updateAvailability: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(() => {
     watchPositionCalls = 0;
     clearWatchCalls = [];
     availabilityResponse = { success: true };
+    deliveryService = {
+      updateLocation: vi.fn(() => of({ success: true })),
+      updateAvailability: vi.fn(() => of(availabilityResponse)),
+    };
 
     Object.defineProperty(navigator, 'geolocation', {
       configurable: true,
@@ -41,10 +49,7 @@ describe('DeliveryGpsService', () => {
         DeliveryGpsService,
         {
           provide: DeliveryService,
-          useValue: {
-            updateLocation: () => of({ success: true }),
-            updateAvailability: () => of(availabilityResponse),
-          },
+          useValue: deliveryService,
         },
       ],
     });
@@ -89,5 +94,46 @@ describe('DeliveryGpsService', () => {
     expect(service.status()).toBe('error');
     expect(service.statusMessage()).toBe('A current location is required.');
     expect(service.errorMessage()).toBe('A current location is required.');
+  });
+
+  it('sends the actual Ahilyanagar GPS fix and its timestamp before showing tracking active', async () => {
+    const gpsTimestamp = Date.now();
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        watchPosition: () => 1,
+        clearWatch: () => {},
+        getCurrentPosition: (success: PositionCallback) => success({
+          coords: {
+            latitude: 19.092952,
+            longitude: 74.7493451,
+            accuracy: 12,
+          },
+          timestamp: gpsTimestamp,
+        } as GeolocationPosition),
+      },
+    });
+
+    expect(await service.goOnline()).toBe(true);
+
+    expect(deliveryService.updateAvailability).toHaveBeenCalledWith(true, {
+      latitude: 19.092952,
+      longitude: 74.7493451,
+      accuracy: 12,
+      timestamp: gpsTimestamp,
+    });
+    expect(service.hasFreshLocation()).toBe(true);
+    expect(service.latitude()).toBe(19.092952);
+    expect(service.longitude()).toBe(74.7493451);
+  });
+
+  it('does not consider a stale GPS confirmation active', () => {
+    service.status.set('tracking');
+    service.latitude.set(19.092952);
+    service.longitude.set(74.7493451);
+    service.updatedAt.set(Date.now() - 121_000);
+
+    expect(service.hasFreshLocation()).toBe(false);
+    expect(service.stale()).toBe(true);
   });
 });

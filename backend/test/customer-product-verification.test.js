@@ -94,8 +94,8 @@ const createOrderConnection = ({
                         city: "Pune",
                         state: "Maharashtra",
                         postal_code: "411001",
-                        latitude: null,
-                        longitude: null
+                        latitude: 19.092952,
+                        longitude: 74.7493451
                     }], []];
                 }
                 if (sql.includes("FROM cart_items")) {

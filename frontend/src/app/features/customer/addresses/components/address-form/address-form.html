@@ -111,6 +111,7 @@
         id="address-line"
         rows="3"
         formControlName="address_line"
+        (input)="addressChanged()"
         autocomplete="street-address"
         maxlength="255"
         required
@@ -136,6 +137,7 @@
         id="address-landmark"
         type="text"
         formControlName="landmark"
+        (input)="addressChanged()"
         maxlength="150"
         placeholder="e.g. Near City Mall"
         [attr.aria-invalid]="form.controls.landmark.touched && form.controls.landmark.invalid"
@@ -159,6 +161,7 @@
           id="address-city"
           type="text"
           formControlName="city"
+          (input)="addressChanged()"
           autocomplete="address-level2"
           maxlength="100"
           required
@@ -182,6 +185,7 @@
           id="address-state"
           type="text"
           formControlName="state"
+          (input)="addressChanged()"
           autocomplete="address-level1"
           maxlength="100"
           required
@@ -208,6 +212,7 @@
         type="text"
         inputmode="numeric"
         formControlName="postal_code"
+        (input)="addressChanged()"
         autocomplete="postal-code"
         maxlength="6"
         required
@@ -222,6 +227,42 @@
         </p>
       }
     </div>
+  </section>
+
+  <section class="space-y-3 rounded-xl border border-[var(--qb-border)] p-4">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h3 class="text-sm font-bold text-[var(--qb-ink)]">Delivery map location *</h3>
+        <p class="mt-1 text-xs leading-5 text-[var(--qb-muted)]">
+          Find your address, then drag the marker or tap the map to confirm the delivery point.
+        </p>
+      </div>
+      <button
+        type="button"
+        (click)="findLocation()"
+        [disabled]="isFindingLocation() || saving"
+        class="min-h-11 w-full shrink-0 rounded-lg border border-[var(--qb-primary)] px-4 text-sm font-semibold text-[var(--qb-primary)] disabled:opacity-50 sm:w-auto"
+      >
+        {{ isFindingLocation() ? 'Finding location...' : 'Find Location' }}
+      </button>
+    </div>
+    @if (locationError()) {
+      <p class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+        {{ locationError() }}
+      </p>
+    }
+    <app-location-picker
+      [latitude]="latitude()"
+      [longitude]="longitude()"
+      (locationChange)="selectLocation($event)"
+    />
+    <p class="text-xs text-[var(--qb-muted)]" aria-live="polite">
+      @if (latitude() !== null && longitude() !== null) {
+        Confirmed coordinates: {{ latitude() }}, {{ longitude() }}
+      } @else {
+        No delivery location confirmed.
+      }
+    </p>
   </section>
 
   <div class="border-t border-[var(--qb-border)]"></div>

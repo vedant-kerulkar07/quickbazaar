@@ -67,6 +67,12 @@ export const autoAssignDeliveryBoyToOrder = async (
                 dp.location_updated_at IS NULL
                 OR dp.location_updated_at <
                     DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 MINUTE)
+                OR dp.location_updated_at >
+                    DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 SECOND)
+                OR dp.current_latitude IS NULL
+                OR dp.current_latitude NOT BETWEEN -90 AND 90
+                OR dp.current_longitude IS NULL
+                OR dp.current_longitude NOT BETWEEN -180 AND 180
              )`
         );
 
@@ -163,6 +169,8 @@ export const autoAssignDeliveryBoyToOrder = async (
              AND dp.current_longitude BETWEEN -180 AND 180
              AND dp.location_updated_at >=
                 DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 MINUTE)
+             AND dp.location_updated_at <=
+                DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 SECOND)
 
              AND NOT EXISTS (
                 SELECT 1

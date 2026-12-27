@@ -27,6 +27,8 @@ export interface CustomerAddressInput {
   city: string;
   state: string;
   postal_code: string;
+  latitude: number;
+  longitude: number;
   is_default: boolean;
 }
 

@@ -1,0 +1,44 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.map-legend-chip {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgb(255 255 255 / 88%);
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 95%);
+  padding: 6px 11px;
+  color: #34463c;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgb(18 59 50 / 12%);
+  backdrop-filter: blur(8px);
+}
+
+.map-legend-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(32 39 36 / 15%);
+}
+
+.map-legend-dot--partner {
+  background: #123b32;
+  box-shadow: 0 0 0 1px #123b32;
+}
+
+.map-legend-dot--shop {
+  background: #e97c4b;
+}
+
+.map-legend-dot--customer,
+.map-legend-dot--destination {
+  background: #6b9425;
+}
+

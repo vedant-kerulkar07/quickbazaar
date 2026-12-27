@@ -157,6 +157,19 @@ export class CustomerCheckoutComponent implements OnInit {
       return;
     }
 
+    const selectedAddress = this.addresses().find(
+      (address) => address.id === addressId
+    );
+    if (!selectedAddress || !this.hasDeliveryCoordinates(selectedAddress)) {
+      this.validationMessage.set(
+        'Confirm the map location for this saved address before placing your order.'
+      );
+      this.toast.warning(
+        'Confirm the map location for this saved address before placing your order.'
+      );
+      return;
+    }
+
     this.errorMessage.set('');
     this.validationMessage.set('');
     this.isSubmitting.set(true);
@@ -201,6 +214,30 @@ export class CustomerCheckoutComponent implements OnInit {
           );
         },
       });
+  }
+
+  hasDeliveryCoordinates(address: {
+    latitude: number | string | null;
+    longitude: number | string | null;
+  }): boolean {
+    if (
+      address.latitude === null ||
+      address.longitude === null ||
+      (typeof address.latitude === 'string' && !address.latitude.trim()) ||
+      (typeof address.longitude === 'string' && !address.longitude.trim())
+    ) {
+      return false;
+    }
+    const latitude = Number(address.latitude);
+    const longitude = Number(address.longitude);
+    return (
+      Number.isFinite(latitude) &&
+      latitude >= -90 &&
+      latitude <= 90 &&
+      Number.isFinite(longitude) &&
+      longitude >= -180 &&
+      longitude <= 180
+    );
   }
 
   private startOnlinePayment(order: CreatedCustomerOrder): void {
