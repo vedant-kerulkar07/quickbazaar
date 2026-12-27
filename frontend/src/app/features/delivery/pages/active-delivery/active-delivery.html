@@ -273,7 +273,7 @@
                 <p class="rounded-xl bg-[#F0F6EA] p-3 text-xs leading-5 text-[#315B36]">
                   Confirm pickup only after collecting the order from the shop.
                 </p>
-                <button type="button" class="min-h-12 w-full rounded-xl bg-[#123B32] px-4 text-sm font-extrabold text-white transition hover:bg-[#1B5144] disabled:opacity-50" [disabled]="actionLoading()" (click)="action('pickup')">
+                <button type="button" class="min-h-12 w-full rounded-xl bg-[#123B32] px-4 text-sm font-extrabold !text-white transition hover:bg-[#1B5144] disabled:opacity-50" [disabled]="actionLoading()" (click)="action('pickup')">
                   {{ actionLoading() ? 'Updating…' : 'Confirm picked up' }}
                 </button>
               }
@@ -281,7 +281,7 @@
                 <p class="rounded-xl bg-blue-50 p-3 text-xs leading-5 text-blue-800">
                   Confirm when you leave the shop with the order.
                 </p>
-                <button type="button" class="min-h-12 w-full rounded-xl bg-[#123B32] px-4 text-sm font-extrabold text-white transition hover:bg-[#1B5144] disabled:opacity-50" [disabled]="actionLoading()" (click)="action('transit')">
+                <button type="button" class="min-h-12 w-full rounded-xl bg-[#123B32] px-4 text-sm font-extrabold !text-white transition hover:bg-[#1B5144] disabled:opacity-50" [disabled]="actionLoading()" (click)="action('transit')">
                   {{ actionLoading() ? 'Updating…' : 'Start delivery' }}
                 </button>
               }
