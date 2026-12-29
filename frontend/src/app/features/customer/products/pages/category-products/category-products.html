@@ -290,6 +290,12 @@
           @if (isLoading()) {
             <app-loading-state message="Loading products..." />
 
+          } @else if (errorMessage()) {
+            <app-error-state
+              [message]="errorMessage()"
+              (retry)="retryProducts()"
+            />
+
           } @else if (products().length === 0) {
             <div class="rounded-2xl border border-dashed border-[var(--qb-border)] bg-[var(--qb-surface)] px-5 py-14 text-center sm:py-20">
               <div class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[var(--qb-surface-muted)] text-[var(--qb-primary)]">

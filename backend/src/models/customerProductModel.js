@@ -3,6 +3,9 @@ import pool from "../config/database.js";
 import {
     CUSTOMER_PRODUCT_VERIFICATION_SQL
 } from "../utils/customerProductVerification.js";
+import {
+    buildShopCoveragePredicate
+} from "../utils/shopCoverageSql.js";
 
 // ======================================
 // GET CUSTOMER PRODUCTS
@@ -15,7 +18,8 @@ export const getCustomerProducts = async ({
     maxPrice = null,
     sort = "newest",
     page = 1,
-    limit = 10
+    limit = 10,
+    deliveryCoverage = null
 }) => {
     const offset = (page - 1) * limit;
 
@@ -27,6 +31,29 @@ export const getCustomerProducts = async ({
     ];
 
     const values = [];
+    let coverageJoin = "";
+    let coverageValues = [];
+
+    if (deliveryCoverage) {
+        const coveragePredicate = buildShopCoveragePredicate({
+            ...deliveryCoverage,
+            coverageAlias: "sc",
+            shopAlias: "coverage_shop",
+            postalAlias: "coverage_postal"
+        });
+        coverageJoin = `INNER JOIN (
+            SELECT sc.shop_id
+            FROM shop_delivery_coverage sc
+            INNER JOIN shops coverage_shop
+                ON coverage_shop.id = sc.shop_id
+            WHERE sc.is_active = 1
+              AND coverage_shop.status = 'active'
+              AND ${coveragePredicate.sql}
+            GROUP BY sc.shop_id
+        ) serviceable_shops
+            ON serviceable_shops.shop_id = p.shop_id`;
+        coverageValues = coveragePredicate.values;
+    }
 
     // Filter by shop
     if (shopId) {
@@ -70,6 +97,7 @@ export const getCustomerProducts = async ({
     }
 
     const whereClause = conditions.join(" AND ");
+    const queryValues = [...coverageValues, ...values];
 
     // Allowed sorting options
     const sortOptions = {
@@ -81,7 +109,9 @@ export const getCustomerProducts = async ({
         name_desc: "p.product_name DESC"
     };
 
-    const orderBy = sortOptions[sort] || sortOptions.newest;
+    const orderBy = `${sortOptions[sort] || sortOptions.newest}${
+        deliveryCoverage ? ", p.id DESC" : ""
+    }`;
 
     // Count products
     const [countRows] = await pool.execute(
@@ -89,13 +119,14 @@ export const getCustomerProducts = async ({
         SELECT COUNT(*) AS total
         FROM products p
         INNER JOIN shops s ON s.id = p.shop_id
+        ${coverageJoin}
         INNER JOIN categories c ON c.id = p.category_id
         INNER JOIN product_verifications pv
             ON pv.product_id = p.id
            AND ${CUSTOMER_PRODUCT_VERIFICATION_SQL}
         WHERE ${whereClause}
         `,
-        values
+        queryValues
     );
 
     // Fetch products
@@ -120,6 +151,7 @@ export const getCustomerProducts = async ({
             p.created_at
         FROM products p
         INNER JOIN shops s ON s.id = p.shop_id
+        ${coverageJoin}
         INNER JOIN categories c ON c.id = p.category_id
         INNER JOIN product_verifications pv
             ON pv.product_id = p.id
@@ -128,7 +160,7 @@ export const getCustomerProducts = async ({
         ORDER BY ${orderBy}
         LIMIT ? OFFSET ?
         `,
-        [...values, Number(limit), Number(offset)]
+        [...queryValues, Number(limit), Number(offset)]
     );
 
     return {
@@ -147,7 +179,34 @@ export const getCustomerProducts = async ({
 // ======================================
 // GET CUSTOMER PRODUCT DETAILS
 // ======================================
-export const getCustomerProductById = async (productId) => {
+export const getCustomerProductById = async (
+    productId,
+    deliveryCoverage = null
+) => {
+    let coverageJoin = "";
+    let coverageValues = [];
+
+    if (deliveryCoverage) {
+        const coveragePredicate = buildShopCoveragePredicate({
+            ...deliveryCoverage,
+            coverageAlias: "sc",
+            shopAlias: "coverage_shop",
+            postalAlias: "coverage_postal"
+        });
+        coverageJoin = `INNER JOIN (
+            SELECT sc.shop_id
+            FROM shop_delivery_coverage sc
+            INNER JOIN shops coverage_shop
+                ON coverage_shop.id = sc.shop_id
+            WHERE sc.is_active = 1
+              AND coverage_shop.status = 'active'
+              AND ${coveragePredicate.sql}
+            GROUP BY sc.shop_id
+        ) serviceable_shops
+            ON serviceable_shops.shop_id = p.shop_id`;
+        coverageValues = coveragePredicate.values;
+    }
+
     const [rows] = await pool.execute(
         `
         SELECT
@@ -171,6 +230,7 @@ export const getCustomerProductById = async (productId) => {
             p.created_at
         FROM products p
         INNER JOIN shops s ON s.id = p.shop_id
+        ${coverageJoin}
         INNER JOIN categories c ON c.id = p.category_id
         INNER JOIN product_verifications pv
             ON pv.product_id = p.id
@@ -182,7 +242,7 @@ export const getCustomerProductById = async (productId) => {
           AND c.status = 'active'
         LIMIT 1
         `,
-        [productId]
+        [...coverageValues, productId]
     );
 
     if (!rows[0]) {

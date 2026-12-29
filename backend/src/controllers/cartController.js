@@ -39,12 +39,13 @@ export const getCustomerCart = async (req, res) => {
 // ======================================
 export const addProductToCart = async (req, res) => {
     try {
-        const { product_id, quantity } = req.body;
+        const { product_id, quantity, address_id } = req.body;
 
         const result = await addProductToCartService(
             req.user.user_id,
             product_id,
-            quantity
+            quantity,
+            address_id
         );
 
         return res.status(200).json({
@@ -70,12 +71,13 @@ export const addProductToCart = async (req, res) => {
 // ======================================
 export const updateCartItemQuantity = async (req, res) => {
     try {
-        const { quantity } = req.body;
+        const { quantity, address_id } = req.body;
 
         const result = await updateCartItemQuantityService(
             req.user.user_id,
             req.params.itemId,
-            quantity
+            quantity,
+            address_id
         );
 
         return res.status(200).json({

@@ -2,6 +2,10 @@
 import express from "express";
 
 import {
+    requireCustomerForAddressDiscovery
+} from "../middleware/customerAddressDiscoveryAuth.js";
+
+import {
     getCustomerShopAvailability,
     getCustomerDeliverySlots
 } from "../controllers/customerAvailabilityController.js";
@@ -18,7 +22,11 @@ const shopRoutes = express.Router();
 // ======================================
 
 // Get all customer-visible shops
-shopRoutes.get("/", getCustomerShops);
+shopRoutes.get(
+    "/",
+    requireCustomerForAddressDiscovery,
+    getCustomerShops
+);
 
 // Get individual shop details
 shopRoutes.get("/:shopId", getCustomerShopDetails);

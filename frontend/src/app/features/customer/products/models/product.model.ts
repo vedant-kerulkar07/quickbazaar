@@ -70,4 +70,5 @@ export interface ProductFilters {
     | 'name_desc';
   page?: number;
   limit?: number;
+  addressId?: number;
 }

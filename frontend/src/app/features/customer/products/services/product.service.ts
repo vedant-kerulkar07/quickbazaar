@@ -37,6 +37,10 @@ export class ProductService {
       params = params.set('categoryId', filters.categoryId);
     }
 
+    if (filters.addressId !== undefined) {
+      params = params.set('addressId', filters.addressId);
+    }
+
     if (filters.search?.trim()) {
       params = params.set('search', filters.search.trim());
     }
@@ -88,10 +92,18 @@ export class ProductService {
 
   // Get individual product details
   getProductById(
-    productId: number
+    productId: number,
+    addressId?: number
   ): Observable<ProductDetailsResponse> {
+    let params = new HttpParams();
+    if (addressId !== undefined) {
+      params = params.set('addressId', addressId);
+    }
+
     return this.http
-      .get<ProductDetailsResponse>(`${this.productUrl}/${productId}`)
+      .get<ProductDetailsResponse>(`${this.productUrl}/${productId}`, {
+        params,
+      })
       .pipe(
         map((response) => ({
           ...response,

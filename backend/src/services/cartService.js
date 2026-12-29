@@ -87,6 +87,30 @@ const handleModelError = (error) => {
         INSUFFICIENT_STOCK: {
             message: "Requested quantity exceeds available stock.",
             statusCode: 409
+        },
+        ADDRESS_NOT_FOUND: {
+            message: "Delivery address not found.",
+            statusCode: 404
+        },
+        ADDRESS_INVALID: {
+            message: "Complete the delivery address before using it.",
+            statusCode: 409
+        },
+        SHOP_COVERAGE_UNCONFIGURED: {
+            message: "This shop is not configured for delivery to that address.",
+            statusCode: 409
+        },
+        SHOP_COVERAGE_INACTIVE: {
+            message: "This shop is not currently serviceable to that address.",
+            statusCode: 409
+        },
+        SHOP_COVERAGE_LOCATION_MISSING: {
+            message: "Delivery coverage cannot be verified for this address.",
+            statusCode: 409
+        },
+        SHOP_NOT_SERVICEABLE: {
+            message: "This shop cannot deliver to that address.",
+            statusCode: 409
         }
     };
 
@@ -154,7 +178,8 @@ export const getCustomerCartService = async (customerId) => {
 export const addProductToCartService = async (
     customerId,
     productId,
-    quantity
+    quantity,
+    addressId
 ) => {
     const validCustomerId = validatePositiveInteger(
         customerId,
@@ -167,12 +192,18 @@ export const addProductToCartService = async (
     );
 
     const validQuantity = validateQuantity(quantity);
+    const validAddressId = addressId === undefined ||
+        addressId === null ||
+        addressId === ""
+        ? undefined
+        : validatePositiveInteger(addressId, "Address ID");
 
     try {
         return await addProductToCart(
             validCustomerId,
             validProductId,
-            validQuantity
+            validQuantity,
+            validAddressId
         );
     } catch (error) {
         handleModelError(error);
@@ -185,7 +216,8 @@ export const addProductToCartService = async (
 export const updateCartItemQuantityService = async (
     customerId,
     cartItemId,
-    quantity
+    quantity,
+    addressId
 ) => {
     const validCustomerId = validatePositiveInteger(
         customerId,
@@ -198,12 +230,18 @@ export const updateCartItemQuantityService = async (
     );
 
     const validQuantity = validateQuantity(quantity);
+    const validAddressId = addressId === undefined ||
+        addressId === null ||
+        addressId === ""
+        ? undefined
+        : validatePositiveInteger(addressId, "Address ID");
 
     try {
         return await updateCartItemQuantity(
             validCustomerId,
             validCartItemId,
-            validQuantity
+            validQuantity,
+            validAddressId
         );
     } catch (error) {
         handleModelError(error);

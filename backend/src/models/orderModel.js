@@ -4,6 +4,11 @@ import { randomBytes } from "crypto";
 import {
     CUSTOMER_PRODUCT_VERIFICATION_SQL
 } from "../utils/customerProductVerification.js";
+import { isDiscoveryCoverageEnabled } from "../config/featureFlags.js";
+import {
+    lockAndValidateShopCoverage,
+    lockOwnedDeliveryAddress
+} from "../utils/orderCoverage.js";
 
 // ======================================
 // GENERATE ORDER NUMBER
@@ -54,47 +59,99 @@ export const createCustomerOrder = async (
         // ======================================
         // GET AND LOCK DELIVERY ADDRESS
         // ======================================
-        const [addressRows] = await connection.execute(
-            `SELECT
-                id,
-                full_name,
-                phone,
-                address_line,
-                landmark,
-                city,
-                state,
-                postal_code,
-                latitude,
-                longitude
-             FROM customer_addresses
-             WHERE id = ?
-             AND customer_id = ?
-             FOR UPDATE`,
-            [addressId, customerId]
+        const { address, coordinates } = await lockOwnedDeliveryAddress(
+            connection,
+            customerId,
+            addressId
         );
-
-        if (addressRows.length === 0) {
-            throw new Error("ADDRESS_NOT_FOUND");
-        }
-
-        const address = addressRows[0];
         if (
-            address.latitude === null ||
-            address.longitude === null ||
-            (typeof address.latitude === "string" && !address.latitude.trim()) ||
-            (typeof address.longitude === "string" && !address.longitude.trim()) ||
-            !Number.isFinite(Number(address.latitude)) ||
-            Number(address.latitude) < -90 ||
-            Number(address.latitude) > 90 ||
-            !Number.isFinite(Number(address.longitude)) ||
-            Number(address.longitude) < -180 ||
-            Number(address.longitude) > 180
+            !coordinates
         ) {
             throw new Error("ADDRESS_LOCATION_MISSING");
         }
 
         // ======================================
-        // GET CART ITEMS AND LOCK PRODUCTS
+        // READ CART PRODUCT IDS BEFORE ACQUIRING PRODUCT LOCKS
+        // ======================================
+        const [cartIdentities] = await connection.execute(
+            `SELECT ci.product_id
+             FROM cart_items ci
+             WHERE ci.cart_id = ?
+             ORDER BY ci.product_id, ci.id`,
+            [cartId]
+        );
+
+        if (cartIdentities.length === 0) {
+            throw new Error("CART_EMPTY");
+        }
+
+        const productIds = [...new Set(
+            cartIdentities.map((item) => Number(item.product_id))
+        )].sort((left, right) => left - right);
+        const productPlaceholders = productIds.map(() => "?").join(", ");
+        const [lockedProducts] = await connection.execute(
+            `SELECT id, shop_id
+             FROM products
+             WHERE id IN (${productPlaceholders})
+             ORDER BY id
+             FOR UPDATE`,
+            productIds
+        );
+        if (lockedProducts.length !== productIds.length) {
+            throw new Error("PRODUCT_UNAVAILABLE");
+        }
+        const shopIds = [...new Set(
+            lockedProducts.map((item) => Number(item.shop_id))
+        )].sort((left, right) => left - right);
+        const shopPlaceholders = shopIds.map(() => "?").join(", ");
+        const [lockedShops] = await connection.execute(
+            `SELECT
+                id,
+                shop_name,
+                status,
+                availability_mode,
+                accepting_orders,
+                temporary_closed_until,
+                temporary_close_reason,
+                preparation_time,
+                timezone,
+                latitude,
+                longitude
+             FROM shops
+             WHERE id IN (${shopPlaceholders})
+             ORDER BY id
+             FOR UPDATE`,
+            shopIds
+        );
+        const lockedShopIds = new Set(
+            lockedShops.map((shop) => Number(shop.id))
+        );
+        if (lockedShopIds.size !== shopIds.length) {
+            throw new Error("PRODUCT_UNAVAILABLE");
+        }
+
+        if (isDiscoveryCoverageEnabled()) {
+            for (const shop of lockedShops) {
+                await lockAndValidateShopCoverage(
+                    connection,
+                    shop,
+                    address,
+                    coordinates
+                );
+            }
+        }
+
+        // ======================================
+        // CHECK AVAILABILITY WHILE SHOP ROWS ARE LOCKED
+        // ======================================
+        await validateShopAvailability(
+            shopIds,
+            lockedShops,
+            connection
+        );
+
+        // ======================================
+        // GET AND LOCK CART ITEMS, PRODUCTS AND VERIFICATION
         // ======================================
         const [cartItems] = await connection.execute(
             `SELECT
@@ -132,7 +189,7 @@ export const createCustomerOrder = async (
 
              WHERE ci.cart_id = ?
 
-             ORDER BY p.shop_id, p.id
+             ORDER BY p.shop_id, p.id, ci.id
 
              FOR UPDATE`,
             [cartId]
@@ -143,15 +200,6 @@ export const createCustomerOrder = async (
         }
 
         // ======================================
-        // VALIDATE SHOP AVAILABILITY
-        // ======================================
-        await validateShopAvailability([
-            ...new Set(
-                cartItems.map((item) => Number(item.shop_id))
-            )
-        ]);
-
-        // ======================================
         // VALIDATE PRODUCTS AND STOCK
         // ======================================
         let subtotal = 0;
@@ -159,6 +207,9 @@ export const createCustomerOrder = async (
         const shopGroups = new Map();
 
         for (const item of cartItems) {
+            if (!lockedShopIds.has(Number(item.shop_id))) {
+                throw new Error("PRODUCT_UNAVAILABLE");
+            }
             if (!Number(item.is_verification_approved)) {
                 throw new Error("PRODUCT_VERIFICATION_REQUIRED");
             }
@@ -166,7 +217,10 @@ export const createCustomerOrder = async (
             if (
                 item.product_status !== "active" ||
                 item.shop_status !== "active" ||
-                !Boolean(item.shop_accepting_orders)
+                !(
+                    item.shop_accepting_orders === true ||
+                    Number(item.shop_accepting_orders) === 1
+                )
             ) {
                 throw new Error("PRODUCT_UNAVAILABLE");
             }
@@ -176,7 +230,12 @@ export const createCustomerOrder = async (
 
             if (
                 !Number.isSafeInteger(orderedQuantity) ||
-                orderedQuantity <= 0 ||
+                orderedQuantity <= 0
+            ) {
+                throw new Error("INVALID_ORDER_QUANTITY");
+            }
+
+            if (
                 !Number.isSafeInteger(availableStock) ||
                 availableStock < orderedQuantity
             ) {

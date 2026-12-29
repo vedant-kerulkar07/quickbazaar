@@ -3,6 +3,13 @@ import {
     getCustomerProducts,
     getCustomerProductById
 } from "../models/customerProductModel.js";
+import {
+    getCustomerDeliveryLocationById
+} from "../models/customerAddressModel.js";
+import { isDiscoveryCoverageEnabled } from "../config/featureFlags.js";
+import {
+    getValidCustomerDeliveryCoordinates
+} from "../utils/customerDeliveryLocation.js";
 
 // ======================================
 // CREATE SERVICE ERROR
@@ -46,6 +53,54 @@ const validatePrice = (value, fieldName) => {
     }
 
     return price;
+};
+
+const getDeliveryCoverageForCustomer = async (filters = {}) => {
+    if (!isDiscoveryCoverageEnabled()) {
+        return null;
+    }
+
+    if (
+        filters.latitude !== undefined ||
+        filters.longitude !== undefined
+    ) {
+        throw createError(
+            "Use an owned saved address instead of supplied coordinates."
+        );
+    }
+
+    const customerId = Number(filters.customerId);
+    if (
+        !Number.isSafeInteger(customerId) ||
+        customerId < 1
+    ) {
+        throw createError(
+            "An authenticated customer is required.",
+            401
+        );
+    }
+
+    if (
+        !/^[1-9]\d*$/.test(String(filters.addressId)) ||
+        !Number.isSafeInteger(Number(filters.addressId))
+    ) {
+        throw createError("A valid addressId is required.");
+    }
+
+    const address = await getCustomerDeliveryLocationById(
+        customerId,
+        Number(filters.addressId)
+    );
+    if (!address) {
+        throw createError("Address not found.", 404);
+    }
+
+    const coordinates = getValidCustomerDeliveryCoordinates(address);
+    return {
+        postalCode: String(address.postal_code || "").trim(),
+        latitude: coordinates?.latitude ?? null,
+        longitude: coordinates?.longitude ?? null
+    };
 };
 
 // ======================================
@@ -123,6 +178,9 @@ export const getCustomerProductsService = async (filters = {}) => {
         );
     }
 
+    const deliveryCoverage =
+        await getDeliveryCoverageForCustomer(filters);
+
     return await getCustomerProducts({
         shopId,
         search,
@@ -131,7 +189,8 @@ export const getCustomerProductsService = async (filters = {}) => {
         maxPrice,
         sort,
         page,
-        limit
+        limit,
+        deliveryCoverage
     });
 };
 
@@ -139,15 +198,19 @@ export const getCustomerProductsService = async (filters = {}) => {
 // GET CUSTOMER PRODUCT DETAILS SERVICE
 // ======================================
 export const getCustomerProductDetailsService = async (
-    productId
+    productId,
+    filters = {}
 ) => {
     const validProductId = validateId(
         productId,
         "product ID"
     );
 
+    const deliveryCoverage =
+        await getDeliveryCoverageForCustomer(filters);
     const product = await getCustomerProductById(
-        validProductId
+        validProductId,
+        deliveryCoverage
     );
 
     if (!product) {

@@ -351,6 +351,10 @@ body:has(.customer-app) {
   background: var(--qb-background);
 }
 
+html:has(.customer-app) {
+  min-width: 0;
+}
+
 /* Customer accessibility */
 .customer-app a:focus-visible,
 .customer-app button:focus-visible {

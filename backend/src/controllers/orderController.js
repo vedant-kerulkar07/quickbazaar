@@ -23,7 +23,9 @@ export const createCustomerOrder = async (req, res) => {
 
         return res.status(error.statusCode || 500).json({
             success: false,
-            message: error.message || "Failed to place order"
+            message: error.statusCode
+                ? error.message
+                : "Failed to place order. Please try again."
         });
     }
 };

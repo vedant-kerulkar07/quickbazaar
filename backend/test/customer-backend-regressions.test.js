@@ -88,7 +88,7 @@ test("payment retries reuse a created Razorpay order and payment row", async () 
         commit: async () => {},
         rollback: async () => {},
         release: () => {},
-        execute: async (sql) => {
+        execute: async (sql, values = []) => {
             if (sql.includes("FROM orders")) {
                 return [[{
                     id: 8,
@@ -156,10 +156,40 @@ test("checkout locks and consumes cart so a retry cannot create a second order",
         commit: async () => {},
         rollback: async () => {},
         release: () => {},
-        execute: async (sql) => {
+        execute: async (sql, values = []) => {
             if (sql.includes("FROM carts") && sql.includes("FOR UPDATE")) {
                 cartLockQuerySeen = true;
                 return [[{ id: 2 }], []];
+            }
+            if (
+                sql.includes("SELECT ci.product_id") &&
+                sql.includes("FROM cart_items ci")
+            ) {
+                return [cartHasItems ? [{ product_id: 3 }] : [], []];
+            }
+            if (
+                sql.includes("SELECT id, shop_id") &&
+                sql.includes("FROM products")
+            ) {
+                return cartHasItems ? [[{ id: 3, shop_id: 4 }], []] : [[], []];
+            }
+            if (sql.includes("FROM shops") && /FOR UPDATE/i.test(sql)) {
+                return [[{
+                    id: 4,
+                    shop_name: "Shop",
+                    status: "active",
+                    availability_mode: "force_open",
+                    accepting_orders: 1,
+                    temporary_closed_until: null,
+                    temporary_close_reason: null,
+                    preparation_time: 20,
+                    timezone: "Asia/Kolkata",
+                    latitude: 18.52,
+                    longitude: 73.85
+                }], []];
+            }
+            if (sql.includes("FROM shop_holidays")) {
+                return [[], []];
             }
             if (sql.includes("FROM customer_addresses")) {
                 return [[{
@@ -178,7 +208,10 @@ test("checkout locks and consumes cart so a retry cannot create a second order",
                 cartHasItems = false;
                 return [{ affectedRows: 1 }, []];
             }
-            if (sql.includes("FROM cart_items")) {
+            if (
+                sql.includes("FROM cart_items") &&
+                sql.includes("LEFT JOIN product_verifications pv")
+            ) {
                 assert.match(sql, /LEFT JOIN product_verifications pv/);
                 assert.match(sql, /pv\.revision_hash\s*=\s*p\.verification_revision_hash/);
                 assert.match(sql, /FOR UPDATE/);
@@ -262,8 +295,34 @@ test("checkout rejects a closed shop using the locked cart contents", async () =
             commit: async () => {},
             rollback: async () => {},
             release: () => {},
-            execute: async (sql) => {
+            execute: async (sql, values = []) => {
                 if (sql.includes("FROM carts")) return [[{ id: 2 }], []];
+                if (
+                    sql.includes("SELECT ci.product_id") &&
+                    sql.includes("FROM cart_items ci")
+                ) return [[{ product_id: 3 }], []];
+                if (
+                    sql.includes("SELECT id, shop_id") &&
+                    sql.includes("FROM products")
+                ) return [[{ id: 3, shop_id: 5 }], []];
+                if (sql.includes("FROM shops") && /FOR UPDATE/i.test(sql)) {
+                    return [[{
+                        id: 5,
+                        shop_name: "Closed shop",
+                        status: "active",
+                        availability_mode: "force_closed",
+                        accepting_orders: 1,
+                        temporary_closed_until: null,
+                        temporary_close_reason: null,
+                        preparation_time: 20,
+                        timezone: "Asia/Kolkata",
+                        latitude: 18.52,
+                        longitude: 73.85
+                    }], []];
+                }
+                if (sql.includes("FROM shop_holidays")) {
+                    return [[], []];
+                }
                 if (sql.includes("FROM customer_addresses")) {
                     return [[{
                         full_name: "Customer",
@@ -277,7 +336,10 @@ test("checkout rejects a closed shop using the locked cart contents", async () =
                         longitude: 74.7493451
                     }], []];
                 }
-                if (sql.includes("FROM cart_items")) {
+                if (
+                    sql.includes("FROM cart_items") &&
+                    sql.includes("LEFT JOIN product_verifications pv")
+                ) {
                     return [[{
                         product_id: 3,
                         quantity: 1,

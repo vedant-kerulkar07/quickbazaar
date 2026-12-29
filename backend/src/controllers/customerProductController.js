@@ -17,7 +17,11 @@ export const getCustomerProducts = async (req, res) => {
             maxPrice: req.query.maxPrice,
             sort: req.query.sort,
             page: req.query.page,
-            limit: req.query.limit
+            limit: req.query.limit,
+            addressId: req.query.addressId,
+            latitude: req.query.latitude,
+            longitude: req.query.longitude,
+            customerId: req.user?.user_id
         });
 
         return res.status(200).json({
@@ -52,7 +56,11 @@ export const getCustomerShopProducts = async (req, res) => {
             maxPrice: req.query.maxPrice,
             sort: req.query.sort,
             page: req.query.page,
-            limit: req.query.limit
+            limit: req.query.limit,
+            addressId: req.query.addressId,
+            latitude: req.query.latitude,
+            longitude: req.query.longitude,
+            customerId: req.user?.user_id
         });
 
         return res.status(200).json({
@@ -87,7 +95,11 @@ export const getCustomerCategoryProducts = async (req, res) => {
             maxPrice: req.query.maxPrice,
             sort: req.query.sort,
             page: req.query.page,
-            limit: req.query.limit
+            limit: req.query.limit,
+            addressId: req.query.addressId,
+            latitude: req.query.latitude,
+            longitude: req.query.longitude,
+            customerId: req.user?.user_id
         });
 
         return res.status(200).json({
@@ -115,7 +127,13 @@ export const getCustomerCategoryProducts = async (req, res) => {
 export const getCustomerProductDetails = async (req, res) => {
     try {
         const product = await getCustomerProductDetailsService(
-            req.params.productId
+            req.params.productId,
+            {
+                addressId: req.query.addressId,
+                latitude: req.query.latitude,
+                longitude: req.query.longitude,
+                customerId: req.user?.user_id
+            }
         );
 
         return res.status(200).json({

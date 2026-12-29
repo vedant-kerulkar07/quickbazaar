@@ -13,7 +13,11 @@ export const getCustomerShops = async (req, res) => {
             search: req.query.search,
             city: req.query.city,
             page: req.query.page,
-            limit: req.query.limit
+            limit: req.query.limit,
+            addressId: req.query.addressId,
+            customerId: req.user?.user_id,
+            latitude: req.query.latitude,
+            longitude: req.query.longitude
         });
 
         return res.status(200).json({

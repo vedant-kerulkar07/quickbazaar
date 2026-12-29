@@ -1,5 +1,40 @@
 # Backend API notes
 
+## Customer shop discovery coverage
+
+`GET /api/shops?search=&city=&page=&limit=` retains its existing public,
+paginated behavior while `QUICKBAZAAR_DISCOVERY_COVERAGE_ENABLED` is unset or
+set to `false` (the default). Set this backend environment variable to `true`
+to enable address-aware coverage evaluation. The backend flag is authoritative;
+frontend presentation flags do not authorize or determine serviceability.
+
+When enabled, provide an authenticated customer's saved `addressId`:
+
+`GET /api/shops?addressId=42&search=&city=&page=&limit=`
+
+The API looks up only the address owned by the authenticated customer. Client
+latitude/longitude parameters are rejected; radius checks use the saved
+address coordinates. A missing, invalid, or non-owned address is rejected.
+The response preserves the existing shop fields and pagination and adds
+`active`, `coverage_evaluated`, `serviceable`, `open`, `accepting_orders`,
+`can_order_instantly`, and `distance_meters` to each returned shop.
+`coverage_evaluated` distinguishes an actual coverage result from a legacy
+response; `serviceable` is calculated from the address and configured coverage,
+not from `accepting_orders`. `distance_meters` is `null` for postal-only
+coverage or when shop coordinates are unavailable.
+
+All active shops matching the search and city filters are returned with their
+individual evaluation. Postal coverage requires an active exact postal-code
+match; radius coverage uses MySQL spherical distance in meters; combined
+coverage requires both. Shops without matching active coverage are marked
+`serviceable: false`; accepting orders does not change this result.
+
+Opening status is evaluated independently in both flag modes using the shop's
+availability mode, temporary closures, holidays, and `shop_business_hours`.
+For automatic availability with no usable hours row, `open` is `null` rather
+than an assumed closed or open state. With coverage disabled, the public
+unfiltered listing remains available and does not include coverage claims.
+
 ## Admin Shop and Shop Owner management
 
 All `/api/admin/*` routes require an authenticated Admin account and the existing CSRF header on browser mutations.

@@ -4,8 +4,10 @@ import pool from "../config/database.js";
 // ======================================
 // GET CURRENT DATE AND TIME IN SHOP TIMEZONE
 // ======================================
-const getShopLocalDateTime = (timezone = "Asia/Kolkata") => {
-    const now = new Date();
+const getShopLocalDateTime = (
+    timezone = "Asia/Kolkata",
+    now = new Date()
+) => {
 
     const dateParts = new Intl.DateTimeFormat("en-CA", {
         timeZone: timezone,
@@ -64,7 +66,11 @@ const isWithinBusinessHours = (
     businessHours,
     currentTime
 ) => {
-    if (!businessHours || Boolean(businessHours.is_closed)) {
+    if (!businessHours) {
+        return null;
+    }
+
+    if (Boolean(businessHours.is_closed)) {
         return false;
     }
 
@@ -77,13 +83,44 @@ const isWithinBusinessHours = (
     );
 
     if (!openingTime || !closingTime) {
-        return false;
+        return null;
     }
 
     return (
         currentTime >= openingTime &&
         currentTime < closingTime
     );
+};
+
+const calculateShopIsOpen = (
+    shop,
+    current,
+    {
+        temporarilyClosed = false,
+        hasHoliday = false,
+        businessHours = null
+    } = {}
+) => {
+    if (
+        (shop.status !== undefined && shop.status !== "active") ||
+        temporarilyClosed ||
+        hasHoliday
+    ) {
+        return false;
+    }
+
+    if (shop.availability_mode === "force_open") {
+        return true;
+    }
+    if (shop.availability_mode === "force_closed") {
+        return false;
+    }
+
+    if (!businessHours) {
+        return null;
+    }
+
+    return isWithinBusinessHours(businessHours, current.time);
 };
 
 // ======================================
@@ -223,14 +260,8 @@ export const getShopAvailability = async (shopId) => {
     // ----------------------------------
     // 5. CHECK AVAILABILITY MODE
     // ----------------------------------
-    let isOpen = false;
-
-    if (shop.availability_mode === "force_open") {
-        isOpen = true;
-    } else if (shop.availability_mode === "force_closed") {
-        isOpen = false;
-    } else {
-        // Automatic weekly business hours
+    let businessHours = null;
+    if (!["force_open", "force_closed"].includes(shop.availability_mode)) {
         const [hours] = await pool.execute(
             `SELECT
                 opening_time,
@@ -242,21 +273,21 @@ export const getShopAvailability = async (shopId) => {
              LIMIT 1`,
             [id, current.weekday]
         );
-
-        if (hours.length > 0) {
-            isOpen = isWithinBusinessHours(
-                hours[0],
-                current.time
-            );
-        }
+        businessHours = hours[0] || null;
     }
+
+    const isOpen = calculateShopIsOpen(
+        shop,
+        current,
+        { businessHours }
+    );
 
     // ----------------------------------
     // 6. CHECK ACCEPTING ORDERS
     // ----------------------------------
-    const acceptingOrders = Boolean(
-        shop.accepting_orders
-    );
+    const acceptingOrders =
+        shop.accepting_orders === true ||
+        Number(shop.accepting_orders) === 1;
 
     // ----------------------------------
     // 7. FINAL AVAILABILITY RESPONSE
@@ -270,7 +301,7 @@ export const getShopAvailability = async (shopId) => {
         accepting_orders: acceptingOrders,
 
         can_order_instantly:
-            isOpen && acceptingOrders,
+            isOpen === true && acceptingOrders,
 
         availability_mode: shop.availability_mode,
 
@@ -280,16 +311,187 @@ export const getShopAvailability = async (shopId) => {
         current_time: current.time,
         timezone,
 
-        next_step: isOpen
+        next_step: isOpen === null
+            ? "OPENING_HOURS_UNAVAILABLE"
+            : isOpen
             ? acceptingOrders
                 ? "INSTANT_ORDER_AVAILABLE"
                 : "ORDERS_PAUSED"
             : "CHECK_SCHEDULED_DELIVERY",
 
-        reason: !isOpen
+        reason: isOpen === null
+            ? "OPENING_HOURS_UNAVAILABLE"
+            : !isOpen
             ? "SHOP_CLOSED"
             : !acceptingOrders
                 ? "ORDERS_PAUSED"
                 : "SHOP_OPEN"
     };
+};
+
+export const getBulkShopAvailability = async (
+    shops,
+    {
+        executor = pool,
+        lockRows = false,
+        now = new Date()
+    } = {}
+) => {
+    if (!Array.isArray(shops)) {
+        throw new TypeError("Shops must be provided as an array.");
+    }
+
+    if (shops.length === 0) {
+        return new Map();
+    }
+
+    const shopStates = new Map();
+    const holidayCandidates = [];
+
+    for (const shop of shops) {
+        const shopId = Number(shop.shop_id ?? shop.id);
+        const timezone = shop.timezone || "Asia/Kolkata";
+        const current = getShopLocalDateTime(timezone, now);
+        const temporaryCloseTime = shop.temporary_closed_until
+            ? new Date(shop.temporary_closed_until)
+            : null;
+        const temporarilyClosed = Boolean(
+            temporaryCloseTime &&
+            !Number.isNaN(temporaryCloseTime.getTime()) &&
+            temporaryCloseTime > now
+        );
+
+        shopStates.set(shopId, {
+            shop,
+            timezone,
+            current,
+            temporarilyClosed,
+            hasHoliday: false,
+            businessHours: null
+        });
+
+        if (
+            (shop.status === undefined || shop.status === "active") &&
+            !temporarilyClosed
+        ) {
+            holidayCandidates.push({
+                shopId,
+                current
+            });
+        }
+    }
+
+    if (holidayCandidates.length > 0) {
+        const holidayConditions = holidayCandidates
+            .map(() =>
+                "(shop_id = ? AND start_date <= ? AND end_date >= ?)"
+            )
+            .join(" OR ");
+        const holidayValues = holidayCandidates.flatMap(
+            ({ shopId, current }) => [
+                shopId,
+                current.date,
+                current.date
+            ]
+        );
+        const [holidays] = await executor.execute(
+            `SELECT shop_id
+             FROM shop_holidays
+             WHERE is_active = 1
+               AND (${holidayConditions})${
+                lockRows ? " FOR UPDATE" : ""
+             }`,
+            holidayValues
+        );
+
+        for (const holiday of holidays) {
+            const state = shopStates.get(Number(holiday.shop_id));
+            if (state) {
+                state.hasHoliday = true;
+            }
+        }
+    }
+
+    const hoursCandidates = [...shopStates.entries()]
+        .filter(([, state]) =>
+            !state.temporarilyClosed &&
+            !state.hasHoliday &&
+            (state.shop.status === undefined ||
+                state.shop.status === "active") &&
+            !["force_open", "force_closed"].includes(
+                state.shop.availability_mode
+            )
+        );
+
+    if (hoursCandidates.length > 0) {
+        const shopIds = hoursCandidates.map(([shopId]) => shopId);
+        const weekdays = [
+            ...new Set(
+                hoursCandidates.map(([, state]) => state.current.weekday)
+            )
+        ];
+        const shopPlaceholders = shopIds.map(() => "?").join(", ");
+        const weekdayPlaceholders = weekdays.map(() => "?").join(", ");
+        const [hours] = await executor.execute(
+            `SELECT shop_id, day_of_week, opening_time, closing_time, is_closed
+             FROM shop_business_hours
+             WHERE shop_id IN (${shopPlaceholders})
+               AND day_of_week IN (${weekdayPlaceholders})
+             ORDER BY shop_id, day_of_week${
+                lockRows ? " FOR UPDATE" : ""
+             }`,
+            [...shopIds, ...weekdays]
+        );
+
+        for (const hour of hours) {
+            const state = shopStates.get(Number(hour.shop_id));
+            if (state && hour.day_of_week === state.current.weekday) {
+                state.businessHours = hour;
+            }
+        }
+    }
+
+    const availabilityByShopId = new Map();
+
+    for (const [shopId, state] of shopStates) {
+        const { shop, current } = state;
+        const isOpen = calculateShopIsOpen(
+            shop,
+            current,
+            state
+        );
+        let reason = isOpen === null
+            ? "OPENING_HOURS_UNAVAILABLE"
+            : "SHOP_CLOSED";
+
+        if (shop.status !== undefined && shop.status !== "active") {
+            reason = `SHOP_${String(shop.status).toUpperCase()}`;
+        } else if (state.temporarilyClosed) {
+            reason = "TEMPORARILY_CLOSED";
+        } else if (state.hasHoliday) {
+            reason = "SHOP_HOLIDAY";
+        }
+
+        const acceptingOrders =
+            shop.accepting_orders === true ||
+            Number(shop.accepting_orders) === 1;
+        availabilityByShopId.set(shopId, {
+            is_open: isOpen,
+            accepting_orders: acceptingOrders,
+            can_order_instantly:
+                isOpen === true && acceptingOrders,
+            availability_mode: shop.availability_mode,
+            preparation_time: shop.preparation_time,
+            timezone: state.timezone,
+            current_date: current.date,
+            current_time: current.time,
+            reason: isOpen === true
+                ? acceptingOrders
+                    ? "SHOP_OPEN"
+                    : "ORDERS_PAUSED"
+                : reason
+        });
+    }
+
+    return availabilityByShopId;
 };

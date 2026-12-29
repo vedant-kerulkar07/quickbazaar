@@ -130,6 +130,22 @@ export const getCustomerAddressById = async (
     return rows[0] || null;
 };
 
+export const getCustomerDeliveryLocationById = async (
+    customerId,
+    addressId
+) => {
+    const [rows] = await pool.execute(
+        `SELECT id, postal_code, latitude, longitude
+         FROM customer_addresses
+         WHERE customer_id = ?
+           AND id = ?
+         LIMIT 1`,
+        [customerId, addressId]
+    );
+
+    return rows[0] || null;
+};
+
 // ======================================
 // UPDATE CUSTOMER ADDRESS
 // ======================================

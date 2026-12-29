@@ -1,5 +1,8 @@
 
 import express from "express";
+import {
+    requireCustomerForAddressDiscovery
+} from "../middleware/customerAddressDiscoveryAuth.js";
 
 import {
     getCustomerCategories,
@@ -36,6 +39,7 @@ customerCategoryRoutes.get(
 // Get products belonging to a category
 customerCategoryRoutes.get(
     "/:categoryId/products",
+    requireCustomerForAddressDiscovery,
     getCustomerCategoryProducts
 );
 

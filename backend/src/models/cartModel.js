@@ -3,6 +3,100 @@ import pool from "../config/database.js";
 import {
     CUSTOMER_PRODUCT_VERIFICATION_SQL
 } from "../utils/customerProductVerification.js";
+import { isDiscoveryCoverageEnabled } from "../config/featureFlags.js";
+import {
+    lockAndValidateShopCoverage,
+    lockOwnedDeliveryAddress
+} from "../utils/orderCoverage.js";
+
+const createMissingCartError = (code = "CART_NOT_FOUND") =>
+    new Error(code);
+
+const lockCustomerCart = async (
+    connection,
+    customerId,
+    { create = false, missingCode = "CART_NOT_FOUND" } = {}
+) => {
+    if (create) {
+        await connection.execute(
+            `INSERT IGNORE INTO carts (customer_id) VALUES (?)`,
+            [customerId]
+        );
+    }
+
+    const [cartRows] = await connection.execute(
+        `SELECT id
+         FROM carts
+         WHERE customer_id = ?
+         FOR UPDATE`,
+        [customerId]
+    );
+
+    if (!cartRows.length) {
+        if (missingCode === "IGNORE") {
+            return null;
+        }
+        throw createMissingCartError(missingCode);
+    }
+
+    return cartRows[0].id;
+};
+
+const lockActiveShop = async (connection, shopId) => {
+    const [shops] = await connection.execute(
+        `SELECT
+            id,
+            status,
+            latitude,
+            longitude
+         FROM shops
+         WHERE id = ?
+         FOR UPDATE`,
+        [shopId]
+    );
+    const shop = shops[0];
+    if (!shop) {
+        throw new Error("PRODUCT_UNAVAILABLE");
+    }
+    if (shop.status !== "active") {
+        throw new Error("PRODUCT_UNAVAILABLE");
+    }
+    return shop;
+};
+
+const lockOptionalCartAddress = async (
+    connection,
+    customerId,
+    addressId
+) => {
+    if (addressId === undefined || addressId === null || addressId === "") {
+        return null;
+    }
+
+    const { address, coordinates } = await lockOwnedDeliveryAddress(
+        connection,
+        customerId,
+        addressId
+    );
+    return { address, coordinates };
+};
+
+const validateCartCoverage = async (
+    connection,
+    shop,
+    selectedAddress
+) => {
+    if (!isDiscoveryCoverageEnabled() || !selectedAddress) {
+        return;
+    }
+
+    await lockAndValidateShopCoverage(
+        connection,
+        shop,
+        selectedAddress.address,
+        selectedAddress.coordinates
+    );
+};
 
 // ======================================
 // GET OR CREATE CUSTOMER CART
@@ -106,40 +200,44 @@ export const getCartItems = async (customerId) => {
 export const addProductToCart = async (
     customerId,
     productId,
-    quantity
+    quantity,
+    addressId
 ) => {
     const connection = await pool.getConnection();
 
     try {
         await connection.beginTransaction();
 
-        // Create cart if it does not exist
-        await connection.execute(
-            `
-            INSERT IGNORE INTO carts (customer_id)
-            VALUES (?)
-            `,
-            [customerId]
+        const cartId = await lockCustomerCart(
+            connection,
+            customerId,
+            { create: true }
         );
-
-        // Lock and retrieve cart
-        const [cartRows] = await connection.execute(
-            `
-            SELECT id
-            FROM carts
-            WHERE customer_id = ?
-            FOR UPDATE
-            `,
-            [customerId]
+        const selectedAddress = await lockOptionalCartAddress(
+            connection,
+            customerId,
+            addressId
         );
-
-        if (!cartRows.length) {
-            throw new Error("CART_NOT_FOUND");
+        const [lockedProductRows] = await connection.execute(
+            `SELECT id, shop_id
+             FROM products
+             WHERE id = ?
+             FOR UPDATE`,
+            [productId]
+        );
+        if (!lockedProductRows.length) {
+            throw new Error("PRODUCT_NOT_FOUND");
         }
+        const shop = await lockActiveShop(
+            connection,
+            lockedProductRows[0].shop_id
+        );
+        await validateCartCoverage(
+            connection,
+            shop,
+            selectedAddress
+        );
 
-        const cartId = cartRows[0].id;
-
-        // Lock and validate product
         const [productRows] = await connection.execute(
             `
             SELECT
@@ -157,14 +255,12 @@ export const addProductToCart = async (
                 END AS is_verification_approved
 
             FROM products p
-
             INNER JOIN shops s
                 ON p.shop_id = s.id
             LEFT JOIN product_verifications pv
                 ON pv.product_id = p.id
 
             WHERE p.id = ?
-
             FOR UPDATE
             `,
             [productId]
@@ -175,6 +271,10 @@ export const addProductToCart = async (
         }
 
         const product = productRows[0];
+
+        if (Number(product.shop_id) !== Number(shop.id)) {
+            throw new Error("PRODUCT_UNAVAILABLE");
+        }
 
         if (!Number(product.is_verification_approved)) {
             throw new Error("PRODUCT_VERIFICATION_REQUIRED");
@@ -262,20 +362,63 @@ export const addProductToCart = async (
 export const updateCartItemQuantity = async (
     customerId,
     cartItemId,
-    quantity
+    quantity,
+    addressId
 ) => {
     const connection = await pool.getConnection();
 
     try {
         await connection.beginTransaction();
 
-        // Lock cart item and product
+        const cartId = await lockCustomerCart(
+            connection,
+            customerId,
+            { missingCode: "CART_ITEM_NOT_FOUND" }
+        );
+        const selectedAddress = await lockOptionalCartAddress(
+            connection,
+            customerId,
+            addressId
+        );
+        const [itemIdentityRows] = await connection.execute(
+            `SELECT ci.product_id
+             FROM cart_items ci
+             WHERE ci.id = ?
+               AND ci.cart_id = ?
+             LIMIT 1
+             FOR UPDATE`,
+            [cartItemId, cartId]
+        );
+        if (!itemIdentityRows.length) {
+            throw new Error("CART_ITEM_NOT_FOUND");
+        }
+        const [lockedProductRows] = await connection.execute(
+            `SELECT id, shop_id
+             FROM products
+             WHERE id = ?
+             FOR UPDATE`,
+            [itemIdentityRows[0].product_id]
+        );
+        if (!lockedProductRows.length) {
+            throw new Error("PRODUCT_UNAVAILABLE");
+        }
+        const shop = await lockActiveShop(
+            connection,
+            lockedProductRows[0].shop_id
+        );
+        await validateCartCoverage(
+            connection,
+            shop,
+            selectedAddress
+        );
+
         const [rows] = await connection.execute(
             `
             SELECT
                 ci.id,
                 ci.quantity,
                 ci.cart_id,
+                p.shop_id,
                 p.stock_quantity,
                 p.status AS product_status,
                 s.status AS shop_status,
@@ -300,7 +443,6 @@ export const updateCartItemQuantity = async (
 
             WHERE ci.id = ?
             AND c.customer_id = ?
-
             FOR UPDATE
             `,
             [cartItemId, customerId]
@@ -311,6 +453,12 @@ export const updateCartItemQuantity = async (
         }
 
         const item = rows[0];
+        if (
+            Number(item.cart_id) !== Number(cartId) ||
+            Number(item.shop_id) !== Number(shop.id)
+        ) {
+            throw new Error("CART_ITEM_NOT_FOUND");
+        }
 
         if (!Number(item.is_verification_approved)) {
             throw new Error("PRODUCT_VERIFICATION_REQUIRED");
@@ -359,45 +507,60 @@ export const removeCartItem = async (
     customerId,
     cartItemId
 ) => {
-    const [result] = await pool.execute(
-        `
-        DELETE ci
-        FROM cart_items ci
-
-        INNER JOIN carts c
-            ON ci.cart_id = c.id
-
-        WHERE ci.id = ?
-        AND c.customer_id = ?
-        `,
-        [cartItemId, customerId]
-    );
-
-    if (result.affectedRows === 0) {
-        throw new Error("CART_ITEM_NOT_FOUND");
+    const connection = await pool.getConnection();
+    try {
+        await connection.beginTransaction();
+        const cartId = await lockCustomerCart(
+            connection,
+            customerId,
+            { missingCode: "CART_ITEM_NOT_FOUND" }
+        );
+        const [result] = await connection.execute(
+            `DELETE FROM cart_items
+             WHERE id = ?
+               AND cart_id = ?`,
+            [cartItemId, cartId]
+        );
+        if (result.affectedRows === 0) {
+            throw new Error("CART_ITEM_NOT_FOUND");
+        }
+        await connection.commit();
+        return true;
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
     }
-
-    return true;
 };
 
 // ======================================
 // CLEAR CUSTOMER CART
 // ======================================
 export const clearCustomerCart = async (customerId) => {
-    const [result] = await pool.execute(
-        `
-        DELETE ci
-        FROM cart_items ci
+    const connection = await pool.getConnection();
+    try {
+        await connection.beginTransaction();
+        const cartId = await lockCustomerCart(
+            connection,
+            customerId,
+            { missingCode: "IGNORE" }
+        );
+        if (cartId === null) {
+            await connection.commit();
+            return { deletedItems: 0 };
+        }
 
-        INNER JOIN carts c
-            ON ci.cart_id = c.id
-
-        WHERE c.customer_id = ?
-        `,
-        [customerId]
-    );
-
-    return {
-        deletedItems: result.affectedRows
-    };
+        const [result] = await connection.execute(
+            `DELETE FROM cart_items WHERE cart_id = ?`,
+            [cartId]
+        );
+        await connection.commit();
+        return { deletedItems: result.affectedRows };
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
 };

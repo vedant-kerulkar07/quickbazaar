@@ -80,10 +80,44 @@ const createOrderConnection = ({
             commit: async () => {},
             rollback: async () => {},
             release: () => {},
-            execute: async (sql) => {
+            execute: async (sql, values = []) => {
                 statements.push(sql);
                 if (sql.includes("FROM carts") && sql.includes("FOR UPDATE")) {
                     return [[{ id: 2 }], []];
+                }
+                if (
+                    sql.includes("SELECT ci.product_id") &&
+                    sql.includes("FROM cart_items ci")
+                ) {
+                    await onCartItemsRead();
+                    return [cartItems.map((item) => ({
+                        product_id: item.product_id
+                    })), []];
+                }
+                if (
+                    sql.includes("SELECT id, shop_id") &&
+                    sql.includes("FROM products")
+                ) {
+                    return [[...new Map(cartItems.map((item) => [
+                        item.product_id,
+                        { id: item.product_id, shop_id: item.shop_id }
+                    ])).values()], []];
+                }
+                if (sql.includes("FROM shops") && /FOR UPDATE/i.test(sql)) {
+                    const shopId = Number(values[0]);
+                    return [[{
+                        id: shopId,
+                        shop_name: "Local shop",
+                        status: "active",
+                        availability_mode: "force_open",
+                        accepting_orders: 1,
+                        temporary_closed_until: null,
+                        temporary_close_reason: null,
+                        preparation_time: 20,
+                        timezone: "Asia/Kolkata",
+                        latitude: 18.52,
+                        longitude: 73.85
+                    }], []];
                 }
                 if (sql.includes("FROM customer_addresses")) {
                     return [[{
@@ -246,14 +280,29 @@ test("unapproved products cannot be added to cart", async () => {
             rolledBack = true;
         },
         release: () => {},
-        execute: async (sql) => {
+        execute: async (sql, values = []) => {
             statements.push(sql);
             if (sql.includes("SELECT id") && sql.includes("FROM carts")) {
                 return [[{ id: 2 }], []];
             }
+            if (
+                sql.includes("SELECT id, shop_id") &&
+                sql.includes("FROM products")
+            ) {
+                return [[{ id: 17, shop_id: 8 }], []];
+            }
+            if (sql.includes("FROM shops") && /FOR UPDATE/i.test(sql)) {
+                return [[{
+                    id: 8,
+                    status: "active",
+                    latitude: 18.52,
+                    longitude: 73.85
+                }], []];
+            }
             if (sql.includes("FROM products p")) {
                 return [[{
                     id: 17,
+                    shop_id: 8,
                     status: "active",
                     shop_status: "active",
                     stock_quantity: 5,
@@ -289,11 +338,39 @@ test("an existing unavailable cart item cannot have its quantity changed", async
             rolledBack = true;
         },
         release: () => {},
-        execute: async (sql) => {
+        execute: async (sql, values = []) => {
             statements.push(sql);
+            if (sql.includes("FROM carts") && /FOR UPDATE/i.test(sql)) {
+                return [[{ id: 2 }], []];
+            }
+            if (
+                sql.includes("SELECT ci.product_id") &&
+                sql.includes("FROM cart_items ci")
+            ) {
+                return [[{ product_id: 17 }], []];
+            }
+            if (
+                sql.includes("SELECT id, shop_id") &&
+                sql.includes("FROM products")
+            ) {
+                return [[{ id: 17, shop_id: 8 }], []];
+            }
+            if (sql.includes("FROM shops") && /FOR UPDATE/i.test(sql)) {
+                return [[{
+                    id: 8,
+                    status: "active",
+                    latitude: 18.52,
+                    longitude: 73.85
+                }], []];
+            }
             if (sql.includes("FROM cart_items ci")) {
+                if (!sql.includes("LEFT JOIN product_verifications pv")) {
+                    return [[{ product_id: 17 }], []];
+                }
                 return [[{
                     id: 5,
+                    shop_id: 8,
+                    cart_id: 2,
                     quantity: 2,
                     stock_quantity: 5,
                     product_status: "active",
@@ -330,7 +407,10 @@ test("final order creation locks and rejects an unapproved revision before inser
         )
     );
 
-    const cartQuery = fake.statements.find((sql) => sql.includes("FROM cart_items"));
+    const cartQuery = fake.statements.find((sql) =>
+        sql.includes("FROM cart_items") &&
+        sql.includes("LEFT JOIN product_verifications pv")
+    );
     assert.match(cartQuery, /LEFT JOIN product_verifications pv/);
     assert.match(cartQuery, /pv\.revision_number\s*=\s*p\.verification_revision_number/);
     assert.match(cartQuery, /pv\.revision_hash\s*=\s*p\.verification_revision_hash/);

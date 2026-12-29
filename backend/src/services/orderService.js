@@ -4,7 +4,7 @@ import {
 } from "../models/orderModel.js";
 
 import {
-    getShopAvailability
+    getBulkShopAvailability
 } from "./shopAvailabilityService.js";
 
 // ======================================
@@ -38,8 +38,13 @@ const handleOrderModelError = (error) => {
         },
 
         ADDRESS_NOT_FOUND: {
-            message: "Delivery address not found",
+            message: "Delivery address not found or does not belong to this customer.",
             statusCode: 404
+        },
+
+        ADDRESS_INVALID: {
+            message: "Complete the delivery address before placing this order.",
+            statusCode: 400
         },
 
         ADDRESS_LOCATION_MISSING: {
@@ -57,6 +62,41 @@ const handleOrderModelError = (error) => {
             statusCode: 400
         },
 
+        SHOP_INACTIVE: {
+            message: "One or more shops are inactive.",
+            statusCode: 409
+        },
+
+        SHOP_CLOSED: {
+            message: "One or more shops are currently closed.",
+            statusCode: 409
+        },
+
+        SHOP_NOT_ACCEPTING_ORDERS: {
+            message: "One or more shops are temporarily not accepting orders.",
+            statusCode: 409
+        },
+
+        SHOP_COVERAGE_UNCONFIGURED: {
+            message: "One or more shops are not configured to deliver to this address.",
+            statusCode: 409
+        },
+
+        SHOP_COVERAGE_INACTIVE: {
+            message: "Delivery coverage for one or more shops is inactive.",
+            statusCode: 409
+        },
+
+        SHOP_COVERAGE_LOCATION_MISSING: {
+            message: "Delivery coverage cannot be verified for this address.",
+            statusCode: 409
+        },
+
+        SHOP_NOT_SERVICEABLE: {
+            message: "One or more shops cannot deliver to this address.",
+            statusCode: 409
+        },
+
         PRODUCT_VERIFICATION_REQUIRED: {
             message: "One or more products are not currently approved for purchase",
             statusCode: 409
@@ -64,7 +104,12 @@ const handleOrderModelError = (error) => {
 
         INSUFFICIENT_STOCK: {
             message: "Insufficient stock for one or more products",
-            statusCode: 400
+            statusCode: 409
+        },
+
+        INVALID_ORDER_QUANTITY: {
+            message: "One or more cart quantities are invalid.",
+            statusCode: 409
         },
 
         SHOP_NOT_INSTANTLY_AVAILABLE: {
@@ -152,59 +197,36 @@ export const createCustomerOrderService = async (
             // ======================================
             // VALIDATE SHOP AVAILABILITY
             // ======================================
-            async (shopIds) => {
-                console.log(
-                    "CHECKING SHOP AVAILABILITY FOR ORDER:",
-                    shopIds
-                );
+            async (_shopIds, shopRows, connection) => {
+                const availabilityByShopId =
+                    await getBulkShopAvailability(shopRows, {
+                        executor: connection,
+                        lockRows: true
+                    });
 
-                for (const shopId of shopIds) {
-                    const availability =
-                        await getShopAvailability(shopId);
-
-                    // Diagnostic information
-                    console.log(
-                        "CHECKOUT SHOP AVAILABILITY:",
-                        {
-                            shopId,
-                            availability
-                        }
+                for (const shop of shopRows) {
+                    if (shop.status !== "active") {
+                        throw new Error("SHOP_INACTIVE");
+                    }
+                    const availability = availabilityByShopId.get(
+                        Number(shop.id)
                     );
-
-                    // Reject order if shop cannot accept
-                    // instant orders.
-                    if (
-                        !availability ||
-                        !availability.can_order_instantly
-                    ) {
-                        console.error(
-                            "ORDER REJECTED: SHOP NOT AVAILABLE",
-                            {
-                                shopId,
-                                availability
-                            }
-                        );
-
-                        throw new Error(
-                            "SHOP_NOT_INSTANTLY_AVAILABLE"
-                        );
+                    if (!availability?.is_open) {
+                        throw new Error("SHOP_CLOSED");
+                    }
+                    if (!availability.accepting_orders) {
+                        throw new Error("SHOP_NOT_ACCEPTING_ORDERS");
+                    }
+                    if (!availability.can_order_instantly) {
+                        throw new Error("SHOP_NOT_INSTANTLY_AVAILABLE");
                     }
                 }
-
-                console.log(
-                    "ALL SHOPS AVAILABLE FOR INSTANT ORDER"
-                );
             }
         );
 
         return order;
 
     } catch (error) {
-        console.error(
-            "CREATE CUSTOMER ORDER SERVICE ERROR:",
-            error.message
-        );
-
         handleOrderModelError(error);
     }
 };

@@ -8,6 +8,8 @@ import { AuthService } from '../../../../auth/services/auth.service';
 import { CustomerCartService } from '../../../cart/services/customer-cart.service';
 import { ProductDetailsResponse } from '../../models/product.model';
 import { ProductService } from '../../services/product.service';
+import { CustomerAddress } from '../../../addresses/models/address.model';
+import { CustomerAddressService } from '../../../addresses/services/customer-address.service';
 import { ProductDetailsComponent } from './product-details';
 
 describe('ProductDetailsComponent', () => {
@@ -15,7 +17,9 @@ describe('ProductDetailsComponent', () => {
   let fixture: ComponentFixture<ProductDetailsComponent>;
   let routeParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let authUser: ReturnType<typeof signal<AuthUser | null>>;
+  let selectedAddress: ReturnType<typeof signal<CustomerAddress | null>>;
   let requestedProductIds: number[];
+  let requestedAddressIds: Array<number | undefined>;
   let addedProducts: Array<{ productId: number; quantity: number }>;
 
   const productResponse: ProductDetailsResponse = {
@@ -60,7 +64,9 @@ describe('ProductDetailsComponent', () => {
   beforeEach(async () => {
     routeParams = new BehaviorSubject(convertToParamMap({ id: '42' }));
     authUser = signal<AuthUser | null>(null);
+    selectedAddress = signal<CustomerAddress | null>(null);
     requestedProductIds = [];
+    requestedAddressIds = [];
     addedProducts = [];
 
     await TestBed.configureTestingModule({
@@ -77,9 +83,27 @@ describe('ProductDetailsComponent', () => {
         {
           provide: ProductService,
           useValue: {
-            getProductById: (productId: number) => {
+            getProductById: (
+              productId: number,
+              addressId?: number
+            ) => {
               requestedProductIds.push(productId);
+              requestedAddressIds.push(addressId);
               return of(productResponse);
+            },
+          },
+        },
+        {
+          provide: CustomerAddressService,
+          useValue: {
+            selectedAddress: selectedAddress.asReadonly(),
+            ensureAddressesLoaded: () => of({
+              success: true,
+              message: 'Addresses loaded.',
+              data: selectedAddress() ? [selectedAddress()!] : [],
+            }),
+            invalidateSelectedAddress: (id: number) => {
+              if (selectedAddress()?.id === id) selectedAddress.set(null);
             },
           },
         },
@@ -124,6 +148,77 @@ describe('ProductDetailsComponent', () => {
 
     expect(requestedProductIds).toEqual([]);
     expect(component.errorMessage()).toBe('Invalid product.');
+  });
+
+  it('requests details using the authenticated customer’s selected address', async () => {
+    authUser.set({
+      user_id: 7,
+      full_name: 'Test Customer',
+      email: 'customer@example.test',
+      phone: '1234567890',
+      role: 'customer',
+    });
+    selectedAddress.set({
+      id: 23,
+      customer_id: 7,
+      full_name: 'Test Customer',
+      phone: '1234567890',
+      address_type: 'home',
+      address_line: 'Market Road',
+      landmark: null,
+      city: 'Pune',
+      state: 'Maharashtra',
+      postal_code: '411001',
+      latitude: 18.52,
+      longitude: 73.85,
+      is_default: true,
+      created_at: '',
+      updated_at: '',
+    });
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(requestedProductIds).toEqual([42]);
+    expect(requestedAddressIds).toEqual([23]);
+  });
+
+  it('reloads product details when the selected address changes', () => {
+    authUser.set({
+      user_id: 7,
+      full_name: 'Test Customer',
+      email: 'customer@example.test',
+      phone: '1234567890',
+      role: 'customer',
+    });
+    selectedAddress.set({
+      id: 11,
+      customer_id: 7,
+      full_name: 'Test Customer',
+      phone: '1234567890',
+      address_type: 'home',
+      address_line: 'Market Road',
+      landmark: null,
+      city: 'Pune',
+      state: 'Maharashtra',
+      postal_code: '411001',
+      latitude: 18.52,
+      longitude: 73.85,
+      is_default: true,
+      created_at: '',
+      updated_at: '',
+    });
+
+    fixture.detectChanges();
+    selectedAddress.set({
+      ...selectedAddress()!,
+      id: 12,
+      address_type: 'work',
+      is_default: false,
+    });
+    fixture.detectChanges();
+
+    expect(requestedAddressIds).toEqual([11, 12]);
   });
 
   it('adds the selected quantity to the cart for an authenticated customer', async () => {

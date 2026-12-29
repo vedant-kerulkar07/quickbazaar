@@ -1,7 +1,25 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  EMPTY,
+  Subject,
+  catchError,
+  finalize,
+  switchMap,
+  tap,
+} from 'rxjs';
 
+import { AuthService } from '../../../../auth/services/auth.service';
+import { CustomerAddressService } from '../../../addresses/services/customer-address.service';
 import { CategoryService } from '../../../home/services/category.service';
 import { Category } from '../../../home/models/category.model';
 import { ProductService } from '../../services/product.service';
@@ -14,7 +32,13 @@ import {
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state';
 import { ProductGridComponent } from '../../../shared/components/product-grid/product-grid';
+import { ShopDiscoveryComponent } from '../../../home/components/shop-discovery/shop-discovery';
 import { ToastService } from '../../../../../core/services/toast.service';
+
+interface ProductSearchRequest {
+  filters: ProductFilters;
+  requestId: number;
+}
 
 @Component({
   selector: 'app-product-search',
@@ -24,15 +48,20 @@ import { ToastService } from '../../../../../core/services/toast.service';
     ErrorStateComponent,
     LoadingStateComponent,
     ProductGridComponent,
+    ShopDiscoveryComponent,
   ],
   templateUrl: './product-search.html',
 })
 export class ProductSearchComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
+  private readonly addressService = inject(CustomerAddressService);
   private readonly categoryService = inject(CategoryService);
   private readonly productService = inject(ProductService);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly productRequests = new Subject<ProductSearchRequest>();
 
   readonly categories = signal<Category[]>([]);
   readonly categoriesLoading = signal(true);
@@ -48,10 +77,94 @@ export class ProductSearchComponent implements OnInit {
   readonly currentPage = signal(1);
   readonly pageSize = 12;
 
+  private addressContextReady = false;
+  private lastAddressId = this.addressService.selectedAddress()?.id ?? null;
+  private requestId = 0;
+  private ignoreNextAddressChange = false;
+
+  constructor() {
+    this.productRequests
+      .pipe(
+        switchMap(({ filters, requestId }) => {
+          this.isLoading.set(true);
+          this.errorMessage.set('');
+          this.pagination.set(null);
+
+          return this.productService.getProducts(filters).pipe(
+            tap((response) => {
+              if (!this.isCurrentRequest(requestId)) {
+                return;
+              }
+              if (response.success) {
+                this.products.set(response.data);
+                this.pagination.set(response.pagination);
+              } else {
+                this.products.set([]);
+                this.errorMessage.set(
+                  response.message || 'Unable to load products.'
+                );
+                this.toast.error(
+                  response.message || 'Unable to load products.'
+                );
+              }
+            }),
+            catchError((error: HttpErrorResponse) => {
+              if (!this.isCurrentRequest(requestId)) {
+                return EMPTY;
+              }
+              this.products.set([]);
+              const message = this.productErrorMessage(error);
+              this.errorMessage.set(message);
+              this.toast.error(
+                this.toast.fromHttpError(
+                  error,
+                  'Unable to load products. Please try again.'
+                )
+              );
+              if (
+                error.error?.message === 'Address not found.' &&
+                filters.addressId
+              ) {
+                this.invalidateUnavailableAddress(filters.addressId);
+              }
+              return EMPTY;
+            }),
+            finalize(() => {
+              if (this.isCurrentRequest(requestId)) {
+                this.isLoading.set(false);
+              }
+            })
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe();
+
+    effect(() => {
+      const addressId = this.addressService.selectedAddress()?.id ?? null;
+      if (addressId === this.lastAddressId) {
+        return;
+      }
+
+      this.lastAddressId = addressId;
+      if (this.ignoreNextAddressChange) {
+        this.ignoreNextAddressChange = false;
+        return;
+      }
+
+      if (this.addressContextReady) {
+        this.currentPage.set(1);
+        this.loadProducts();
+      }
+    });
+  }
+
   ngOnInit(): void {
     this.loadCategories();
 
-    this.route.queryParamMap.subscribe((params) => {
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
       const query = params.get('q')?.trim() ?? '';
       const categoryId = Number(params.get('categoryId'));
 
@@ -63,8 +176,12 @@ export class ProductSearchComponent implements OnInit {
           : null
       );
       this.currentPage.set(1);
-      this.loadProducts();
+      if (this.addressContextReady) {
+        this.loadProducts();
+      }
     });
+
+    this.loadAddressContext();
   }
 
   loadCategories(): void {
@@ -96,9 +213,9 @@ export class ProductSearchComponent implements OnInit {
   }
 
   loadProducts(): void {
-    this.isLoading.set(true);
-    this.errorMessage.set('');
-    this.pagination.set(null);
+    if (!this.addressContextReady) {
+      return;
+    }
 
     const filters: ProductFilters = {
       page: this.currentPage(),
@@ -106,39 +223,20 @@ export class ProductSearchComponent implements OnInit {
       search: this.activeSearch(),
       sort: this.sortBy(),
     };
+    const addressId = this.addressService.selectedAddress()?.id;
+    if (addressId !== undefined) {
+      filters.addressId = addressId;
+    }
     const categoryId = this.selectedCategoryId();
 
     if (categoryId !== null) {
       filters.categoryId = categoryId;
     }
 
-    this.productService
-      .getProducts(filters)
-      .pipe(finalize(() => this.isLoading.set(false)))
-      .subscribe({
-        next: (response) => {
-          if (response.success) {
-            this.products.set(response.data);
-            this.pagination.set(response.pagination);
-          } else {
-            this.products.set([]);
-            this.pagination.set(null);
-            this.errorMessage.set(
-              response.message || 'Unable to load products.'
-            );
-            this.toast.error(response.message || 'Unable to load products.');
-          }
-        },
-        error: (error) => {
-          this.products.set([]);
-          this.pagination.set(null);
-          this.errorMessage.set(
-            error.error?.message ||
-              'Unable to load products. Please try again.'
-          );
-          this.toast.error(this.toast.fromHttpError(error, 'Unable to load products. Please try again.'));
-        },
-      });
+    this.productRequests.next({
+      filters,
+      requestId: ++this.requestId,
+    });
   }
 
   applySearch(): void {
@@ -239,5 +337,55 @@ export class ProductSearchComponent implements OnInit {
 
   nextPage(): void {
     this.goToPage(this.currentPage() + 1);
+  }
+
+  private loadAddressContext(): void {
+    if (this.auth.user()?.role !== 'customer') {
+      this.addressContextReady = true;
+      this.loadProducts();
+      return;
+    }
+
+    this.addressService
+      .ensureAddressesLoaded()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.lastAddressId =
+            this.addressService.selectedAddress()?.id ?? null;
+          this.addressContextReady = true;
+          this.loadProducts();
+        },
+        error: () => {
+          this.addressContextReady = true;
+          this.loadProducts();
+        },
+      });
+  }
+
+  private isCurrentRequest(requestId: number): boolean {
+    return requestId === this.requestId;
+  }
+
+  private productErrorMessage(error: HttpErrorResponse): string {
+    const message = error.error?.message;
+    if (
+      message === 'A valid addressId is required.' ||
+      message === 'An authenticated customer is required.'
+    ) {
+      return 'Select a saved delivery address to see products available for delivery.';
+    }
+    if (message === 'Address not found.') {
+      return 'The selected delivery address is no longer available. Choose another address and retry.';
+    }
+    return message || 'Unable to load products. Please try again.';
+  }
+
+  private invalidateUnavailableAddress(addressId: number): void {
+    if (this.addressService.selectedAddress()?.id !== addressId) {
+      return;
+    }
+    this.ignoreNextAddressChange = true;
+    this.addressService.invalidateSelectedAddress(addressId);
   }
 }

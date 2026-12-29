@@ -1,5 +1,8 @@
 
 import express from "express";
+import {
+    requireCustomerForAddressDiscovery
+} from "../middleware/customerAddressDiscoveryAuth.js";
 
 import {
     getCustomerProducts,
@@ -13,11 +16,16 @@ const customerProductRoutes = express.Router();
 // ======================================
 
 // Browse and search products
-customerProductRoutes.get("/", getCustomerProducts);
+customerProductRoutes.get(
+    "/",
+    requireCustomerForAddressDiscovery,
+    getCustomerProducts
+);
 
 // Get individual product details
 customerProductRoutes.get(
     "/:productId",
+    requireCustomerForAddressDiscovery,
     getCustomerProductDetails
 );
 

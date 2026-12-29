@@ -40,6 +40,11 @@ import {
     updateAdminShop,
     changeShopOwner
 } from "../controllers/shopController.js";
+import {
+    getAdminShopDeliveryCoverage,
+    saveAdminShopDeliveryCoverage,
+    deactivateAdminShopDeliveryCoverage
+} from "../controllers/adminShopDeliveryCoverageController.js";
 
 const adminRoutes = express.Router();
 
@@ -87,6 +92,20 @@ adminRoutes.post("/shops", sensitiveActionLimit, createAdminShop);
 adminRoutes.put("/shops/:id", sensitiveActionLimit, updateAdminShop);
 adminRoutes.patch("/shops/:id/owner", sensitiveActionLimit, changeShopOwner);
 adminRoutes.patch("/shops/:id/status", changeShopStatus);
+adminRoutes.get(
+    "/shops/:id/delivery-coverage",
+    getAdminShopDeliveryCoverage
+);
+adminRoutes.put(
+    "/shops/:id/delivery-coverage",
+    sensitiveActionLimit,
+    saveAdminShopDeliveryCoverage
+);
+adminRoutes.delete(
+    "/shops/:id/delivery-coverage",
+    sensitiveActionLimit,
+    deactivateAdminShopDeliveryCoverage
+);
 
 // ======================================
 // ADMIN ORDER MANAGEMENT
