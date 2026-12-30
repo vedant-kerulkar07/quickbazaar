@@ -44,4 +44,22 @@ const pool = mysql.createPool({
     queueLimit: 0
 });
 
+// TiDB rejects "LIMIT ?" in execute(), so run those queries with query().
+const execute = pool.execute.bind(pool);
+
+pool.execute = (sql, values) => {
+    if (!/\bLIMIT\s+\?/i.test(sql)) {
+        return execute(sql, values);
+    }
+
+    // LIMIT and OFFSET are the last values, and must be numbers.
+    const count = /\bOFFSET\s+\?/i.test(sql) ? 2 : 1;
+    const params = [
+        ...values.slice(0, -count),
+        ...values.slice(-count).map(Number)
+    ];
+
+    return pool.query(sql, params);
+};
+
 export default pool;
