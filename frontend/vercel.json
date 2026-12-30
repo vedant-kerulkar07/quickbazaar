@@ -5,8 +5,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist/quickbazaar-frontend/browser",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://quickbazaar.vercel.app/api/:path*" },
-    { "source": "/uploads/:path*", "destination": "https://quickbazaar.vercel.app/uploads/:path*" },
+    { "source": "/api/:path*", "destination": "https://quickbazaarbackend.vercel.app/api/:path*" },
+    { "source": "/uploads/:path*", "destination": "https://quickbazaarbackend.vercel.app/uploads/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
