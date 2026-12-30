@@ -25,7 +25,7 @@ const ownerProduct = (overrides = {}) => ({
     discount_price: null,
     stock_quantity: 3,
     unit: "kg",
-    product_image: "/uploads/products/rice.jpg",
+    product_image: "/uploads/products/00000000-0000-4000-8000-000000000001.jpg",
     status: "active",
     verification_status: "CORRECTION_REQUESTED",
     verification_updated_at: "2026-12-25T10:00:00.000Z",
@@ -207,7 +207,7 @@ test("Owner edit payload cannot set verification state and stock-only changes do
             discount_price: null,
             stock_quantity: 20,
             unit: "kg",
-            product_image: "/uploads/products/rice.jpg",
+            product_image: "/uploads/products/00000000-0000-4000-8000-000000000001.jpg",
             verification_status: "ADMIN_APPROVED",
             ai_score: 1,
             ai_result_json: { recommendation: "AUTO_APPROVE" },
@@ -258,7 +258,7 @@ test("Correcting an Admin-requested revision reports resubmission while rejectio
                 discount_price: null,
                 stock_quantity: 3,
                 unit: "kg",
-                product_image: "/uploads/products/rice.jpg"
+                product_image: "/uploads/products/00000000-0000-4000-8000-000000000001.jpg"
             });
             assert.equal(result.verification_restarted, true);
             assert.equal(result.correction_resubmitted, true);
@@ -290,7 +290,7 @@ test("Correcting an Admin-requested revision reports resubmission while rejectio
                 discount_price: null,
                 stock_quantity: 3,
                 unit: "kg",
-                product_image: "/uploads/products/rice.jpg"
+                product_image: "/uploads/products/00000000-0000-4000-8000-000000000001.jpg"
             }), {
                 statusCode: 409
             });

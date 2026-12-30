@@ -9,6 +9,7 @@ import {
     deleteProduct
 } from "../models/productModel.js";
 import { createProductRevisionHash } from "../utils/productRevision.js";
+import { isAllowedProductImage } from "../utils/productImage.js";
 
 // ======================================
 // SERVICE ERROR HELPER
@@ -128,10 +129,7 @@ const validateProductData = (data, existingProduct = null) => {
         (
             typeof product_image !== "string" ||
             product_image.length > 255 ||
-            (
-                product_image !== existingProduct?.product_image &&
-                !/^\/uploads\/products\/[a-f0-9-]{36}\.(jpg|png|webp)$/i.test(product_image)
-            )
+            !isAllowedProductImage(product_image)
         )
     ) {
         throw createError("Product image must be uploaded through the product image endpoint.");

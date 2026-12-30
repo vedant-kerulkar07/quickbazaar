@@ -25,7 +25,7 @@ ownerProductRoutes.use(protect, authorizeRoles("shop_owner"));
 const productImageUpload = multer({
     storage: multer.memoryStorage(),
     limits: {
-        fileSize: 5 * 1024 * 1024,
+        fileSize: 4 * 1024 * 1024,
         files: 1,
         fields: 1,
         parts: 2,
@@ -60,7 +60,7 @@ const parseProductImage = (req, res, next) => {
         return res.status(tooLarge ? 413 : 400).json({
             success: false,
             message: tooLarge
-                ? "Product images must be 5 MB or smaller."
+                ? "Product images must be 4 MB or smaller."
                 : error.message || "Invalid product image upload."
         });
     });

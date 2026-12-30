@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { readFile, unlink } from "node:fs/promises";
-import path from "node:path";
+import { Writable } from "node:stream";
 import test from "node:test";
 import express from "express";
 import jwt from "jsonwebtoken";
 
+import { v2 as cloudinary } from "cloudinary";
 import pool from "../src/config/database.js";
-import { productImageDirectory } from "../src/config/uploads.js";
 import ownerProductRoutes from "../src/routes/ownerProductRoutes.js";
 
 const jpegJfif = Buffer.from([
@@ -26,11 +25,41 @@ const png = Buffer.from([
 ]);
 const webp = Buffer.from("RIFF0000WEBP", "ascii");
 
-test("Shop Owner image upload accepts supported image signatures and rejects invalid uploads", async () => {
-    const originalSecret = process.env.JWT_SECRET;
+test("Shop Owner image upload streams validated images to Cloudinary and handles failures safely", async () => {
+    const originalEnvironment = {
+        JWT_SECRET: process.env.JWT_SECRET,
+        CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
+        CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
+        CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET
+    };
     const originalExecute = pool.execute;
-    const writtenFiles = [];
+    const originalUploadStream = cloudinary.uploader.upload_stream;
+    const uploadCalls = [];
+    let uploadFailure = false;
+    cloudinary.uploader.upload_stream = (options, callback) => {
+        const chunks = [];
+        const stream = new Writable({
+            write(chunk, _encoding, done) {
+                chunks.push(Buffer.from(chunk));
+                done();
+            }
+        });
+        stream.on("finish", () => {
+            uploadCalls.push({ options, buffer: Buffer.concat(chunks) });
+            if (uploadFailure) {
+                callback(new Error("mock Cloudinary failure"));
+                return;
+            }
+            callback(null, {
+                secure_url: `https://res.cloudinary.com/test-cloud/image/upload/v1234567890/${options.folder}/${options.public_id}.${options.format}`
+            });
+        });
+        return stream;
+    };
     process.env.JWT_SECRET = "owner-product-image-upload-test-secret";
+    process.env.CLOUDINARY_CLOUD_NAME = "test-cloud";
+    process.env.CLOUDINARY_API_KEY = "test-api-key";
+    process.env.CLOUDINARY_API_SECRET = "test-api-secret";
     pool.execute = async (sql) => {
         if (sql.includes("FROM users")) {
             return [[{
@@ -86,16 +115,19 @@ test("Shop Owner image upload accepts supported image signatures and rejects inv
             assert.equal(response.status, 201, `${filename} should upload`);
             const body = await response.json();
             const imageUrl = body.data.image_url;
-            assert.ok(imageUrl.endsWith(storedExtension));
-            if (filename.endsWith(".jfif")) {
-                assert.equal(path.extname(imageUrl), ".jpg");
-            }
-            const storedName = path.basename(imageUrl);
-            writtenFiles.push(path.join(productImageDirectory, storedName));
-            assert.deepEqual(
-                await readFile(path.join(productImageDirectory, storedName)),
-                bytes
+            assert.deepEqual(Object.keys(body), ["success", "data"]);
+            assert.match(
+                imageUrl,
+                /^https:\/\/res\.cloudinary\.com\/test-cloud\/image\/upload\/v1234567890\/quickbazaar\/products\/[a-f0-9-]{36}\.(jpg|png|webp)$/
             );
+            assert.equal(uploadCalls.at(-1).options.folder, "quickbazaar/products");
+            assert.equal(
+                uploadCalls.at(-1).buffer.compare(bytes),
+                0
+            );
+            if (filename.endsWith(".jfif")) {
+                assert.ok(imageUrl.endsWith(storedExtension));
+            }
         }
 
         const unsupported = await upload("product.gif", "image/gif", Buffer.from("GIF89a"));
@@ -110,24 +142,49 @@ test("Shop Owner image upload accepts supported image signatures and rejects inv
         assert.equal(renamedText.status, 400);
         assert.match((await renamedText.json()).message, /valid JPEG, PNG or WebP/);
 
+        const wrongMime = await upload("wrong-mime.png", "image/png", jpeg);
+        assert.equal(wrongMime.status, 400);
+        assert.match((await wrongMime.json()).message, /does not match/);
+
         const oversized = await upload(
             "large.jpg",
             "image/jpeg",
-            Buffer.concat([jpeg, Buffer.alloc(5 * 1024 * 1024)])
+            Buffer.concat([jpeg, Buffer.alloc(4 * 1024 * 1024)])
         );
         assert.equal(oversized.status, 413);
         assert.equal(
             (await oversized.json()).message,
-            "Product images must be 5 MB or smaller."
+            "Product images must be 4 MB or smaller."
         );
+
+        uploadFailure = true;
+        const failed = await upload("failed.jpg", "image/jpeg", jpeg);
+        assert.equal(failed.status, 502);
+        assert.deepEqual(await failed.json(), {
+            success: false,
+            message: "Unable to upload product image."
+        });
+        uploadFailure = false;
+
+        const originalSecret = process.env.CLOUDINARY_API_SECRET;
+        delete process.env.CLOUDINARY_API_SECRET;
+        const unconfigured = await upload("unconfigured.jpg", "image/jpeg", jpeg);
+        assert.equal(unconfigured.status, 503);
+        assert.deepEqual(await unconfigured.json(), {
+            success: false,
+            message: "Image uploads are temporarily unavailable."
+        });
+        process.env.CLOUDINARY_API_SECRET = originalSecret;
     } finally {
         await new Promise((resolve) => server.close(resolve));
-        await Promise.all(writtenFiles.map((file) => unlink(file)));
+        cloudinary.uploader.upload_stream = originalUploadStream;
         pool.execute = originalExecute;
-        if (originalSecret === undefined) {
-            delete process.env.JWT_SECRET;
-        } else {
-            process.env.JWT_SECRET = originalSecret;
+        for (const [key, value] of Object.entries(originalEnvironment)) {
+            if (value === undefined) {
+                delete process.env[key];
+            } else {
+                process.env[key] = value;
+            }
         }
     }
 });

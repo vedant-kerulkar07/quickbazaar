@@ -5,6 +5,11 @@ import { productImageDirectory } from "../config/uploads.js";
 import { getGroqConfig } from "../config/groqConfig.js";
 import { buildProductVerificationPrompt } from "./productVerificationPrompt.js";
 import { validateAiProductResult } from "../validators/aiProductResultValidator.js";
+import {
+    detectProductImageType,
+    isCloudinaryProductImageUrl,
+    isLegacyProductImagePath
+} from "../utils/productImage.js";
 
 let groqClient = null;
 let groqClientApiKey = null;
@@ -117,11 +122,19 @@ const aiSchema = {
     additionalProperties: false
 };
 
-export const readControlledProductImage = async (productImage) => {
-    if (!productImage || !/^\/uploads\/products\/[a-f0-9-]{36}\.(jpg|png|webp)$/i.test(productImage)) {
-        throw new Error("IMAGE_MISSING_OR_INVALID");
+const imageData = (buffer, extension) => {
+    const imageType = detectProductImageType(buffer);
+    if (!imageType || imageType.extension !== extension) {
+        throw new Error("IMAGE_SIGNATURE_INVALID");
     }
 
+    return {
+        mimeType: imageType.mimeType,
+        dataUrl: `data:${imageType.mimeType};base64,${buffer.toString("base64")}`
+    };
+};
+
+const readLegacyProductImage = async (productImage) => {
     const filename = path.basename(productImage);
     const imagePath = path.resolve(productImageDirectory, filename);
     if (path.dirname(imagePath) !== path.resolve(productImageDirectory)) {
@@ -133,25 +146,72 @@ export const readControlledProductImage = async (productImage) => {
         throw new Error("IMAGE_TOO_LARGE");
     }
 
-    const extension = path.extname(filename).toLowerCase();
-    let mimeType;
-    if (extension === ".jpg" && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-        mimeType = "image/jpeg";
-    } else if (extension === ".png" &&
-        buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
-        mimeType = "image/png";
-    } else if (extension === ".webp" &&
-        buffer.toString("ascii", 0, 4) === "RIFF" &&
-        buffer.toString("ascii", 8, 12) === "WEBP") {
-        mimeType = "image/webp";
-    } else {
-        throw new Error("IMAGE_SIGNATURE_INVALID");
+    return imageData(buffer, path.extname(filename).toLowerCase());
+};
+
+const readCloudinaryProductImage = async (productImage) => {
+    if (!isCloudinaryProductImageUrl(productImage)) {
+        throw new Error("IMAGE_MISSING_OR_INVALID");
     }
 
-    return {
-        mimeType,
-        dataUrl: `data:${mimeType};base64,${buffer.toString("base64")}`
-    };
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+    try {
+        const response = await fetch(productImage, {
+            redirect: "error",
+            signal: controller.signal
+        });
+        if (!response.ok || !response.body) {
+            throw new Error("IMAGE_FETCH_FAILED");
+        }
+
+        const contentLength = Number(response.headers.get("content-length"));
+        if (Number.isFinite(contentLength) && contentLength > 5 * 1024 * 1024) {
+            await response.body.cancel();
+            throw new Error("IMAGE_TOO_LARGE");
+        }
+
+        const reader = response.body.getReader();
+        const chunks = [];
+        let totalBytes = 0;
+        try {
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                totalBytes += value.byteLength;
+                if (totalBytes > 5 * 1024 * 1024) {
+                    await reader.cancel();
+                    throw new Error("IMAGE_TOO_LARGE");
+                }
+                chunks.push(Buffer.from(value));
+            }
+        } finally {
+            reader.releaseLock();
+        }
+
+        const extension = path.extname(new URL(productImage).pathname).toLowerCase();
+        return imageData(Buffer.concat(chunks, totalBytes), extension);
+    } catch (error) {
+        if (
+            error.message === "IMAGE_TOO_LARGE" ||
+            error.message === "IMAGE_SIGNATURE_INVALID"
+        ) {
+            throw error;
+        }
+        throw new Error("IMAGE_FETCH_FAILED");
+    } finally {
+        clearTimeout(timeout);
+    }
+};
+
+export const readControlledProductImage = async (productImage) => {
+    if (isLegacyProductImagePath(productImage)) {
+        return readLegacyProductImage(productImage);
+    }
+    if (isCloudinaryProductImageUrl(productImage)) {
+        return readCloudinaryProductImage(productImage);
+    }
+    throw new Error("IMAGE_MISSING_OR_INVALID");
 };
 
 export const analyzeProductWithGroq = async ({

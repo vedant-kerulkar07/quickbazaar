@@ -68,7 +68,7 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
     '.webp',
   ];
 
-  private readonly maxImageSize = 5 * 1024 * 1024;
+  private readonly maxImageSize = 4 * 1024 * 1024;
 
   ngOnInit(): void {
     this.owner.getMyShops().subscribe({
@@ -229,8 +229,8 @@ export class ShopOwnerProductsComponent implements OnInit, OnDestroy {
     }
 
     if (file.size > this.maxImageSize) {
-      this.error.set('Image size must not exceed 5 MB.');
-      this.toast.warning('Image size must not exceed 5 MB.');
+      this.error.set('Image size must not exceed 4 MB.');
+      this.toast.warning('Image size must not exceed 4 MB.');
       input.value = '';
       return;
     }

@@ -296,7 +296,9 @@ describe('ShopOwnerProductsComponent verification integration', () => {
 
       ownerService.uploadProductImage.mockReturnValue(of({
         success: true,
-        data: { image_url: '/uploads/products/new-image.jpg' },
+        data: {
+          image_url: 'https://res.cloudinary.com/test-cloud/image/upload/v1234567890/quickbazaar/products/00000000-0000-4000-8000-000000000001.jpg',
+        },
       }));
       ownerService.createProduct.mockReturnValue(of({
         success: true,
@@ -322,7 +324,7 @@ describe('ShopOwnerProductsComponent verification integration', () => {
       expect(ownerService.uploadProductImage).toHaveBeenCalledWith(8, file);
       expect(ownerService.createProduct).toHaveBeenCalledWith(
         expect.objectContaining({
-          product_image: '/uploads/products/new-image.jpg',
+          product_image: 'https://res.cloudinary.com/test-cloud/image/upload/v1234567890/quickbazaar/products/00000000-0000-4000-8000-000000000001.jpg',
         }),
       );
     } finally {
@@ -350,6 +352,19 @@ describe('ShopOwnerProductsComponent verification integration', () => {
     component.selectImage({ target: input } as unknown as Event);
 
     expect(component.error()).toBe('Choose a JPG, JPEG, JFIF, PNG or WebP image.');
+    expect(input.value).toBe('');
+  });
+
+  it('rejects product images larger than 4 MB', () => {
+    const input = {
+      files: [new File([new Uint8Array(4 * 1024 * 1024 + 1)], 'large.jpg', {
+        type: 'image/jpeg',
+      })],
+      value: '',
+    };
+    component.selectImage({ target: input } as unknown as Event);
+
+    expect(component.error()).toBe('Image size must not exceed 4 MB.');
     expect(input.value).toBe('');
   });
 
