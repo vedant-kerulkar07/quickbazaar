@@ -24,6 +24,7 @@ import { CustomerAddress } from '../../../addresses/models/address.model';
 import { CustomerShop } from '../../../shops/models/customer-shop.model';
 import { CustomerShopService } from '../../../shops/services/customer-shop.service';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
+import { QbVelocityTiltDirective } from '../../../../../shared/directives/qb-velocity-tilt.directive';
 
 interface ShopListRequest {
   addressId: number | null;
@@ -34,7 +35,7 @@ interface ShopListRequest {
 @Component({
   selector: 'app-shop-discovery',
   standalone: true,
-  imports: [ErrorStateComponent, RouterLink],
+  imports: [ErrorStateComponent, RouterLink, QbVelocityTiltDirective],
   templateUrl: './shop-discovery.html',
 })
 export class ShopDiscoveryComponent {

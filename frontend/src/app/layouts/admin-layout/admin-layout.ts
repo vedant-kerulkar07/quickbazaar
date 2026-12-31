@@ -8,6 +8,7 @@ import {
 } from '@angular/router';
 
 import { AuthService } from '../../features/auth/services/auth.service';
+import { QbTabPillDirective } from '../../shared/directives/qb-tab-pill.directive';
 
 @Component({
   selector: 'app-admin-layout',
@@ -16,6 +17,7 @@ import { AuthService } from '../../features/auth/services/auth.service';
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
+    QbTabPillDirective,
   ],
   templateUrl: './admin-layout.html',
   styleUrl: './admin-layout.css',

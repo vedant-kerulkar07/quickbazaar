@@ -22,13 +22,13 @@ describe('HomeComponent', () => {
     fixture.detectChanges();
   });
 
-  it('keeps shop discovery off Home while retaining the product-focused sections', () => {
+  it('shows categories, nearby shops and the product-focused sections', () => {
     const content = fixture.nativeElement.textContent as string;
 
-    expect(fixture.nativeElement.querySelector('app-shop-discovery')).toBeNull();
-    expect(content).not.toContain('Shops for your address');
-    expect(content).not.toContain('Local delivery');
+    expect(fixture.nativeElement.querySelector('app-shop-discovery')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-category-section')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-product-shelf')).not.toBeNull();
+    expect(content).not.toContain('Shops for your address');
+    expect(content).not.toContain('Local delivery');
   });
 });

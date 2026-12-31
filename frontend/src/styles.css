@@ -52,6 +52,11 @@
   /* Transitions */
   --qb-transition: 180ms ease;
   --qb-transition-slow: 260ms ease;
+  --qb-motion-fast: 160ms;
+  --qb-motion-base: 240ms;
+  --qb-motion-slow: 420ms;
+  --qb-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --qb-ease-spring: cubic-bezier(0.22, 1.12, 0.36, 1);
 
   color: var(--qb-ink);
   background: var(--qb-background);
@@ -473,6 +478,251 @@ html:has(.customer-app) {
   }
   55% {
     box-shadow: 0 0 0 10px rgb(200 229 106 / 0%), 0 5px 14px rgb(18 59 50 / 28%);
+  }
+}
+
+/* ========================================
+   QUICKBAZAAR SHARED MOTION
+======================================== */
+
+.qb-search-expand {
+  transition:
+    flex-basis var(--qb-motion-base) var(--qb-ease-standard),
+    width var(--qb-motion-base) var(--qb-ease-standard),
+    border-color var(--qb-motion-fast) var(--qb-ease-standard),
+    background-color var(--qb-motion-fast) var(--qb-ease-standard),
+    box-shadow var(--qb-motion-base) var(--qb-ease-standard);
+}
+
+.qb-search-expand:focus-within {
+  box-shadow: 0 8px 24px rgb(18 59 50 / 8%);
+}
+
+@media (min-width: 1024px) {
+  .qb-search-expand-desktop {
+    flex: 0 1 32rem;
+  }
+
+  .qb-search-expand-desktop:focus-within {
+    flex-basis: 38rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .qb-search-expand-desktop {
+    flex-basis: 26rem;
+  }
+
+  .qb-search-expand-desktop:focus-within {
+    flex-basis: 28rem;
+  }
+}
+
+.qb-search-expand input {
+  transition: opacity var(--qb-motion-fast) var(--qb-ease-standard);
+}
+
+.qb-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--qb-surface-muted);
+}
+
+.qb-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 62%), transparent);
+  animation: qb-skeleton-shimmer 1.25s var(--qb-ease-standard) infinite;
+}
+
+.qb-content-enter {
+  animation: qb-content-enter var(--qb-motion-base) var(--qb-ease-standard) both;
+}
+
+.qb-tab-pill {
+  isolation: isolate;
+}
+
+.qb-tab-pill > a,
+.qb-tab-pill > button,
+.qb-tab-pill app-category-drawer {
+  position: relative;
+  z-index: 1;
+}
+
+.qb-mobile-nav-item {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  color: var(--qb-muted);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--qb-motion-fast) var(--qb-ease-standard),
+    transform var(--qb-motion-fast) var(--qb-ease-spring);
+}
+
+.qb-mobile-nav-item::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 20px;
+  height: 3px;
+  border-radius: 999px;
+  background: transparent;
+  transform: translateX(-50%) scaleX(0.5);
+  transition:
+    background-color var(--qb-motion-fast) var(--qb-ease-standard),
+    transform var(--qb-motion-base) var(--qb-ease-spring);
+  pointer-events: none;
+}
+
+.qb-mobile-nav-item:hover {
+  color: var(--qb-primary);
+}
+
+.qb-mobile-nav-item:active {
+  transform: scale(0.96);
+}
+
+.qb-mobile-nav-item--active {
+  color: var(--qb-primary) !important;
+  font-weight: 800;
+}
+
+.qb-mobile-nav-item--active::before {
+  background: var(--qb-primary);
+  transform: translateX(-50%) scaleX(1);
+}
+
+.qb-mobile-nav-item svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  stroke-width: 1.9;
+  color: currentColor;
+  opacity: 1;
+}
+
+.qb-tab-pill::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: var(--qb-pill-x, 0);
+  top: var(--qb-pill-y, 0);
+  width: var(--qb-pill-width, 0);
+  height: var(--qb-pill-height, 0);
+  border-radius: 12px;
+  background: rgb(237 243 233 / 92%);
+  box-shadow: inset 0 0 0 1px rgb(18 59 50 / 4%);
+  opacity: 1;
+  transition:
+    left var(--qb-motion-base) var(--qb-ease-spring),
+    top var(--qb-motion-base) var(--qb-ease-spring),
+    width var(--qb-motion-base) var(--qb-ease-spring),
+    height var(--qb-motion-base) var(--qb-ease-spring),
+    opacity var(--qb-motion-fast) ease;
+  pointer-events: none;
+}
+
+.qb-toggle-squash {
+  transition:
+    background-color var(--qb-motion-fast) var(--qb-ease-standard),
+    border-color var(--qb-motion-fast) var(--qb-ease-standard),
+    color var(--qb-motion-fast) var(--qb-ease-standard),
+    transform var(--qb-motion-fast) var(--qb-ease-spring),
+    box-shadow var(--qb-motion-fast) var(--qb-ease-standard);
+  transform-origin: center;
+}
+
+.qb-toggle-squash:active {
+  transform: scaleX(0.94) scaleY(1.04);
+}
+
+.qb-origin-menu {
+  transform-origin: var(--qb-menu-origin, top right);
+  animation: qb-origin-enter var(--qb-motion-base) var(--qb-ease-spring) both;
+}
+
+.qb-liquid-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    background-color var(--qb-motion-fast) var(--qb-ease-standard),
+    box-shadow var(--qb-motion-base) var(--qb-ease-standard),
+    transform var(--qb-motion-fast) var(--qb-ease-spring);
+}
+
+.qb-liquid-button::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 160%;
+  aspect-ratio: 1;
+  left: 50%;
+  bottom: -150%;
+  border-radius: 46%;
+  background: rgb(255 255 255 / 10%);
+  transform: translateX(-50%);
+  transition: bottom var(--qb-motion-slow) var(--qb-ease-standard);
+  pointer-events: none;
+}
+
+.qb-liquid-button:hover::after {
+  bottom: -72%;
+}
+
+.qb-liquid-button:active {
+  transform: scale(0.985);
+}
+
+.qb-liquid-button > span,
+.qb-liquid-button > svg {
+  position: relative;
+  z-index: 2;
+}
+
+.qb-magnetic-target,
+[qbMagnetic] {
+  transition: transform var(--qb-motion-base) var(--qb-ease-spring);
+  will-change: transform;
+}
+
+.qb-tilt-target,
+[qbVelocityTilt] {
+  transform-style: preserve-3d;
+  transition:
+    transform var(--qb-motion-base) var(--qb-ease-spring),
+    box-shadow var(--qb-motion-base) var(--qb-ease-standard);
+  will-change: transform;
+}
+
+@keyframes qb-skeleton-shimmer {
+  to { transform: translateX(100%); }
+}
+
+@keyframes qb-content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes qb-origin-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
   }
 }
 

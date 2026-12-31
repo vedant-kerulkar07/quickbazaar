@@ -51,7 +51,7 @@
     </div>
 
     <!-- Navigation -->
-    <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-6" aria-label="Delivery partner navigation">
+    <nav qbTabPill class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-6" aria-label="Delivery partner navigation">
 
       <p class="mb-3 px-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#9AA49D]">
         Delivery workspace
@@ -61,6 +61,8 @@
         <a
           [routerLink]="item.route"
           routerLinkActive="!bg-[#EDF3E9] !font-bold !text-[#123B32] before:opacity-100"
+          #rla="routerLinkActive"
+          [attr.aria-current]="rla.isActive ? 'page' : null"
           [routerLinkActiveOptions]="{ exact: true }"
           (click)="closeSidebar()"
           class="group relative flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-[#66736B] transition-all duration-200 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-[#123B32] before:opacity-0 hover:bg-[#F5F7F2] hover:text-[#123B32]"

@@ -4,11 +4,12 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { AdminService } from '../../../services/admin.service';
 import { AdminDashboardStats } from '../../../models/admin-dashboard.model';
 import { ToastService } from '../../../../../core/services/toast.service';
+import { QbVelocityTiltDirective } from '../../../../../shared/directives/qb-velocity-tilt.directive';
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, QbVelocityTiltDirective],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })

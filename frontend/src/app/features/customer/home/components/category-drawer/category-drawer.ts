@@ -1,8 +1,11 @@
 
 import {
   Component,
+  ElementRef,
+  HostListener,
   OnInit,
   OnDestroy,
+  ViewChild,
   inject,
   signal,
 } from '@angular/core';
@@ -25,6 +28,8 @@ export class CategoryDrawerComponent implements OnInit, OnDestroy {
   private readonly categoryService = inject(CategoryService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  @ViewChild('drawerTrigger') private drawerTrigger?: ElementRef<HTMLButtonElement>;
+  @ViewChild('closeButton') private closeButton?: ElementRef<HTMLButtonElement>;
 
   readonly categories = signal<Category[]>([]);
   readonly isOpen = signal(false);
@@ -91,6 +96,7 @@ export class CategoryDrawerComponent implements OnInit, OnDestroy {
     body.style.width = '100%';
 
     this.isOpen.set(true);
+    window.setTimeout(() => this.closeButton?.nativeElement.focus(), 0);
   }
 
   closeDrawer(): void {
@@ -98,6 +104,7 @@ export class CategoryDrawerComponent implements OnInit, OnDestroy {
 
     this.isOpen.set(false);
     this.restorePageScroll();
+    window.setTimeout(() => this.drawerTrigger?.nativeElement.focus(), 0);
   }
 
   private restorePageScroll(): void {
@@ -113,8 +120,9 @@ export class CategoryDrawerComponent implements OnInit, OnDestroy {
     }
   }
 
-  onEscapeKey(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && this.isOpen()) {
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscapeKey(event: Event): void {
+    if ((event as KeyboardEvent).key === 'Escape' && this.isOpen()) {
       this.closeDrawer();
     }
   }

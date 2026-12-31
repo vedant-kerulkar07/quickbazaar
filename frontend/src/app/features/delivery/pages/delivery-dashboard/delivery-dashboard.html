@@ -32,8 +32,8 @@
         (click)="toggleAvailability()"
         [disabled]="actionLoading()"
         [class]="isAvailable()
-          ? 'min-h-11 rounded-xl border border-gray-200 bg-white px-5 text-sm font-bold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50'
-          : 'min-h-11 rounded-xl bg-[#123B32] px-5 text-sm font-bold !text-white shadow-sm transition hover:bg-[#1B5144] disabled:cursor-not-allowed disabled:opacity-50'">
+          ? 'qb-toggle-squash min-h-11 rounded-xl border border-gray-200 bg-white px-5 text-sm font-bold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50'
+          : 'qb-toggle-squash min-h-11 rounded-xl bg-[#123B32] px-5 text-sm font-bold !text-white shadow-sm transition hover:bg-[#1B5144] disabled:cursor-not-allowed disabled:opacity-50'">
         {{ actionLoading() ? 'Updating...' : (isAvailable() ? 'Go Offline' : 'Go Online') }}
       </button>
     </div>
@@ -68,16 +68,16 @@
   <!-- Loading -->
   @if (isLoading()) {
     <div class="space-y-6">
-      <div class="grid animate-pulse gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @for (item of [1, 2, 3, 4]; track item) {
-          <div class="h-36 rounded-2xl bg-gray-100"></div>
+          <div class="qb-skeleton h-36 rounded-2xl"></div>
         }
       </div>
-      <div class="grid animate-pulse gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div class="h-56 rounded-2xl bg-gray-100"></div>
-        <div class="h-56 rounded-2xl bg-gray-100"></div>
+      <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="qb-skeleton h-56 rounded-2xl"></div>
+        <div class="qb-skeleton h-56 rounded-2xl"></div>
       </div>
-      <div class="h-64 animate-pulse rounded-2xl bg-gray-100"></div>
+      <div class="qb-skeleton h-64 rounded-2xl"></div>
     </div>
   }
 

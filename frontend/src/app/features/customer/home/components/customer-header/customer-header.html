@@ -17,7 +17,7 @@
 
     <!-- Desktop search -->
     <form
-      class="hidden min-w-0 max-w-2xl flex-1 items-center gap-3 rounded-full border border-[var(--qb-border)] bg-[var(--qb-surface-muted)] px-4 transition focus-within:border-[var(--qb-primary)]/50 focus-within:bg-[var(--qb-surface)] focus-within:shadow-sm lg:flex"
+      class="qb-search-expand qb-search-expand-desktop hidden min-w-0 max-w-2xl flex-1 items-center gap-3 rounded-full border border-[var(--qb-border)] bg-[var(--qb-surface-muted)] px-4 transition focus-within:border-[var(--qb-primary)]/50 focus-within:bg-[var(--qb-surface)] focus-within:shadow-sm lg:flex"
       role="search" (submit)="submitSearch($event)">
       <svg viewBox="0 0 24 24" fill="none" class="size-5 shrink-0 !text-[var(--qb-muted)]" stroke="currentColor"
         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -102,7 +102,7 @@
       </button>
     </div>
     } @else {
-    <a routerLink="/login"
+    <a routerLink="/login" qbMagnetic
       class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-[var(--qb-primary)] px-4 text-sm font-bold !text-white transition hover:bg-[var(--qb-primary-strong)]">
       <svg viewBox="0 0 24 24" fill="none" class="size-4 !text-white" stroke="currentColor" stroke-width="1.8"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -154,11 +154,13 @@
 <!-- Mobile account popup -->
 @if (user()?.role === 'customer' && isMobileAccountOpen()) {
 <button type="button" class="fixed inset-0 z-40 bg-black/20 lg:hidden" aria-label="Close account menu"
-  (click)="closeMobileAccount()"></button>
+  (click)="closeMobileAccount(true)" tabindex="-1"></button>
 
 <div
-  class="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 z-50 w-56 rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-2 shadow-xl lg:hidden"
-  role="menu" aria-label="Customer account options">
+  #accountMenu
+  id="customer-mobile-account-menu"
+  class="qb-origin-menu fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 z-50 w-56 rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-2 shadow-xl lg:hidden"
+  role="menu" aria-label="Customer account options" (keydown)="onMenuKeydown($event)">
   <div class="border-b border-[var(--qb-border)] px-3 py-3">
     <p class="truncate text-sm font-bold !text-[var(--qb-ink)]">
       {{ user()?.full_name }}
@@ -196,14 +198,16 @@
 
 <!-- Mobile bottom navigation -->
 <nav
-  class="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--qb-border)] bg-[var(--qb-surface)]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.04)] backdrop-blur-xl lg:hidden"
+  class="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--qb-border)] bg-[var(--qb-surface)] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(18,59,50,0.08)] lg:hidden"
   aria-label="Mobile navigation">
-  <div class="mx-auto grid min-h-[4.25rem] max-w-lg grid-cols-5 items-center px-2">
+  <div class="mx-auto grid h-[4.25rem] max-w-lg grid-cols-5 items-center px-1">
 
     <!-- Home -->
-    <a routerLink="/customer/home" routerLinkActive="!text-[var(--qb-primary)]"
+    <a routerLink="/customer/home" routerLinkActive #rlaHome="routerLinkActive"
+      [attr.aria-current]="rlaHome.isActive && !categoryDrawer.isOpen() && !isMobileAccountOpen() ? 'page' : null"
+      [class.qb-mobile-nav-item--active]="rlaHome.isActive && !categoryDrawer.isOpen() && !isMobileAccountOpen()"
       [routerLinkActiveOptions]="{ exact: true }"
-      class="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold !text-[var(--qb-muted)] transition hover:bg-[var(--qb-surface-muted)] hover:!text-[var(--qb-primary)]">
+      class="qb-mobile-nav-item flex h-14 min-h-12 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[var(--qb-muted)]">
       <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="m3 10 9-7 9 7" />
@@ -215,11 +219,12 @@
     </a>
 
     <!-- Categories -->
-    <app-category-drawer />
+    <app-category-drawer #categoryDrawer />
 
     <!-- Orders -->
-    <a routerLink="/customer/orders" routerLinkActive="!text-[var(--qb-primary)]"
-      class="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold !text-[var(--qb-muted)] transition hover:bg-[var(--qb-surface-muted)] hover:!text-[var(--qb-primary)]">
+    <a routerLink="/customer/orders" routerLinkActive="qb-mobile-nav-item--active" #rlaOrders="routerLinkActive"
+      [attr.aria-current]="rlaOrders.isActive ? 'page' : null"
+      class="qb-mobile-nav-item flex h-14 min-h-12 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[var(--qb-muted)]">
       <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M5 4h14v17H5z" />
@@ -230,8 +235,9 @@
     </a>
 
     <!-- Cart -->
-    <a routerLink="/customer/cart" routerLinkActive="!text-[var(--qb-primary)]"
-      class="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold !text-[var(--qb-muted)] transition hover:bg-[var(--qb-surface-muted)] hover:!text-[var(--qb-primary)]">
+    <a routerLink="/customer/cart" routerLinkActive="qb-mobile-nav-item--active" #rlaCart="routerLinkActive"
+      [attr.aria-current]="rlaCart.isActive ? 'page' : null"
+      class="qb-mobile-nav-item flex h-14 min-h-12 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[var(--qb-muted)]">
       <span class="relative">
         <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -253,9 +259,12 @@
 
     <!-- Account -->
     @if (user()?.role === 'customer') {
-    <button type="button" (click)="toggleMobileAccount()" [attr.aria-expanded]="isMobileAccountOpen()"
+    <button #accountMenuTrigger type="button" (click)="toggleMobileAccount()" [attr.aria-expanded]="isMobileAccountOpen()"
+      aria-haspopup="menu" aria-controls="customer-mobile-account-menu"
       aria-label="Toggle customer account menu"
-      class="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold !text-[var(--qb-muted)] transition hover:bg-[var(--qb-surface-muted)] hover:!text-[var(--qb-primary)]">
+      [class.qb-mobile-nav-item--active]="isMobileAccountOpen()"
+      [attr.aria-current]="isMobileAccountOpen() ? 'page' : null"
+      class="qb-mobile-nav-item flex h-14 min-h-12 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[var(--qb-muted)]">
       <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="8" r="4" />
@@ -266,7 +275,11 @@
     </button>
     } @else {
     <a routerLink="/login"
-      class="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold !text-[var(--qb-muted)] transition hover:bg-[var(--qb-surface-muted)] hover:!text-[var(--qb-primary)]">
+      routerLinkActive="qb-mobile-nav-item--active"
+      #rlaAccount="routerLinkActive"
+      [attr.aria-current]="rlaAccount.isActive ? 'page' : null"
+      aria-label="Sign in"
+      class="qb-mobile-nav-item flex h-14 min-h-12 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[var(--qb-muted)]">
       <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="8" r="4" />

@@ -5,6 +5,8 @@ import { CategorySectionComponent } from
   '../../components/category-section/category-section';
 import { ProductShelfComponent } from
   '../../components/product-shelf/product-shelf';
+import { ShopDiscoveryComponent } from
+  '../../components/shop-discovery/shop-discovery';
 
 @Component({
   selector: 'app-customer-home',
@@ -12,6 +14,7 @@ import { ProductShelfComponent } from
   imports: [
     RouterLink,
     CategorySectionComponent,
+    ShopDiscoveryComponent,
     ProductShelfComponent,
   ],
   templateUrl: './home.html',

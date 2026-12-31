@@ -5,15 +5,20 @@ import { Component, Input } from '@angular/core';
   standalone: true,
   template: `
     <div
-      class="flex items-center justify-center gap-3 py-10 text-sm font-medium text-[var(--qb-muted)]"
+      class="qb-content-enter py-10"
       role="status"
       aria-live="polite"
     >
-      <span
-        class="size-5 animate-spin rounded-full border-2 border-[var(--qb-border)] border-t-[var(--qb-green)]"
-        aria-hidden="true"
-      ></span>
-      <span>{{ message }}</span>
+      <div class="rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5">
+        <div class="mb-5 flex items-center gap-3">
+          <span class="qb-skeleton size-10 shrink-0 rounded-xl" aria-hidden="true"></span>
+          <div class="flex-1 space-y-2">
+            <span class="qb-skeleton block h-4 w-36 max-w-[60%] rounded" aria-hidden="true"></span>
+            <span class="qb-skeleton block h-3 w-52 max-w-[80%] rounded" aria-hidden="true"></span>
+          </div>
+        </div>
+        <span class="sr-only">{{ message }}</span>
+      </div>
     </div>
   `,
 })

@@ -9,6 +9,7 @@ import {
 
 import { AuthService } from '../../features/auth/services/auth.service';
 import { DeliveryGpsService } from '../../features/delivery/services/delivery-gps.service';
+import { QbTabPillDirective } from '../../shared/directives/qb-tab-pill.directive';
 
 @Component({
   selector: 'app-delivery-partner-layout',
@@ -17,6 +18,7 @@ import { DeliveryGpsService } from '../../features/delivery/services/delivery-gp
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
+    QbTabPillDirective,
   ],
   templateUrl: './delivery-partner-layout.html',
 })

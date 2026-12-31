@@ -322,12 +322,13 @@
           <button
             type="submit"
             [disabled]="isLoading()"
-            class="flex h-12 w-full items-center justify-center rounded-xl bg-[#168B45] px-5 text-base font-bold !text-white shadow-sm transition hover:bg-[#116F37] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+            [attr.aria-busy]="isLoading()"
+            class="qb-liquid-button flex h-12 w-full items-center justify-center rounded-xl bg-[#168B45] px-5 text-base font-bold !text-white shadow-sm transition hover:bg-[#116F37] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
           >
             @if (isLoading()) {
-              Signing in...
+              <span class="relative z-[2]">Signing in...</span>
             } @else {
-              Sign in to QuickBazaar
+              <span class="relative z-[2]">Sign in to QuickBazaar</span>
             }
           </button>
 

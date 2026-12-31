@@ -7,11 +7,12 @@ import { AuthService } from '../../../../auth/services/auth.service';
 import { Product } from '../../../products/models/product.model';
 import { CustomerCartService } from '../../../cart/services/customer-cart.service';
 import { QuantityStepperComponent } from '../quantity-stepper/quantity-stepper';
+import { QbVelocityTiltDirective } from '../../../../../shared/directives/qb-velocity-tilt.directive';
 
 @Component({
   selector: 'app-product-card',
   standalone: true,
-  imports: [CurrencyPipe, RouterLink, QuantityStepperComponent],
+  imports: [CurrencyPipe, RouterLink, QuantityStepperComponent, QbVelocityTiltDirective],
   templateUrl: './product-card.html',
 })
 export class ProductCardComponent {

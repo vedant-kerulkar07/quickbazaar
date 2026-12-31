@@ -48,16 +48,16 @@
     @if (isLoading()) {
       <section class="rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface)] p-5 shadow-sm sm:p-7">
         <div class="mb-6 flex items-center gap-3">
-          <span class="size-10 animate-pulse rounded-xl bg-[var(--qb-surface-muted)]"></span>
+          <span class="qb-skeleton size-10 rounded-xl"></span>
           <div class="flex-1 space-y-2">
-            <div class="h-4 w-36 animate-pulse rounded bg-[var(--qb-surface-muted)]"></div>
-            <div class="h-3 w-52 max-w-full animate-pulse rounded bg-[var(--qb-surface-muted)]"></div>
+            <div class="qb-skeleton h-4 w-36 rounded"></div>
+            <div class="qb-skeleton h-3 w-52 max-w-full rounded"></div>
           </div>
         </div>
 
         <div class="space-y-4">
           @for (item of [1, 2, 3]; track item) {
-            <div class="animate-pulse rounded-2xl border border-[var(--qb-border)] p-4 sm:p-5">
+            <div class="qb-skeleton rounded-2xl border border-[var(--qb-border)] p-4 sm:p-5">
               <div class="flex items-center justify-between gap-4">
                 <div class="space-y-2">
                   <div class="h-4 w-32 rounded bg-[var(--qb-surface-muted)]"></div>

@@ -1,4 +1,4 @@
-<article
+<article qbVelocityTilt
   class="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--qb-border)] bg-[var(--qb-surface)] shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
   <a [routerLink]="['/customer/product', product.product_id]" class="block min-w-0"
     [attr.aria-label]="'View ' + product.product_name + ' details'">
@@ -64,7 +64,8 @@
     <!-- Add to cart button -->
     <button type="button" (click)="addToCart()" [disabled]="isAdding() || product.stock_quantity <= 0"
       [attr.aria-label]="'Add ' + product.product_name + ' to cart'"
-      class="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#123B32] bg-[#123B32] px-3 text-sm font-bold !text-white shadow-sm transition hover:border-[#0D2B25] hover:bg-[#0D2B25] active:scale-[0.98] disabled:cursor-not-allowed disabled:border-gray-400 disabled:bg-gray-400 disabled:!text-white disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E97C4B] focus-visible:ring-offset-2">
+      [attr.aria-busy]="isAdding()"
+      class="qb-liquid-button mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#123B32] bg-[#123B32] px-3 text-sm font-bold !text-white shadow-sm transition hover:border-[#0D2B25] hover:bg-[#0D2B25] active:scale-[0.98] disabled:cursor-not-allowed disabled:border-gray-400 disabled:bg-gray-400 disabled:!text-white disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E97C4B] focus-visible:ring-offset-2">
       @if (isAdding()) {
       <span class="size-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white"
         aria-hidden="true"></span>
