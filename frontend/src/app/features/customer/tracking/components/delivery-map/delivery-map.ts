@@ -75,7 +75,7 @@ export const getDeliveryMapMarkers = (
   selector: 'app-delivery-map',
   standalone: true,
   template: `
-    @if (tileUrl) {
+    @if (tileUrl && !mapInitializationError()) {
       <div class="qb-delivery-map relative isolate h-[min(64dvh,760px)] min-h-[360px] w-full overflow-hidden rounded-3xl border border-[#DCE4D8] bg-[#E9EEE5] shadow-[0_16px_40px_rgba(18,59,50,0.12)] lg:min-h-[520px]">
         <div
           #mapElement
@@ -165,6 +165,13 @@ export const getDeliveryMapMarkers = (
           }
         </div>
       </div>
+    } @else if (mapInitializationError()) {
+      <div class="flex min-h-[360px] w-full items-center justify-center rounded-3xl border border-red-200 bg-red-50 p-6 text-center">
+        <div>
+          <p class="font-bold text-red-950">The delivery map could not be initialized</p>
+          <p class="mt-2 text-sm text-red-900">{{ mapInitializationError() }}</p>
+        </div>
+      </div>
     } @else {
       <div class="flex min-h-[360px] w-full items-center justify-center rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface-muted)] p-6 text-center">
         <div>
@@ -194,6 +201,7 @@ export class DeliveryMapComponent implements AfterViewInit, OnChanges, OnDestroy
   readonly tileConfigurationError = API_CONFIG.mapTileConfigurationError;
   readonly tileLoadError = signal(false);
   readonly usingFallbackTiles = signal(false);
+  readonly mapInitializationError = signal('');
   readonly routeStatus = signal<DeliveryMapRouteStatus>('unavailable');
   readonly routeDistanceMeters = signal<number | null>(null);
 
@@ -271,10 +279,18 @@ export class DeliveryMapComponent implements AfterViewInit, OnChanges, OnDestroy
 
   private async updateMap(): Promise<void> {
     if (this.destroyed) return;
-    if (!this.mapReady) {
-      this.mapReady = this.initializeMap();
+    try {
+      if (!this.mapReady) {
+        this.mapReady = this.initializeMap();
+      }
+      await this.mapReady;
+    } catch {
+      this.mapReady = null;
+      this.mapInitializationError.set(
+        'The map library could not be loaded. Refresh the page to try again.'
+      );
+      return;
     }
-    await this.mapReady;
     if (!this.map) {
       this.mapReady = null;
       return;

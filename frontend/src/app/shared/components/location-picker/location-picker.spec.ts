@@ -21,6 +21,12 @@ const leafletMocks = vi.hoisted(() => {
 
 vi.mock('leaflet', () => ({
   map: () => leafletMocks.map,
+  latLng: (latitude: number, longitude: number) => ({ lat: latitude, lng: longitude }),
+  divIcon: (options: unknown) => options,
+  marker: vi.fn(() => ({
+    addTo: vi.fn(() => leafletMocks.map),
+    on: vi.fn(),
+  })),
   tileLayer: (url: string) => {
     const handlers: Record<string, () => void> = {};
     const layer = {
