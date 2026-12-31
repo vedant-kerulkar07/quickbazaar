@@ -1,9 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "express",
-  "builds": [
-    { "src": "src/app.js", "use": "@vercel/node" }
-  ],
   "functions": {
     "src/app.js": {
       "maxDuration": 300
