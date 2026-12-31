@@ -17,6 +17,7 @@ import {
   DeliveryRoutingService,
   RoadRoute,
 } from '../../services/delivery-routing.service';
+import * as L from 'leaflet';
 
 export interface DeliveryMapCoordinate {
   latitude: number;
@@ -170,6 +171,9 @@ export const getDeliveryMapMarkers = (
         <div>
           <p class="font-bold text-red-950">The delivery map could not be initialized</p>
           <p class="mt-2 text-sm text-red-900">{{ mapInitializationError() }}</p>
+          <button type="button" class="mt-3 rounded-lg border border-red-300 bg-white px-3 py-2 font-semibold text-red-950" (click)="retryMap()">
+            Retry map
+          </button>
         </div>
       </div>
     } @else {
@@ -246,6 +250,12 @@ export class DeliveryMapComponent implements AfterViewInit, OnChanges, OnDestroy
     this.map = null;
   }
 
+  retryMap(): void {
+    this.mapInitializationError.set('');
+    this.mapReady = null;
+    void this.updateMap();
+  }
+
   recenter(): void {
     if (!this.map) return;
     const partner = this.coordinates(this.latitude, this.longitude);
@@ -284,7 +294,18 @@ export class DeliveryMapComponent implements AfterViewInit, OnChanges, OnDestroy
         this.mapReady = this.initializeMap();
       }
       await this.mapReady;
-    } catch {
+    } catch (error: unknown) {
+      const element = this.mapElement?.nativeElement;
+      const rect = element?.getBoundingClientRect();
+      console.error('[QuickBazaar delivery map initialization failed]', {
+        stage: 'Map initialization',
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        containerAvailable: Boolean(element?.isConnected),
+        containerWidth: rect?.width ?? 0,
+        containerHeight: rect?.height ?? 0,
+        leafletAvailable: typeof L?.map === 'function',
+      });
       this.mapReady = null;
       this.mapInitializationError.set(
         'The map library could not be loaded. Refresh the page to try again.'
@@ -297,7 +318,6 @@ export class DeliveryMapComponent implements AfterViewInit, OnChanges, OnDestroy
     }
     if (this.destroyed || !this.map || !this.mapElement?.nativeElement.isConnected) return;
 
-    const L = await import('leaflet');
     const map = this.map;
     const partner = this.coordinates(this.latitude, this.longitude);
     const shop = this.coordinates(this.shopLatitude, this.shopLongitude);
@@ -350,18 +370,65 @@ export class DeliveryMapComponent implements AfterViewInit, OnChanges, OnDestroy
   }
 
   private async initializeMap(): Promise<void> {
-    const L = await import('leaflet');
-    this.leafletReference = L;
-    if (this.destroyed) return;
-    await Promise.resolve();
-    const element = this.mapElement?.nativeElement;
-    if (!element) return;
+    let stage = 'Leaflet availability';
+    let element: HTMLDivElement | null | undefined;
 
-    this.map = L.map(element, { zoomControl: false, scrollWheelZoom: false });
-    this.addTileLayer(L, this.tileUrl);
-    if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize());
-      this.resizeObserver.observe(element);
+    console.info('[QuickBazaar delivery map] initializing', {
+      stage,
+      leafletAvailable: typeof L?.map === 'function',
+    });
+
+    try {
+      this.leafletReference = L;
+      if (this.destroyed) return;
+      if (typeof L?.map !== 'function') {
+        throw new Error('Leaflet export does not provide map().');
+      }
+      await Promise.resolve();
+      stage = 'Container validation';
+      console.info('[QuickBazaar delivery map] stage', { stage });
+      element = this.mapElement?.nativeElement;
+      if (!element) {
+        throw new Error('Map container is unavailable after Angular view initialization.');
+      }
+      const rect = element.getBoundingClientRect();
+      console.info('[QuickBazaar delivery map] container', {
+        stage,
+        connected: element.isConnected,
+        width: rect.width,
+        height: rect.height,
+      });
+      if (this.map) {
+        this.map.invalidateSize();
+        console.info('[QuickBazaar delivery map] reused existing instance');
+        return;
+      }
+
+      stage = 'Leaflet map creation';
+      console.info('[QuickBazaar delivery map] stage', { stage });
+      this.map = L.map(element, { zoomControl: false, scrollWheelZoom: false });
+      stage = 'Tile layer initialization';
+      console.info('[QuickBazaar delivery map] stage', { stage });
+      this.addTileLayer(L, this.tileUrl);
+      stage = 'Resize observer initialization';
+      console.info('[QuickBazaar delivery map] stage', { stage });
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize());
+        this.resizeObserver.observe(element);
+      }
+      console.info('[QuickBazaar delivery map] initialized');
+    } catch (error: unknown) {
+      const rect = element?.getBoundingClientRect();
+      console.error('[QuickBazaar delivery map initialization failed]', {
+        stage,
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        containerAvailable: Boolean(element?.isConnected),
+        containerWidth: rect?.width ?? 0,
+        containerHeight: rect?.height ?? 0,
+        leafletAvailable: typeof L?.map === 'function',
+      });
+      throw error;
     }
   }
 
@@ -574,7 +641,6 @@ export class DeliveryMapComponent implements AfterViewInit, OnChanges, OnDestroy
 
   private async renderRouteLine(): Promise<void> {
     if (!this.map || this.destroyed) return;
-    const L = await import('leaflet');
     if (!this.map || this.destroyed) return;
     if (
       this.routeStatus() === 'loading' ||
