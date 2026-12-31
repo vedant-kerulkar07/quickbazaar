@@ -10,6 +10,9 @@ import {
 } from "../models/productModel.js";
 import { createProductRevisionHash } from "../utils/productRevision.js";
 import { isAllowedProductImage } from "../utils/productImage.js";
+import {
+    publishCommittedOutboxEvents
+} from "./backgroundJobOutboxService.js";
 
 // ======================================
 // SERVICE ERROR HELPER
@@ -156,10 +159,15 @@ export const createOwnerProductService = async (ownerId, data) => {
 
     const productData = validateProductData(data);
 
-    return await createProduct(ownerId, {
+    const productId = await createProduct(ownerId, {
         ...productData,
         shop_id
     });
+    await publishCommittedOutboxEvents(
+        "product_verification",
+        productId
+    );
+    return productId;
 };
 
 // ======================================
@@ -252,6 +260,12 @@ export const updateOwnerProductService = async (
     }
 
     const result = await updateProduct(id, ownerId, productData);
+    if (verificationRestarted) {
+        await publishCommittedOutboxEvents(
+            "product_verification",
+            id
+        );
+    }
     return {
         ...result,
         verification_restarted: verificationRestarted,

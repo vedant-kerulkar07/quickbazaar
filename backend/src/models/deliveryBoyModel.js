@@ -269,15 +269,144 @@ export const updateDeliveryBoyAvailability = async (
     return result.affectedRows > 0;
 };
 
-export const getActiveDeliveryCount = async (deliveryBoyId) => {
-    const [rows] = await pool.execute(
-        `SELECT COUNT(*) AS active_count
-         FROM shop_orders
-         WHERE delivery_boy_id = ?
-         AND delivery_status IN ('assigned', 'accepted', 'picked_up', 'in_transit')`,
-        [deliveryBoyId]
-    );
-    return Number(rows[0]?.active_count || 0);
+export const updateDeliveryBoyAvailabilityOfflineIfNoActiveDelivery = async (
+    deliveryBoyId
+) => {
+    const connection = await pool.getConnection();
+
+    try {
+        await connection.beginTransaction();
+
+        const [profiles] = await connection.execute(
+            `SELECT delivery_boy_id
+             FROM delivery_boy_profiles
+             WHERE delivery_boy_id = ?
+             FOR UPDATE`,
+            [deliveryBoyId]
+        );
+        if (profiles.length === 0) {
+            throw new Error("DELIVERY_BOY_PROFILE_NOT_FOUND");
+        }
+
+        const [activeOrders] = await connection.execute(
+            `SELECT id
+             FROM shop_orders
+             WHERE delivery_boy_id = ?
+               AND delivery_status IN (
+                    'assigned', 'accepted', 'picked_up', 'in_transit'
+               )
+             LIMIT 1`,
+            [deliveryBoyId]
+        );
+        if (activeOrders.length > 0) {
+            throw new Error("ACTIVE_DELIVERY_EXISTS");
+        }
+
+        await connection.execute(
+            `UPDATE delivery_boy_profiles
+             SET is_available = 0
+             WHERE delivery_boy_id = ?`,
+            [deliveryBoyId]
+        );
+
+        await connection.commit();
+        return true;
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
+};
+
+export const updateDeliveryBoyAvailabilityWithLocation = async (
+    deliveryBoyId,
+    latitude,
+    longitude,
+    locationTimestamp = null
+) => {
+    const connection = await pool.getConnection();
+
+    try {
+        await connection.beginTransaction();
+
+        const [users] = await connection.execute(
+            `SELECT
+                u.id,
+                dp.current_latitude,
+                dp.current_longitude,
+                dp.location_updated_at
+             FROM users u
+             INNER JOIN delivery_boy_profiles dp
+                ON dp.delivery_boy_id = u.id
+             WHERE u.id = ?
+               AND u.role = 'delivery_boy'
+               AND u.status = 'active'
+               AND u.email_verified = 1
+             LIMIT 1
+             FOR UPDATE`,
+            [deliveryBoyId]
+        );
+
+        if (users.length === 0) {
+            throw new Error("DELIVERY_BOY_NOT_ACTIVE");
+        }
+
+        const latestLocation = users[0].location_updated_at
+            ? new Date(users[0].location_updated_at).getTime()
+            : Number.NaN;
+        if (
+            locationTimestamp &&
+            Number.isFinite(latestLocation) &&
+            locationTimestamp.getTime() < latestLocation
+        ) {
+            throw new Error("OUT_OF_ORDER_GPS_TIMESTAMP");
+        }
+
+        await connection.execute(
+            `UPDATE delivery_boy_profiles
+             SET current_latitude = ?,
+                 current_longitude = ?,
+                 location_updated_at = COALESCE(?, CURRENT_TIMESTAMP),
+                 is_available = 1
+             WHERE delivery_boy_id = ?`,
+            [latitude, longitude, locationTimestamp, deliveryBoyId]
+        );
+
+        const [activeOrders] = await connection.execute(
+            `SELECT id
+             FROM shop_orders
+             WHERE delivery_boy_id = ?
+               AND delivery_status IN (
+                    'assigned', 'accepted', 'picked_up', 'in_transit'
+               )
+             ORDER BY id DESC
+             LIMIT 1`,
+            [deliveryBoyId]
+        );
+        await connection.execute(
+            `INSERT INTO delivery_boy_location_history (
+                delivery_boy_id,
+                shop_order_id,
+                latitude,
+                longitude
+             ) VALUES (?, ?, ?, ?)`,
+            [
+                deliveryBoyId,
+                activeOrders[0]?.id || null,
+                latitude,
+                longitude
+            ]
+        );
+
+        await connection.commit();
+        return true;
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
 };
 
 // ======================================

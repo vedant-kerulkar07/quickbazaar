@@ -2,6 +2,7 @@ import cron from "node-cron";
 import crypto from "node:crypto";
 import pool from "../config/database.js";
 import { analyzeProductWithGroq } from "../services/groqProductAnalysisService.js";
+import { getGroqConfig } from "../config/groqConfig.js";
 import { evaluateProductVerificationPolicy } from "../utils/productVerificationRules.js";
 import {
     getProductForVerification,
@@ -16,8 +17,14 @@ const getIntervalSeconds = () => Math.min(
 );
 
 const getLeaseSeconds = () => Math.min(
-    Math.max(Number.parseInt(process.env.AI_PRODUCT_JOB_LEASE_SECONDS || "90", 10) || 90, 30),
+    Math.max(Number.parseInt(process.env.AI_PRODUCT_JOB_LEASE_SECONDS || "180", 10) || 180, 30),
     900
+);
+const EXPIRED_LEASE_RECOVERY_BATCH_SIZE = 25;
+
+export const getProductVerificationLeaseSeconds = () => Math.max(
+    getLeaseSeconds(),
+    Math.ceil(getGroqConfig().timeoutMs / 1000) + 40
 );
 
 const getBackoffMs = (attemptCount) =>
@@ -28,8 +35,15 @@ const sanitizeError = (error) => {
     return message.slice(0, 500);
 };
 
-const getErrorCode = (error) => {
+export const getProductVerificationErrorCode = (error) => {
     const message = sanitizeError(error);
+    if (
+        error?.name === "APIConnectionTimeoutError" ||
+        error?.name === "AbortError" ||
+        error?.code === "ETIMEDOUT"
+    ) {
+        return "GROQ_TIMEOUT";
+    }
     if (error?.status === 429) return "GROQ_RATE_LIMIT";
     if (error?.status >= 500) return "GROQ_SERVER_ERROR";
     if (message.includes("429")) return "GROQ_RATE_LIMIT";
@@ -82,6 +96,8 @@ const recoverExpiredLeases = async (connection) => {
          WHERE job_status = 'processing'
            AND lease_until IS NOT NULL
            AND lease_until < CURRENT_TIMESTAMP
+         ORDER BY lease_until ASC, id ASC
+         LIMIT ${EXPIRED_LEASE_RECOVERY_BATCH_SIZE}
          FOR UPDATE`
     );
 
@@ -164,24 +180,50 @@ const recoverExpiredLeases = async (connection) => {
             ]
         );
     }
+
+    return expiredJobs.length;
 };
 
-export const claimNextProductVerificationJob = async () => {
+export const recoverExpiredProductVerificationLeases = async () => {
+    const connection = await pool.getConnection();
+    try {
+        await connection.beginTransaction();
+        const recovered = await recoverExpiredLeases(connection);
+        await connection.commit();
+        return recovered;
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
+};
+
+export const claimNextProductVerificationJob = async (jobId = null) => {
     const connection = await pool.getConnection();
     try {
         await connection.beginTransaction();
         await recoverExpiredLeases(connection);
 
+        const normalizedJobId = jobId === null ? null : Number(jobId);
+        if (
+            normalizedJobId !== null &&
+            (!Number.isSafeInteger(normalizedJobId) || normalizedJobId < 1)
+        ) {
+            throw new Error("INVALID_PRODUCT_VERIFICATION_JOB_ID");
+        }
+        const jobFilter = normalizedJobId === null ? "" : "AND id = ?";
         const [rows] = await connection.execute(
             `SELECT *
              FROM product_verification_jobs
              WHERE job_status IN ('pending', 'retrying')
                AND next_attempt_at <= CURRENT_TIMESTAMP
                AND attempt_count < max_attempts
+               ${jobFilter}
              ORDER BY priority ASC, next_attempt_at ASC, id ASC
              LIMIT 1
              FOR UPDATE`,
-            []
+            normalizedJobId === null ? [] : [normalizedJobId]
         );
 
         if (!rows.length) {
@@ -205,7 +247,7 @@ export const claimNextProductVerificationJob = async () => {
                  lease_until = DATE_ADD(CURRENT_TIMESTAMP, INTERVAL ? SECOND),
                  updated_at = CURRENT_TIMESTAMP
              WHERE id = ?`,
-            [instanceId, lockToken, getLeaseSeconds(), job.id]
+            [instanceId, lockToken, getProductVerificationLeaseSeconds(), job.id]
         );
         await connection.execute(
             `UPDATE product_verifications
@@ -506,8 +548,8 @@ export const completeProductVerificationJob = async (job, outcome) => {
     }
 };
 
-export const processNextProductVerification = async () => {
-    const job = await claimNextProductVerificationJob();
+export const processNextProductVerification = async (jobId = null) => {
+    const job = await claimNextProductVerificationJob(jobId);
     if (!job) return { processed: false };
 
     const product = await getProductForVerification(job.product_id);
@@ -605,7 +647,7 @@ export const processNextProductVerification = async () => {
             snapshot: product
         });
     } catch (error) {
-        const errorCode = getErrorCode(error);
+        const errorCode = getProductVerificationErrorCode(error);
         if (errorCode.startsWith("IMAGE_")) {
             const syntheticResult = {
                 overall_score: 0,
@@ -668,6 +710,25 @@ export const processNextProductVerification = async () => {
     }
 
     return { processed: true };
+};
+
+export const processProductVerificationBatch = async (maxJobs = 1) => {
+    const limit = Math.min(
+        Math.max(Number.parseInt(maxJobs, 10) || 1, 1),
+        20
+    );
+    let processed = 0;
+
+    for (let index = 0; index < limit; index += 1) {
+        const result = await processNextProductVerification();
+        if (!result.processed) break;
+        processed += 1;
+    }
+
+    return {
+        processed,
+        remaining: processed === limit
+    };
 };
 
 export const startProductVerificationJob = () => {

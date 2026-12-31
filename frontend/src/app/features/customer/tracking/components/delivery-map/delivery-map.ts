@@ -11,6 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { API_CONFIG } from '../../../../../core/config/api.config';
 
 import {
   DeliveryRoutingService,
@@ -135,6 +136,21 @@ export const getDeliveryMapMarkers = (
           </div>
         </div>
 
+        @if (tileConfigurationError || tileLoadError() || usingFallbackTiles()) {
+          <div
+            class="pointer-events-none absolute inset-x-16 top-20 z-[500] mx-auto w-fit max-w-[calc(100%-2rem)] rounded-xl border border-amber-200 bg-amber-50/95 px-4 py-2 text-center text-xs font-semibold text-amber-900 shadow-lg sm:text-sm"
+            role="status"
+            aria-live="polite">
+            @if (tileConfigurationError) {
+              {{ tileConfigurationError }}
+            } @else if (usingFallbackTiles() && !tileLoadError()) {
+              Map provider unavailable; switched to OpenStreetMap tiles.
+            } @else {
+              Map tiles are unavailable. Delivery locations and route data remain available.
+            }
+          </div>
+        }
+
         <div class="pointer-events-none absolute inset-x-3 bottom-3 z-[500] flex flex-wrap gap-2 sm:inset-x-4 sm:bottom-4">
           @if (mode === 'partner') {
             <span class="map-legend-chip"><span class="map-legend-dot map-legend-dot--partner"></span> Your GPS</span>
@@ -152,8 +168,8 @@ export const getDeliveryMapMarkers = (
     } @else {
       <div class="flex min-h-[360px] w-full items-center justify-center rounded-3xl border border-[var(--qb-border)] bg-[var(--qb-surface-muted)] p-6 text-center">
         <div>
-          <p class="font-bold text-[var(--qb-ink)]">Interactive map is not configured</p>
-          <p class="mt-2 text-sm text-[var(--qb-muted)]">Set QUICKBAZAAR_MAP_TILE_URL at runtime to enable the map.</p>
+          <p class="font-bold text-[var(--qb-ink)]">Interactive map could not be initialized</p>
+          <p class="mt-2 text-sm text-[var(--qb-muted)]">Refresh the page to try again.</p>
         </div>
       </div>
     }
@@ -174,9 +190,10 @@ export class DeliveryMapComponent implements AfterViewInit, OnChanges, OnDestroy
   @Input() mode: DeliveryMapMode = 'customer';
   @Input() showAllStops = false;
 
-  readonly tileUrl = (
-    globalThis as typeof globalThis & { QUICKBAZAAR_MAP_TILE_URL?: string }
-  ).QUICKBAZAAR_MAP_TILE_URL || '';
+  readonly tileUrl = API_CONFIG.mapTileUrl;
+  readonly tileConfigurationError = API_CONFIG.mapTileConfigurationError;
+  readonly tileLoadError = signal(false);
+  readonly usingFallbackTiles = signal(false);
   readonly routeStatus = signal<DeliveryMapRouteStatus>('unavailable');
   readonly routeDistanceMeters = signal<number | null>(null);
 
@@ -199,6 +216,7 @@ export class DeliveryMapComponent implements AfterViewInit, OnChanges, OnDestroy
   private lastRouteOrigin: DeliveryMapCoordinate | null = null;
   private lastRouteRequestAt = 0;
   private leafletReference: typeof import('leaflet') | null = null;
+  private tileLayer: import('leaflet').TileLayer | null = null;
 
   ngAfterViewInit(): void {
     if (this.tileUrl) void this.updateMap();
@@ -324,14 +342,45 @@ export class DeliveryMapComponent implements AfterViewInit, OnChanges, OnDestroy
     if (!element) return;
 
     this.map = L.map(element, { zoomControl: false, scrollWheelZoom: false });
-    L.tileLayer(this.tileUrl, {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(this.map);
+    this.addTileLayer(L, this.tileUrl);
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize());
       this.resizeObserver.observe(element);
     }
+  }
+
+  private addTileLayer(
+    L: typeof import('leaflet'),
+    url: string
+  ): void {
+    if (!this.map) return;
+    const tiles = L.tileLayer(url, {
+      maxZoom: 19,
+      attribution: url === API_CONFIG.mapTileFallbackUrl
+        ? API_CONFIG.mapTileFallbackAttribution
+        : API_CONFIG.mapTileAttribution,
+    });
+    this.tileLayer = tiles;
+    tiles.on('tileerror', () => {
+      if (this.destroyed || this.tileLayer !== tiles) return;
+      if (
+        !this.usingFallbackTiles() &&
+        this.tileUrl !== API_CONFIG.mapTileFallbackUrl
+      ) {
+        this.usingFallbackTiles.set(true);
+        this.tileLoadError.set(false);
+        this.map?.removeLayer(tiles);
+        this.addTileLayer(L, API_CONFIG.mapTileFallbackUrl);
+        return;
+      }
+      this.tileLoadError.set(true);
+    });
+    tiles.on('tileload', () => {
+      if (!this.destroyed && this.tileLayer === tiles) {
+        this.tileLoadError.set(false);
+      }
+    });
+    tiles.addTo(this.map);
   }
 
   private updatePartnerMarker(

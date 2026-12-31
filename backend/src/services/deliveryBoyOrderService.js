@@ -9,6 +9,9 @@ import {
     markDeliveryOrderAsFailed,
     rejectDeliveryBoyOrder
 } from "../models/deliveryBoyOrderModel.js";
+import {
+    publishCommittedOutboxEvents
+} from "./backgroundJobOutboxService.js";
 
 // ======================================
 // VALIDATE POSITIVE INTEGER
@@ -171,11 +174,19 @@ export const markDeliveryOrderAsFailedService = async (
         throw new Error("FAILURE_REASON_TOO_LONG");
     }
 
-    return await markDeliveryOrderAsFailed(
+    const result = await markDeliveryOrderAsFailed(
         deliveryBoyId,
         shopOrderId,
         failureReason.trim()
     );
+    if (result) {
+        await publishCommittedOutboxEvents(
+            "delivery_assignment",
+            shopOrderId,
+            null
+        );
+    }
+    return result;
 };
 
 export const rejectDeliveryBoyOrderService = async (
@@ -197,9 +208,17 @@ export const rejectDeliveryBoyOrderService = async (
             throw new Error("REJECTION_REASON_TOO_LONG");
         }
     }
-    return await rejectDeliveryBoyOrder(
+    const result = await rejectDeliveryBoyOrder(
         deliveryBoyId,
         shopOrderId,
         typeof reason === "string" ? reason.trim() : null
     );
+    if (result) {
+        await publishCommittedOutboxEvents(
+            "delivery_assignment",
+            shopOrderId,
+            null
+        );
+    }
+    return result;
 };

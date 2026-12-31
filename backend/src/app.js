@@ -38,6 +38,8 @@ import paymentRoutes from "./routes/paymentRoutes.js";
 import paymentWebhookRoutes from "./routes/paymentWebhookRoutes.js";
 import customerRefundRoutes from "./routes/customerRefundRoutes.js";
 import customerNotificationRoutes from "./routes/customerNotificationRoutes.js";
+import internalWorkerRoutes from "./routes/internalWorkerRoutes.js";
+import qstashWorkerRoutes from "./routes/qstashWorkerRoutes.js";
 
 const app = express();
 
@@ -50,13 +52,11 @@ app.use(helmet({
 // CORS CONFIGURATION
 // ======================================
 
-const allowedOrigins = (
-    process.env.FRONTEND_URLS ||
-    process.env.FRONTEND_URL ||
-    ""
-)
-    .split(",")
-    .map((origin) => origin.trim())
+const allowedOrigins = [
+    process.env.FRONTEND_URL,
+    ...(process.env.FRONTEND_URLS || "").split(",")
+]
+    .map((origin) => origin?.trim())
     .filter(Boolean);
 
 app.use(
@@ -66,9 +66,7 @@ app.use(
                 return callback(null, true);
             }
 
-            return callback(
-                new Error("Origin not allowed by CORS")
-            );
+            return callback(null, false);
         },
         credentials: true
     })
@@ -102,6 +100,8 @@ app.use("/api/webhooks", paymentWebhookRoutes);
 // ======================================
 // GLOBAL MIDDLEWARE
 // ======================================
+
+app.use("/api/internal/qstash", qstashWorkerRoutes);
 
 app.use(express.json({ limit: "256kb" }));
 app.use(cookieParser());
@@ -187,6 +187,7 @@ app.use("/api/inventory", inventoryRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/customer/refunds", customerRefundRoutes);
 app.use("/api/customer/notifications", customerNotificationRoutes);
+app.use("/api/internal", internalWorkerRoutes);
 
 app.use((error, req, res, next) => {
     if (res.headersSent) {

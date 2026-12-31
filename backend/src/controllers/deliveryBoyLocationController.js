@@ -108,35 +108,21 @@ export const updateMyDeliveryAvailability = async (req, res) => {
         }
 
         if (isAvailable) {
+            const hasGpsCoordinates =
+                req.body.latitude !== undefined ||
+                req.body.longitude !== undefined;
             await updateDeliveryBoyAvailabilityService(
                 req.user.user_id,
                 true,
-                {
-                    latitude: req.body.latitude,
-                    longitude: req.body.longitude
-                }
-            );
-
-            if (
-                req.body.latitude !== undefined &&
-                req.body.longitude !== undefined
-            ) {
-                try {
-                    await updateDeliveryBoyLocationService({
-                        deliveryBoyId: req.user.user_id,
+                hasGpsCoordinates
+                    ? {
                         latitude: req.body.latitude,
                         longitude: req.body.longitude,
                         accuracy: req.body.accuracy,
                         timestamp: req.body.timestamp
-                    });
-                } catch (error) {
-                    await updateDeliveryBoyAvailabilityService(
-                        req.user.user_id,
-                        false
-                    );
-                    throw error;
-                }
-            }
+                    }
+                    : null
+            );
         } else {
             await updateDeliveryBoyAvailabilityService(
                 req.user.user_id,
@@ -148,7 +134,7 @@ export const updateMyDeliveryAvailability = async (req, res) => {
             success: true,
             message: "Availability updated successfully",
             data: {
-                is_available: req.body.is_available ? 1 : 0
+                is_available: isAvailable ? 1 : 0
             }
         });
     } catch (error) {

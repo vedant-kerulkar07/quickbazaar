@@ -3,11 +3,7 @@ import {
     updateDeliveryBoyLocation
 } from "../models/deliveryBoyModel.js";
 
-// ======================================
-// UPDATE DELIVERY BOY LOCATION SERVICE
-// ======================================
-export const updateDeliveryBoyLocationService = async ({
-    deliveryBoyId,
+export const normalizeDeliveryBoyLocation = ({
     latitude,
     longitude,
     accuracy,
@@ -15,19 +11,6 @@ export const updateDeliveryBoyLocationService = async ({
 }) => {
     let locationTimestamp = null;
 
-    // ======================================
-    // VALIDATE DELIVERY BOY ID
-    // ======================================
-    if (
-        !Number.isInteger(Number(deliveryBoyId)) ||
-        Number(deliveryBoyId) <= 0
-    ) {
-        throw new Error("INVALID_DELIVERY_BOY_ID");
-    }
-
-    // ======================================
-    // VALIDATE LATITUDE
-    // ======================================
     if (
         latitude === undefined ||
         latitude === null ||
@@ -40,9 +23,6 @@ export const updateDeliveryBoyLocationService = async ({
         throw new Error("INVALID_LATITUDE");
     }
 
-    // ======================================
-    // VALIDATE LONGITUDE
-    // ======================================
     if (
         longitude === undefined ||
         longitude === null ||
@@ -55,25 +35,13 @@ export const updateDeliveryBoyLocationService = async ({
         throw new Error("INVALID_LONGITUDE");
     }
 
-    // ======================================
-    // VALIDATE GPS ACCURACY
-    // ======================================
-    // Accept low-accuracy GPS readings.
-    // Reject only invalid or negative accuracy values.
     if (accuracy !== undefined && accuracy !== null && accuracy !== "") {
         const parsedAccuracy = Number(accuracy);
-
-        if (
-            !Number.isFinite(parsedAccuracy) ||
-            parsedAccuracy < 0
-        ) {
+        if (!Number.isFinite(parsedAccuracy) || parsedAccuracy < 0) {
             throw new Error("INVALID_GPS_ACCURACY");
         }
     }
 
-    // ======================================
-    // VALIDATE GPS TIMESTAMP
-    // ======================================
     if (timestamp !== undefined && timestamp !== null && timestamp !== "") {
         const parsedTimestamp = typeof timestamp === "number"
             ? timestamp
@@ -88,24 +56,58 @@ export const updateDeliveryBoyLocationService = async ({
         const timestampMs = String(parsedTimestamp).length === 10
             ? parsedTimestamp * 1000
             : parsedTimestamp;
-
         const ageMs = Date.now() - timestampMs;
-
         if (ageMs > 2 * 60 * 1000 || ageMs < -30 * 1000) {
             throw new Error("STALE_GPS_TIMESTAMP");
         }
-
         locationTimestamp = new Date(timestampMs);
     }
+
+    return {
+        latitude: Number(latitude),
+        longitude: Number(longitude),
+        accuracy: accuracy !== undefined && accuracy !== null && accuracy !== ""
+            ? Number(accuracy)
+            : null,
+        locationTimestamp
+    };
+};
+
+// ======================================
+// UPDATE DELIVERY BOY LOCATION SERVICE
+// ======================================
+export const updateDeliveryBoyLocationService = async ({
+    deliveryBoyId,
+    latitude,
+    longitude,
+    accuracy,
+    timestamp
+}) => {
+    // ======================================
+    // VALIDATE DELIVERY BOY ID
+    // ======================================
+    if (
+        !Number.isInteger(Number(deliveryBoyId)) ||
+        Number(deliveryBoyId) <= 0
+    ) {
+        throw new Error("INVALID_DELIVERY_BOY_ID");
+    }
+
+    const location = normalizeDeliveryBoyLocation({
+        latitude,
+        longitude,
+        accuracy,
+        timestamp
+    });
 
     // ======================================
     // UPDATE DELIVERY BOY LOCATION
     // ======================================
     const updated = await updateDeliveryBoyLocation(
         Number(deliveryBoyId),
-        Number(latitude),
-        Number(longitude),
-        locationTimestamp
+        location.latitude,
+        location.longitude,
+        location.locationTimestamp
     );
 
     if (!updated) {
@@ -117,12 +119,10 @@ export const updateDeliveryBoyLocationService = async ({
     // ======================================
     return {
         delivery_boy_id: Number(deliveryBoyId),
-        latitude: Number(latitude),
-        longitude: Number(longitude),
-        timestamp: locationTimestamp?.toISOString() || null,
-        accuracy: accuracy !== undefined && accuracy !== null && accuracy !== ""
-            ? Number(accuracy)
-            : null,
+        latitude: location.latitude,
+        longitude: location.longitude,
+        timestamp: location.locationTimestamp?.toISOString() || null,
+        accuracy: location.accuracy,
         message: "Location updated successfully"
     };
 };

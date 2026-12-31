@@ -22,6 +22,9 @@ import {
     decideAdminProductVerification,
     retryAdminProductVerification
 } from "../models/adminModel.js";
+import {
+    publishCommittedOutboxEvents
+} from "./backgroundJobOutboxService.js";
 
 // ======================================
 // SERVICE ERROR HELPER
@@ -782,11 +785,16 @@ export const retryAdminProductVerificationService = async (
     const authenticatedAdminId = validateVerificationAdminId(adminId);
     const retryNote = validateAdminVerificationNote(note);
 
-    return runAdminVerificationModelAction(() =>
+    const result = await runAdminVerificationModelAction(() =>
         retryAdminProductVerification({
             productId: id,
             adminId: authenticatedAdminId,
             note: retryNote
         })
     );
+    await publishCommittedOutboxEvents(
+        "product_verification",
+        id
+    );
+    return result;
 };

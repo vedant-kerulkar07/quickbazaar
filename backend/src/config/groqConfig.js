@@ -5,10 +5,6 @@ export const getGroqConfig = () => ({
         Math.max(Number.parseInt(process.env.GROQ_TIMEOUT_MS || "30000", 10) || 30000, 5000),
         120000
     ),
-    maxRetries: Math.min(
-        Math.max(Number.parseInt(process.env.GROQ_MAX_RETRIES || "3", 10) || 3, 1),
-        5
-    ),
     approvalThreshold: (() => {
         const configured = Number.parseFloat(
             process.env.AI_AUTO_APPROVAL_THRESHOLD || "0.85"

@@ -76,9 +76,8 @@ export const autoAssignDeliveryBoyToOrder = async (
              )`
         );
 
-        // ======================================
-        // LOCK ORDER
-        // ======================================
+        // Read order details before locking. Candidate selection must happen
+        // first so both assignment and Go Offline can lock profile, then order.
         const [orderRows] = await connection.execute(
             `SELECT
                 so.id,
@@ -94,8 +93,7 @@ export const autoAssignDeliveryBoyToOrder = async (
              INNER JOIN shops s
                 ON so.shop_id = s.id
 
-             WHERE so.id = ?
-             FOR UPDATE`,
+             WHERE so.id = ?`,
             [shopOrderId]
         );
 
@@ -224,6 +222,26 @@ export const autoAssignDeliveryBoyToOrder = async (
             // ANOTHER TRANSACTION MAY HAVE CLAIMED THIS BOY
             if (profileRows.length === 0) {
                 continue;
+            }
+
+            const [lockedOrderRows] = await connection.execute(
+                `SELECT id, order_status, delivery_status, delivery_boy_id
+                 FROM shop_orders
+                 WHERE id = ?
+                 FOR UPDATE`,
+                [shopOrderId]
+            );
+            if (lockedOrderRows.length === 0) {
+                throw new Error("ORDER_NOT_FOUND");
+            }
+            const lockedOrder = lockedOrderRows[0];
+            if (
+                lockedOrder.order_status !== "ready_for_pickup" ||
+                !["pending", "failed"].includes(lockedOrder.delivery_status) ||
+                lockedOrder.delivery_boy_id !== null
+            ) {
+                await connection.rollback();
+                return null;
             }
 
             // ======================================

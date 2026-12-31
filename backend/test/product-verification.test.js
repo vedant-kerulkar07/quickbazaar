@@ -16,7 +16,9 @@ import {
 import { resetProductVerificationForRevision } from "../src/models/aiProductVerificationModel.js";
 import {
     claimNextProductVerificationJob,
-    completeProductVerificationJob
+    completeProductVerificationJob,
+    getProductVerificationErrorCode,
+    getProductVerificationLeaseSeconds
 } from "../src/jobs/productVerificationJob.js";
 
 const validAiResult = {
@@ -498,6 +500,39 @@ test("malformed AI output is rejected by backend validation", () => {
     );
 });
 
+test("Groq timeouts are retryable and product leases exceed the configured timeout", () => {
+    assert.equal(
+        getProductVerificationErrorCode({
+            name: "APIConnectionTimeoutError",
+            message: "Request timed out."
+        }),
+        "GROQ_TIMEOUT"
+    );
+    assert.equal(
+        getProductVerificationErrorCode({
+            name: "AbortError",
+            message: "Request aborted."
+        }),
+        "GROQ_TIMEOUT"
+    );
+
+    const originalGroqTimeout = process.env.GROQ_TIMEOUT_MS;
+    const originalLeaseSeconds = process.env.AI_PRODUCT_JOB_LEASE_SECONDS;
+    process.env.GROQ_TIMEOUT_MS = "120000";
+    process.env.AI_PRODUCT_JOB_LEASE_SECONDS = "90";
+    try {
+        assert.ok(getProductVerificationLeaseSeconds() >= 160);
+    } finally {
+        if (originalGroqTimeout === undefined) delete process.env.GROQ_TIMEOUT_MS;
+        else process.env.GROQ_TIMEOUT_MS = originalGroqTimeout;
+        if (originalLeaseSeconds === undefined) {
+            delete process.env.AI_PRODUCT_JOB_LEASE_SECONDS;
+        } else {
+            process.env.AI_PRODUCT_JOB_LEASE_SECONDS = originalLeaseSeconds;
+        }
+    }
+});
+
 test("product creation commits product, verification history, and queue atomically", async () => {
     const originalGetConnection = pool.getConnection;
     const statements = [];
@@ -553,9 +588,15 @@ test("product creation commits product, verification history, and queue atomical
         assert.ok(statements.some((sql) => String(sql).includes("INSERT INTO product_verifications")));
         assert.ok(statements.some((sql) => String(sql).includes("INSERT INTO product_verification_history")));
         assert.ok(statements.some((sql) => String(sql).includes("INSERT INTO product_verification_jobs")));
+        assert.ok(statements.some((sql) => String(sql).includes("INSERT INTO background_job_outbox")));
         assert.ok(statements.some((sql) =>
             String(sql).includes("verification_revision_hash = ?")
         ));
+        assert.ok(
+            statements.findIndex((sql) =>
+                String(sql).includes("INSERT INTO background_job_outbox")
+            ) < statements.indexOf("COMMIT")
+        );
         assert.equal(revisionHashes.length, 1);
         assert.equal(revisionNumbers[0], 1);
         assert.equal(revisionHashes[0], createProductRevisionHash({
@@ -620,6 +661,53 @@ test("product creation rolls back if verification job creation fails", async () 
     }
 });
 
+test("product creation rolls back if its outbox event cannot be inserted", async () => {
+    const originalGetConnection = pool.getConnection;
+    let rolledBack = false;
+
+    pool.getConnection = async () => ({
+        beginTransaction: async () => {},
+        commit: async () => {},
+        rollback: async () => {
+            rolledBack = true;
+        },
+        release: () => {},
+        execute: async (sql) => {
+            if (sql.includes("INSERT INTO products")) {
+                return [{ affectedRows: 1, insertId: 33 }, []];
+            }
+            if (sql.includes("SELECT id, revision_number")) {
+                return [[{ id: 43, revision_number: 1 }], []];
+            }
+            if (sql.includes("INSERT INTO background_job_outbox")) {
+                throw new Error("outbox insert failed");
+            }
+            return [{ affectedRows: 1 }, []];
+        }
+    });
+
+    try {
+        await assert.rejects(
+            createProduct(7, {
+                shop_id: 8,
+                category_id: 9,
+                product_name: "Basmati Rice",
+                slug: "basmati-rice",
+                description: "Rice",
+                price: 120,
+                discount_price: null,
+                stock_quantity: 3,
+                unit: "kg",
+                product_image: null
+            }),
+            /outbox insert failed/
+        );
+        assert.equal(rolledBack, true);
+    } finally {
+        pool.getConnection = originalGetConnection;
+    }
+});
+
 test("repeated identical submissions create new history revisions and reuse one job", async () => {
     let revisionNumber = 1;
     let jobUpdates = 0;
@@ -654,6 +742,9 @@ test("repeated identical submissions create new history revisions and reuse one 
             if (sql.includes("INSERT INTO product_verification_jobs")) {
                 jobInserts += 1;
                 return [{ insertId: 71 }, []];
+            }
+            if (sql.includes("INSERT INTO background_job_outbox")) {
+                return [{ insertId: 91 }, []];
             }
             throw new Error(`Unexpected SQL in test: ${sql}`);
         }
@@ -717,6 +808,9 @@ test("important product edit resets verification in the same transaction", async
             if (sql.includes("INSERT INTO product_verification_history")) {
                 assert.equal(values[2], 2);
                 return [{ insertId: 2 }, []];
+            }
+            if (sql.includes("INSERT INTO background_job_outbox")) {
+                return [{ insertId: 91 }, []];
             }
             return [{ affectedRows: 1 }, []];
         }
@@ -815,6 +909,7 @@ const createQueuePool = (state) => {
                 sql.includes("job_status = 'processing'") &&
                 sql.includes("lease_until <")
             ) {
+                state.recoveryQuery = sql;
                 return [state.expired ? [{ ...state.job }] : [], []];
             }
             if (sql.includes("job_status IN ('pending', 'retrying')")) {
@@ -867,6 +962,7 @@ const createQueuePool = (state) => {
 };
 
 const createQueueState = (overrides = {}) => ({
+    recoveryQuery: null,
     job: {
         id: 81,
         product_id: 31,
@@ -925,6 +1021,7 @@ test("expired queue leases retry below the limit and fail terminally at the limi
         assert.equal(retryState.job.job_status, "retrying");
         assert.equal(retryState.verification.verification_status, "PENDING_AI");
         assert.equal(retryState.historyCount, 1);
+        assert.match(retryState.recoveryQuery, /LIMIT 25\s+FOR UPDATE/);
     });
 
     const terminalState = createQueueState({

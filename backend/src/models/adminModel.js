@@ -1,6 +1,7 @@
 
 import pool from "../config/database.js";
 import { createProductRevisionSnapshot } from "../utils/productRevision.js";
+import { insertBackgroundJobOutboxEvent } from "./backgroundJobOutboxModel.js";
 
 const shopOwnerAssignmentJoin = `
     LEFT JOIN (
@@ -1402,6 +1403,12 @@ export const retryAdminProductVerification = async ({
         if (result.affectedRows !== 1) {
             throw new Error("ADMIN_DECISION_CONFLICT");
         }
+
+        await insertBackgroundJobOutboxEvent(connection, {
+            eventType: "product_verification",
+            aggregateId: productId,
+            aggregateVersion: verification.revision_number
+        });
 
         await connection.commit();
         return {

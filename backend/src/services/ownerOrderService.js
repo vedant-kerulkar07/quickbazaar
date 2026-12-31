@@ -3,6 +3,9 @@ import {
     getOwnerOrderDetails,
     updateOwnerOrderStatus
 } from "../models/ownerOrderModel.js";
+import {
+    publishCommittedOutboxEvents
+} from "./backgroundJobOutboxService.js";
 
 // ======================================
 // CONSTANTS
@@ -217,6 +220,13 @@ export const updateOwnerOrderStatusService = async (
             shopOrderId,
             status
         );
+        if (status === "ready_for_pickup") {
+            await publishCommittedOutboxEvents(
+                "delivery_assignment",
+                shopOrderId,
+                null
+            );
+        }
 
         return {
             shop_order_id: shopOrderId,

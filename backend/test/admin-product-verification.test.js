@@ -155,6 +155,9 @@ const createVerificationConnection = ({
                     state.history.push({ sql, values });
                     return [{ insertId: state.history.length, affectedRows: 1 }, []];
                 }
+                if (sql.includes("INSERT INTO background_job_outbox")) {
+                    return [{ insertId: 1, affectedRows: 1 }, []];
+                }
                 throw new Error(`Unexpected SQL in verification test: ${sql}`);
             }
         }
@@ -352,15 +355,21 @@ test("Admin retry only requeues a current terminal failure and records the old A
             attempt_count: 5
         }
     });
-    await withPoolConnection(async () => mock.connection, async () => {
-        const result = await retryAdminProductVerificationService(21, 7, "Retry after service recovery.");
-        assert.equal(result.verification_status, "PENDING_AI");
-        assert.equal(mock.state.job.job_status, "pending");
-        assert.equal(mock.state.verification.attempt_count, 0);
-        assert.equal(mock.state.history.length, 1);
-        assert.equal(mock.state.history[0].values[14], "RETRY");
-        assert.ok(mock.state.history[0].values[9].includes("Image uncertain."));
-        assert.equal(mock.state.history[0].values[15], "Retry after service recovery.");
+    await withPoolExecute(async () => [[], []], async () => {
+        await withPoolConnection(async () => mock.connection, async () => {
+            const result = await retryAdminProductVerificationService(
+                21,
+                7,
+                "Retry after service recovery."
+            );
+            assert.equal(result.verification_status, "PENDING_AI");
+            assert.equal(mock.state.job.job_status, "pending");
+            assert.equal(mock.state.verification.attempt_count, 0);
+            assert.equal(mock.state.history.length, 1);
+            assert.equal(mock.state.history[0].values[14], "RETRY");
+            assert.ok(mock.state.history[0].values[9].includes("Image uncertain."));
+            assert.equal(mock.state.history[0].values[15], "Retry after service recovery.");
+        });
     });
     await withPoolConnection(async () => mock.connection, async () => {
         await assert.rejects(retryAdminProductVerificationService(21, 7, null), {

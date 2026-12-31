@@ -30,7 +30,9 @@ temp/
 .cache/
 .cache_ggshield
 .cache_ggshield/
-
+PRODUCTION_DEPLOYMENT.md/
+PRODUCTION_DEPLOYMENT.md
+PRODUCTION_DEPLOYMENT/
 # OS and editor files
 .DS_Store
 Thumbs.db

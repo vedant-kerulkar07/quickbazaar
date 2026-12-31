@@ -25,6 +25,7 @@ export class DeliveryGpsService {
   private locationRequestInProgress = false;
   private onlineRequestInProgress = false;
   private offlineRequestInProgress = false;
+  private availabilityGeneration = 0;
   private trackingEnabled = false;
   private visibilityStopped = false;
   private lastGpsFailureMessage = '';
@@ -60,6 +61,10 @@ export class DeliveryGpsService {
 
   private getCurrentPosition(): Promise<GeolocationPosition> {
     return new Promise((resolve, reject) => {
+      if (typeof window !== 'undefined' && !window.isSecureContext) {
+        reject(new Error('GPS requires a secure HTTPS connection.'));
+        return;
+      }
       if (!navigator.geolocation) {
         reject(new Error('Geolocation is not supported by this browser.'));
         return;
@@ -67,7 +72,17 @@ export class DeliveryGpsService {
 
       navigator.geolocation.getCurrentPosition(
         resolve,
-        reject,
+        (error) => {
+          if (error.code === error.PERMISSION_DENIED) {
+            reject(new Error('Location permission is required before going online.'));
+          } else if (error.code === error.POSITION_UNAVAILABLE) {
+            reject(new Error('Your device location is currently unavailable.'));
+          } else if (error.code === error.TIMEOUT) {
+            reject(new Error('The GPS request timed out. Try again in an open area.'));
+          } else {
+            reject(new Error('Unable to retrieve GPS coordinates.'));
+          }
+        },
         {
           enableHighAccuracy: true,
           maximumAge: 5000,
@@ -242,6 +257,10 @@ export class DeliveryGpsService {
         timeout: 15000,
       }
     );
+    if (this.watchId !== null) {
+      this.status.set('tracking');
+      this.statusMessage.set('GPS tracking active.');
+    }
   }
 
   async goOnline(): Promise<boolean> {
@@ -249,16 +268,24 @@ export class DeliveryGpsService {
       return false;
     }
 
+    const requestGeneration = ++this.availabilityGeneration;
     this.onlineRequestInProgress = true;
     this.lastGpsFailureMessage = '';
     this.trackingEnabled = true;
-    this.start();
     this.errorMessage.set('');
     this.status.set('requesting');
     this.statusMessage.set('Getting your current location...');
+    let availabilityRequestStarted = false;
 
     try {
       const position = await this.getCurrentPosition();
+      if (
+        this.destroyed ||
+        !this.trackingEnabled ||
+        requestGeneration !== this.availabilityGeneration
+      ) {
+        return false;
+      }
 
       if (!this.isValidPosition(position)) {
         throw new Error('A valid GPS location is required before going online.');
@@ -271,6 +298,7 @@ export class DeliveryGpsService {
       this.statusMessage.set('Saving your location...');
 
       // Save the initial GPS coordinates before confirming online status.
+      availabilityRequestStarted = true;
       const response = await firstValueFrom(
         this.delivery.updateAvailability(true, {
           latitude,
@@ -279,6 +307,21 @@ export class DeliveryGpsService {
           timestamp: position.timestamp,
         })
       );
+      if (
+        this.destroyed ||
+        !this.trackingEnabled ||
+        requestGeneration !== this.availabilityGeneration
+      ) {
+        const offlineResponse = await firstValueFrom(
+          this.delivery.updateAvailability(false)
+        );
+        if (!offlineResponse.success) {
+          throw new Error(
+            offlineResponse.message || 'Unable to confirm offline status.'
+          );
+        }
+        return false;
+      }
       if (!response.success) {
         const message = response.message || 'Unable to go online. Please try again.';
         this.stop();
@@ -304,14 +347,39 @@ export class DeliveryGpsService {
 
       return true;
     } catch (error: unknown) {
+      const requestWasSuperseded =
+        requestGeneration !== this.availabilityGeneration;
+      let reconciliationMessage = '';
+      if (
+        availabilityRequestStarted &&
+        (!(error instanceof HttpErrorResponse) ||
+          error.status === 0 ||
+          error.status >= 500)
+      ) {
+        try {
+          const offlineResponse = await firstValueFrom(
+            this.delivery.updateAvailability(false)
+          );
+          if (!offlineResponse.success) {
+            reconciliationMessage =
+              ` Unable to confirm offline status: ${offlineResponse.message || 'the server rejected the follow-up request.'}`;
+          }
+        } catch {
+          reconciliationMessage =
+            ' Unable to confirm offline status after the connection failed.';
+        }
+      }
+
+      if (requestWasSuperseded || this.destroyed) return false;
       this.stop();
 
       const locationErrorCode =
         typeof error === 'object' && error !== null && 'code' in error
           ? (error as { code?: unknown }).code
           : undefined;
-      const message =
-        locationErrorCode === 1
+      const message = reconciliationMessage
+        ? `Unable to confirm Go Online.${reconciliationMessage}`
+        : locationErrorCode === 1
           ? 'Location permission is required before going online.'
           : error instanceof HttpErrorResponse
             ? this.toast.fromHttpError(error, 'Unable to go online. Please try again.')
@@ -319,7 +387,11 @@ export class DeliveryGpsService {
               ? error.message
               : 'Unable to go online. Please check your GPS and try again.';
       this.errorMessage.set(message);
-      this.status.set(locationErrorCode === 1 ? 'denied' : 'error');
+      this.status.set(
+        locationErrorCode === 1 || message.toLowerCase().includes('permission')
+          ? 'denied'
+          : 'error'
+      );
       this.statusMessage.set(message);
       if (!(error instanceof HttpErrorResponse)) {
         this.notifyGpsFailure(message, locationErrorCode === 1);
@@ -337,6 +409,7 @@ export class DeliveryGpsService {
     }
 
     this.offlineRequestInProgress = true;
+    this.availabilityGeneration += 1;
     this.errorMessage.set('');
 
     const wasTracking = this.trackingEnabled;
@@ -358,6 +431,38 @@ export class DeliveryGpsService {
 
       return true;
     } catch (error: unknown) {
+      const ambiguousResult =
+        !(error instanceof HttpErrorResponse) ||
+        error.status === 0 ||
+        error.status >= 500;
+      if (ambiguousResult) {
+        try {
+          const retryResponse = await firstValueFrom(
+            this.delivery.updateAvailability(false)
+          );
+          if (retryResponse.success) return true;
+
+          const message =
+            retryResponse.message || 'The server rejected the offline confirmation.';
+          if (wasTracking) {
+            this.trackingEnabled = true;
+            this.status.set('tracking');
+            this.statusMessage.set('GPS tracking active.');
+            this.start();
+          }
+          this.errorMessage.set(message);
+          return false;
+        } catch {
+          const message =
+            'Unable to confirm offline status. GPS tracking is stopped; check your availability before continuing.';
+          this.errorMessage.set(message);
+          this.status.set('error');
+          this.statusMessage.set(message);
+          this.notifyGpsFailure(message);
+          return false;
+        }
+      }
+
       const message = error instanceof HttpErrorResponse
         ? this.toast.fromHttpError(error, 'Unable to go offline. Please try again.')
         : 'Unable to go offline. Please try again.';
@@ -418,6 +523,7 @@ export class DeliveryGpsService {
 
   destroy(): void {
     this.destroyed = true;
+    this.availabilityGeneration += 1;
     document.removeEventListener(
       'visibilitychange',
       this.visibilityHandler

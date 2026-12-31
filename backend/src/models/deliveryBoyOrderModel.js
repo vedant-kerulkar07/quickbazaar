@@ -1,5 +1,6 @@
 
 import pool from "../config/database.js";
+import { insertBackgroundJobOutboxEvent } from "./backgroundJobOutboxModel.js";
 import { BASE_DELIVERY_EARNING } from "../config/deliveryEarnings.js";
 
 // ======================================
@@ -627,6 +628,11 @@ export const markDeliveryOrderAsFailed = async (
             [deliveryBoyId]
         );
 
+        await insertBackgroundJobOutboxEvent(connection, {
+            eventType: "delivery_assignment",
+            aggregateId: shopOrderId
+        });
+
         await connection.commit();
 
         return true;
@@ -711,6 +717,11 @@ export const rejectDeliveryBoyOrder = async (
              WHERE delivery_boy_id = ?`,
             [deliveryBoyId]
         );
+
+        await insertBackgroundJobOutboxEvent(connection, {
+            eventType: "delivery_assignment",
+            aggregateId: shopOrderId
+        });
 
         await connection.commit();
         return true;

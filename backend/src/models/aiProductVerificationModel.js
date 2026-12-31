@@ -3,6 +3,7 @@ import {
     createProductRevisionSnapshot,
     createProductRevisionHash
 } from "../utils/productRevision.js";
+import { insertBackgroundJobOutboxEvent } from "./backgroundJobOutboxModel.js";
 
 export const getProductForVerification = async (productId, executor = pool) => {
     const [rows] = await executor.execute(
@@ -146,6 +147,12 @@ export const initializeProductVerification = async (
         ]
     );
 
+    await insertBackgroundJobOutboxEvent(connection, {
+        eventType: "product_verification",
+        aggregateId: productId,
+        aggregateVersion: verification.revision_number
+    });
+
     return {
         verificationId: verification.id,
         revisionNumber: verification.revision_number,
@@ -276,6 +283,12 @@ export const resetProductVerificationForRevision = async (
             ]
         );
     }
+
+    await insertBackgroundJobOutboxEvent(connection, {
+        eventType: "product_verification",
+        aggregateId: productId,
+        aggregateVersion: revisionNumber
+    });
 
     return {
         verificationId: verification.id,

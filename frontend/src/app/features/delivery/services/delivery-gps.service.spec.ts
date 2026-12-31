@@ -1,5 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { DeliveryGpsService } from './delivery-gps.service';
 import { DeliveryService } from './delivery.service';
@@ -18,6 +19,10 @@ describe('DeliveryGpsService', () => {
     watchPositionCalls = 0;
     clearWatchCalls = [];
     availabilityResponse = { success: true };
+    Object.defineProperty(window, 'isSecureContext', {
+      configurable: true,
+      value: true,
+    });
     deliveryService = {
       updateLocation: vi.fn(() => of({ success: true })),
       updateAvailability: vi.fn(() => of(availabilityResponse)),
@@ -64,19 +69,19 @@ describe('DeliveryGpsService', () => {
     expect(watchPositionCalls).toBe(0);
   });
 
-  it('creates only one watcher and clears it on offline stop', () => {
-    service.goOnline();
+  it('creates only one watcher and clears it on offline stop', async () => {
+    await service.goOnline();
     service.start();
     service.start();
 
     expect(watchPositionCalls).toBe(1);
 
-    service.goOffline();
+    await service.goOffline();
     expect(clearWatchCalls).toContain(1);
   });
 
-  it('stops tracking on destroy', () => {
-    service.goOnline();
+  it('stops tracking on destroy', async () => {
+    await service.goOnline();
     service.destroy();
 
     expect(clearWatchCalls).toContain(1);
@@ -94,6 +99,36 @@ describe('DeliveryGpsService', () => {
     expect(service.status()).toBe('error');
     expect(service.statusMessage()).toBe('A current location is required.');
     expect(service.errorMessage()).toBe('A current location is required.');
+  });
+
+  it('sends an offline compensation after an ambiguous Go Online response', async () => {
+    deliveryService.updateAvailability
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })))
+      .mockReturnValueOnce(of({ success: true }));
+
+    expect(await service.goOnline()).toBe(false);
+    expect(deliveryService.updateAvailability).toHaveBeenNthCalledWith(1, true, {
+      latitude: 18.5204,
+      longitude: 73.8567,
+      accuracy: 20,
+      timestamp: expect.any(Number),
+    });
+    expect(deliveryService.updateAvailability).toHaveBeenNthCalledWith(2, false);
+    expect(service.status()).toBe('error');
+  });
+
+  it('retries Go Offline after an ambiguous response and confirms the committed state', async () => {
+    expect(await service.goOnline()).toBe(true);
+    deliveryService.updateAvailability.mockClear();
+    deliveryService.updateAvailability
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })))
+      .mockReturnValueOnce(of({ success: true }));
+
+    expect(await service.goOffline()).toBe(true);
+    expect(deliveryService.updateAvailability).toHaveBeenCalledTimes(2);
+    expect(deliveryService.updateAvailability).toHaveBeenNthCalledWith(1, false);
+    expect(deliveryService.updateAvailability).toHaveBeenNthCalledWith(2, false);
+    expect(service.status()).toBe('inactive');
   });
 
   it('sends the actual Ahilyanagar GPS fix and its timestamp before showing tracking active', async () => {
@@ -125,6 +160,40 @@ describe('DeliveryGpsService', () => {
     expect(service.hasFreshLocation()).toBe(true);
     expect(service.latitude()).toBe(19.092952);
     expect(service.longitude()).toBe(74.7493451);
+  });
+
+  it('does not send an online request if offline is requested while GPS is pending', async () => {
+    let providePosition: PositionCallback | undefined;
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        watchPosition: () => {
+          watchPositionCalls++;
+          return watchPositionCalls;
+        },
+        clearWatch: (id: number) => clearWatchCalls.push(id),
+        getCurrentPosition: (success: PositionCallback) => {
+          providePosition = success;
+        },
+      },
+    });
+
+    const onlineRequest = service.goOnline();
+    expect(await service.goOffline()).toBe(true);
+
+    providePosition?.({
+      coords: {
+        latitude: 18.5204,
+        longitude: 73.8567,
+        accuracy: 20,
+      },
+      timestamp: Date.now(),
+    } as GeolocationPosition);
+
+    expect(await onlineRequest).toBe(false);
+    expect(deliveryService.updateAvailability).toHaveBeenCalledTimes(1);
+    expect(deliveryService.updateAvailability).toHaveBeenCalledWith(false);
+    expect(watchPositionCalls).toBe(0);
   });
 
   it('does not consider a stale GPS confirmation active', () => {

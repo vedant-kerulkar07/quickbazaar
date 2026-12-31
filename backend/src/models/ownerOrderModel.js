@@ -1,5 +1,6 @@
 
 import pool from "../config/database.js";
+import { insertBackgroundJobOutboxEvent } from "./backgroundJobOutboxModel.js";
 
 // ======================================
 // GET SHOP OWNER ORDERS
@@ -328,6 +329,13 @@ export const updateOwnerOrderStatus = async (
 
         if (result.affectedRows === 0) {
             throw new Error("ORDER_UPDATE_FAILED");
+        }
+
+        if (status === "ready_for_pickup") {
+            await insertBackgroundJobOutboxEvent(connection, {
+                eventType: "delivery_assignment",
+                aggregateId: shopOrderId
+            });
         }
 
         await connection.commit();
