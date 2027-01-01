@@ -482,18 +482,26 @@ export const updateDeliveryBoyAvailabilityService = async (
     const deliveryBoy = await getDeliveryBoyById(deliveryBoyId);
 
     if (!deliveryBoy) {
-        throw createError("Delivery boy not found.", 404);
+        const error = createError("Delivery boy not found.", 404);
+        error.code = "DELIVERY_BOY_PROFILE_NOT_FOUND";
+        throw error;
     }
 
     if (!deliveryBoy.profile_id) {
-        throw createError("Delivery boy profile not found.", 404);
+        const error = createError("Delivery boy profile not found.", 404);
+        error.code = "DELIVERY_BOY_PROFILE_NOT_FOUND";
+        throw error;
     }
 
     if (deliveryBoy.status !== "active" || Number(deliveryBoy.email_verified) !== 1) {
-        throw createError(
+        const error = createError(
             "Only active and email-verified Delivery Partners can change availability.",
             403
         );
+        error.code = deliveryBoy.status !== "active"
+            ? "DELIVERY_BOY_INACTIVE"
+            : "DELIVERY_BOY_UNVERIFIED";
+        throw error;
     }
 
     if (
@@ -510,10 +518,25 @@ export const updateDeliveryBoyAvailabilityService = async (
                 "INVALID_LONGITUDE",
                 "INVALID_GPS_ACCURACY",
                 "INVALID_GPS_TIMESTAMP",
-                "STALE_GPS_TIMESTAMP"
+                "MISSING_GPS_TIMESTAMP",
+                "STALE_GPS_TIMESTAMP",
+                "FUTURE_GPS_TIMESTAMP"
             ]);
             if (gpsErrors.has(error.message)) {
-                throw createError("A recent valid GPS location is required.", 400);
+                const gpsError = createError(
+                    "A recent valid GPS location is required.",
+                    400
+                );
+                gpsError.code = error.code || (
+                    error.message === "STALE_GPS_TIMESTAMP"
+                        ? "GPS_LOCATION_STALE"
+                        : error.message === "FUTURE_GPS_TIMESTAMP"
+                            ? "GPS_TIMESTAMP_FUTURE"
+                            : error.message === "MISSING_GPS_TIMESTAMP"
+                                ? "GPS_TIMESTAMP_MISSING"
+                                : "GPS_INVALID_COORDINATES"
+                );
+                throw gpsError;
             }
             throw error;
         }
@@ -527,7 +550,12 @@ export const updateDeliveryBoyAvailabilityService = async (
             );
         } catch (error) {
             if (error.message === "OUT_OF_ORDER_GPS_TIMESTAMP") {
-                throw createError("A recent valid GPS location is required.", 400);
+                const gpsError = createError(
+                    "A recent valid GPS location is required.",
+                    400
+                );
+                gpsError.code = "GPS_UPDATE_OUT_OF_ORDER";
+                throw gpsError;
             }
             throw error;
         }
@@ -551,10 +579,12 @@ export const updateDeliveryBoyAvailabilityService = async (
         );
 
         if (!recentLocation) {
-            throw createError(
+            const staleError = createError(
                 "A recent valid GPS location is required before going online.",
                 400
             );
+            staleError.code = "GPS_LOCATION_STALE";
+            throw staleError;
         }
     }
 
@@ -565,10 +595,12 @@ export const updateDeliveryBoyAvailabilityService = async (
             );
         } catch (error) {
             if (error.message === "ACTIVE_DELIVERY_EXISTS") {
-                throw createError(
+                const activeError = createError(
                     "You cannot go offline while you have an active delivery.",
                     409
                 );
+                activeError.code = "ACTIVE_DELIVERY_EXISTS";
+                throw activeError;
             }
             if (error.message === "DELIVERY_BOY_PROFILE_NOT_FOUND") {
                 throw createError("Delivery boy profile not found.", 404);

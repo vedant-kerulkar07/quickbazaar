@@ -20,7 +20,9 @@ export const normalizeDeliveryBoyLocation = ({
         Number(latitude) < -90 ||
         Number(latitude) > 90
     ) {
-        throw new Error("INVALID_LATITUDE");
+        const error = new Error("INVALID_LATITUDE");
+        error.code = "GPS_INVALID_COORDINATES";
+        throw error;
     }
 
     if (
@@ -32,33 +34,69 @@ export const normalizeDeliveryBoyLocation = ({
         Number(longitude) < -180 ||
         Number(longitude) > 180
     ) {
-        throw new Error("INVALID_LONGITUDE");
+        const error = new Error("INVALID_LONGITUDE");
+        error.code = "GPS_INVALID_COORDINATES";
+        throw error;
     }
 
     if (accuracy !== undefined && accuracy !== null && accuracy !== "") {
         const parsedAccuracy = Number(accuracy);
         if (!Number.isFinite(parsedAccuracy) || parsedAccuracy < 0) {
-            throw new Error("INVALID_GPS_ACCURACY");
+            const error = new Error("INVALID_GPS_ACCURACY");
+            error.code = "GPS_INVALID_ACCURACY";
+            throw error;
         }
     }
 
-    if (timestamp !== undefined && timestamp !== null && timestamp !== "") {
-        const parsedTimestamp = typeof timestamp === "number"
-            ? timestamp
-            : /^\d+$/.test(String(timestamp))
-                ? Number(timestamp)
-                : new Date(timestamp).getTime();
+    if (timestamp === undefined || timestamp === null || timestamp === "") {
+        const error = new Error("MISSING_GPS_TIMESTAMP");
+        error.code = "GPS_TIMESTAMP_MISSING";
+        throw error;
+    }
 
-        if (!Number.isFinite(parsedTimestamp)) {
-            throw new Error("INVALID_GPS_TIMESTAMP");
+    if (
+        typeof timestamp !== "number" &&
+        typeof timestamp !== "string"
+    ) {
+        const error = new Error("INVALID_GPS_TIMESTAMP");
+        error.code = "GPS_TIMESTAMP_INVALID";
+        throw error;
+    }
+
+    {
+        const timestampText = String(timestamp).trim();
+        if (!timestampText) {
+            const error = new Error("INVALID_GPS_TIMESTAMP");
+            error.code = "GPS_TIMESTAMP_INVALID";
+            throw error;
         }
 
-        const timestampMs = String(parsedTimestamp).length === 10
-            ? parsedTimestamp * 1000
-            : parsedTimestamp;
+        let parsedTimestamp;
+        if (/^\d+$/.test(timestampText)) {
+            parsedTimestamp = Number(timestampText);
+        } else {
+            parsedTimestamp = new Date(timestampText).getTime();
+        }
+
+        if (!Number.isFinite(parsedTimestamp) || parsedTimestamp <= 0) {
+            const error = new Error("INVALID_GPS_TIMESTAMP");
+            error.code = "GPS_TIMESTAMP_INVALID";
+            throw error;
+        }
+
+        const timestampMs = parsedTimestamp >= 100_000_000_000
+            ? parsedTimestamp
+            : parsedTimestamp * 1000;
         const ageMs = Date.now() - timestampMs;
-        if (ageMs > 2 * 60 * 1000 || ageMs < -30 * 1000) {
-            throw new Error("STALE_GPS_TIMESTAMP");
+        if (ageMs > 2 * 60 * 1000) {
+            const error = new Error("STALE_GPS_TIMESTAMP");
+            error.code = "GPS_LOCATION_STALE";
+            throw error;
+        }
+        if (ageMs < -30 * 1000) {
+            const error = new Error("FUTURE_GPS_TIMESTAMP");
+            error.code = "GPS_TIMESTAMP_FUTURE";
+            throw error;
         }
         locationTimestamp = new Date(timestampMs);
     }

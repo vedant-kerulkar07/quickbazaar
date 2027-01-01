@@ -3,6 +3,7 @@ import {
     claimOutboxEventForProcessing,
     claimOutboxEventForPublishing,
     completeOutboxEvent,
+    failOutboxEvent,
     getDispatchableOutboxEventIds,
     getPendingOutboxEventIdsForAggregate,
     hasActiveBackgroundJobEvent,
@@ -27,6 +28,8 @@ import {
 const RECONCILIATION_BATCH_SIZE = 25;
 const RECONCILIATION_PUBLISH_CONCURRENCY = 5;
 const MAX_RETRY_DELAY_SECONDS = 15 * 60;
+const MAX_DELIVERY_ASSIGNMENT_ATTEMPTS = 20;
+const DELIVERY_ASSIGNMENT_RECONSIDER_SECONDS = 15 * 60;
 
 const getRetryDelaySeconds = (attemptCount) => Math.min(
     30 * (2 ** Math.max(Number(attemptCount) - 1, 0)),
@@ -203,6 +206,29 @@ const processDeliveryAssignmentEvent = async (
         return { state: "completed", assigned: false };
     }
 
+    const currentAttemptCount =
+        Number(event.attempt_count) + 1;
+    if (currentAttemptCount >= MAX_DELIVERY_ASSIGNMENT_ATTEMPTS) {
+        const failed = await failOutboxEvent(
+            event.event_id,
+            lockToken,
+            {
+                errorCode: "NO_AVAILABLE_DELIVERY_PARTNER",
+                errorMessage:
+                    "No suitable delivery partner is available after the bounded assignment attempt limit.",
+                retryAfterSeconds: DELIVERY_ASSIGNMENT_RECONSIDER_SECONDS
+            }
+        );
+        if (!failed) {
+            throw new Error("OUTBOX_TERMINAL_LEASE_LOST");
+        }
+        return {
+            state: "failed",
+            reason: "attempt_limit_reached",
+            assigned: false
+        };
+    }
+
     await retryProcessingEvent(
         event,
         lockToken,
@@ -316,6 +342,32 @@ export const processOutboxEvent = async (
         throw new Error("UNSUPPORTED_BACKGROUND_EVENT");
     } catch (error) {
         const message = sanitizeError(error);
+        if (
+            event.event_type === "delivery_assignment" &&
+            Number(event.attempt_count) + 1 >= MAX_DELIVERY_ASSIGNMENT_ATTEMPTS
+        ) {
+            const failed = await failOutboxEvent(
+                event.event_id,
+                lockToken,
+                {
+                    errorCode: "DELIVERY_ASSIGNMENT_PROCESSING_FAILED",
+                    errorMessage: message,
+                    retryAfterSeconds: DELIVERY_ASSIGNMENT_RECONSIDER_SECONDS
+                }
+            );
+            if (!failed) {
+                throw new Error("OUTBOX_TERMINAL_LEASE_LOST");
+            }
+            console.error("Delivery assignment reached the retry attempt limit.", {
+                eventId: event.event_id,
+                message
+            });
+            return {
+                state: "failed",
+                reason: "attempt_limit_reached",
+                assigned: false
+            };
+        }
         await retryProcessingEvent(
             event,
             lockToken,
@@ -376,6 +428,16 @@ const enqueueRecoveryEvents = async () => {
                     FROM background_job_outbox bo
                     WHERE bo.event_type = 'delivery_assignment'
                       AND bo.aggregate_id = so.id
+                      AND (
+                        bo.event_status IN (
+                            'pending', 'publishing', 'published',
+                            'processing', 'retrying'
+                        )
+                        OR (
+                            bo.event_status = 'failed'
+                            AND bo.next_attempt_at > CURRENT_TIMESTAMP
+                        )
+                      )
                )
              ORDER BY so.created_at ASC, so.id ASC
              LIMIT ?

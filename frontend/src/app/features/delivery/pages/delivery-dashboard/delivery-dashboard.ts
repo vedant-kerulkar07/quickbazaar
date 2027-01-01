@@ -68,6 +68,8 @@ export class DeliveryDashboardComponent implements OnInit, OnDestroy {
           // Resume GPS after a dashboard reload if the partner is online.
           if (Number(profile.data?.is_available) === 1) {
             void this.resumeGpsTracking();
+          } else {
+            void this.gps.synchronizeBackendAvailability(false);
           }
         },
         error: (error) => {
@@ -82,7 +84,7 @@ export class DeliveryDashboardComponent implements OnInit, OnDestroy {
   private async resumeGpsTracking(): Promise<void> {
     if (this.actionLoading()) return;
 
-    const success = await this.gps.goOnline();
+    const success = await this.gps.synchronizeBackendAvailability(true);
 
     if (!success) {
       // Keep the GPS error visible. Do not pretend tracking is active.

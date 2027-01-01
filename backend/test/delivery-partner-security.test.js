@@ -149,6 +149,108 @@ test("a stale GPS fix cannot leave a Delivery Partner online", async () => {
     }
 });
 
+test("missing and future GPS timestamps return precise errors", async () => {
+    await assert.rejects(
+        updateDeliveryBoyLocationService({
+            deliveryBoyId: 1,
+            latitude: 18,
+            longitude: 73
+        }),
+        (error) => error.code === "GPS_TIMESTAMP_MISSING"
+    );
+    await assert.rejects(
+        updateDeliveryBoyLocationService({
+            deliveryBoyId: 1,
+            latitude: 18,
+            longitude: 73,
+            timestamp: Date.now() + 60_000
+        }),
+        (error) => error.code === "GPS_TIMESTAMP_FUTURE"
+    );
+});
+
+test("stationary heartbeat refreshes location without inserting history", async () => {
+    const originalGetConnection = pool.getConnection;
+    const statements = [];
+    pool.getConnection = async () => ({
+        beginTransaction: async () => {},
+        commit: async () => {},
+        rollback: async () => {},
+        release: () => {},
+        execute: async (sql, values) => {
+            statements.push({ sql, values });
+            if (sql.includes("SELECT u.id, dp.is_available")) {
+                return [[{ id: 7, is_available: 1 }], []];
+            }
+            if (sql.includes("SELECT current_latitude")) {
+                return [[{
+                    current_latitude: 19.092952,
+                    current_longitude: 74.7493451,
+                    location_updated_at: new Date(Date.now() - 30_000)
+                }], []];
+            }
+            if (sql.includes("UPDATE delivery_boy_profiles")) {
+                return [{ affectedRows: 1 }, []];
+            }
+            throw new Error(`Unexpected SQL in test: ${sql}`);
+        }
+    });
+
+    try {
+        await updateDeliveryBoyLocationService({
+            deliveryBoyId: 7,
+            latitude: 19.092952,
+            longitude: 74.7493451,
+            accuracy: 12,
+            timestamp: Date.now()
+        });
+
+        assert.equal(
+            statements.some(({ sql }) => sql.includes("INSERT INTO delivery_boy_location_history")),
+            false
+        );
+    } finally {
+        pool.getConnection = originalGetConnection;
+    }
+});
+
+test("out-of-order GPS timestamps are rejected with a machine-readable code", async () => {
+    const originalGetConnection = pool.getConnection;
+    pool.getConnection = async () => ({
+        beginTransaction: async () => {},
+        commit: async () => {},
+        rollback: async () => {},
+        release: () => {},
+        execute: async (sql) => {
+            if (sql.includes("SELECT u.id, dp.is_available")) {
+                return [[{ id: 7, is_available: 1 }], []];
+            }
+            if (sql.includes("SELECT current_latitude")) {
+                return [[{
+                    current_latitude: 19.092952,
+                    current_longitude: 74.7493451,
+                    location_updated_at: new Date(Date.now())
+                }], []];
+            }
+            throw new Error(`Unexpected SQL in test: ${sql}`);
+        }
+    });
+
+    try {
+        await assert.rejects(
+            updateDeliveryBoyLocationService({
+                deliveryBoyId: 7,
+                latitude: 19.092952,
+                longitude: 74.7493451,
+                timestamp: Date.now() - 1000
+            }),
+            (error) => error.code === "GPS_UPDATE_OUT_OF_ORDER"
+        );
+    } finally {
+        pool.getConnection = originalGetConnection;
+    }
+});
+
 test("profile mass assignment fields are rejected", async () => {
     await assert.rejects(
         updateDeliveryPartnerProfileService(1, {

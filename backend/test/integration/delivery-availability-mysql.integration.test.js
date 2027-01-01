@@ -20,7 +20,7 @@ const runMySqlIntegration =
     process.env.RUN_DELIVERY_AVAILABILITY_MYSQL_TEST === "1";
 
 test(
-    "isolated MySQL serializes concurrent assignment and Go Offline",
+    "isolated MySQL serializes duplicate order, competing order and Go Offline",
     { skip: !runMySqlIntegration },
     async () => {
         const host = process.env.DB_HOST;
@@ -42,7 +42,8 @@ test(
             port,
             user: process.env.DB_USER,
             password: process.env.DB_PASSWORD,
-            ssl: false
+            ssl: false,
+            allowPublicKeyRetrieval: true
         });
         let databaseCreated = false;
         let testPool;
@@ -70,7 +71,8 @@ test(
                 database,
                 waitForConnections: true,
                 connectionLimit: 6,
-                queueLimit: 0
+                queueLimit: 0,
+                allowPublicKeyRetrieval: true
             });
 
             const schema = [
@@ -146,6 +148,11 @@ test(
                     id, shop_id, order_status, delivery_status
                  ) VALUES (42, 9, 'ready_for_pickup', 'pending')`
             );
+            await testPool.execute(
+                `INSERT INTO shop_orders (
+                    id, shop_id, order_status, delivery_status
+                 ) VALUES (43, 9, 'ready_for_pickup', 'pending')`
+            );
 
             appPool.execute = testPool.execute.bind(testPool);
             appPool.getConnection = testPool.getConnection.bind(testPool);
@@ -154,9 +161,17 @@ test(
             const start = new Promise((resolve) => {
                 releaseStart = resolve;
             });
-            const assignment = (async () => {
+            const assignmentOne = (async () => {
                 await start;
                 return autoAssignDeliveryBoyToOrder(42);
+            })();
+            const duplicateAssignment = (async () => {
+                await start;
+                return autoAssignDeliveryBoyToOrder(42);
+            })();
+            const secondOrderAssignment = (async () => {
+                await start;
+                return autoAssignDeliveryBoyToOrder(43);
             })();
             const offline = (async () => {
                 await start;
@@ -170,8 +185,15 @@ test(
             })();
 
             releaseStart();
-            const [assignedPartner, offlineResult] = await Promise.all([
-                assignment,
+            const [
+                assignedPartnerOne,
+                duplicateResult,
+                secondOrderResult,
+                offlineResult
+            ] = await Promise.all([
+                assignmentOne,
+                duplicateAssignment,
+                secondOrderAssignment,
                 offline
             ]);
             const [[partnerState]] = await testPool.execute(
@@ -188,7 +210,13 @@ test(
             );
 
             assert.equal(Number(partnerState.is_available), 0);
-            if (assignedPartner) {
+            const assignments = [
+                assignedPartnerOne,
+                duplicateResult,
+                secondOrderResult
+            ].filter(Boolean);
+            assert.ok(assignments.length <= 1);
+            if (assignments.length === 1) {
                 assert.equal(offlineResult, "active_delivery_conflict");
                 assert.equal(Number(partnerState.active_deliveries), 1);
             } else {

@@ -18,11 +18,19 @@ export class DeliveryGpsService {
   private readonly delivery = inject(DeliveryService);
   private readonly toast = inject(ToastService);
 
+  private readonly GPS_HEARTBEAT_INTERVAL_MS = 30_000;
+  private readonly GPS_FIX_MAX_AGE_MS = 2 * 60 * 1000;
+  private readonly GPS_FIX_FUTURE_TOLERANCE_MS = 30_000;
+
   private watchId: number | null = null;
   private lastSentAt = 0;
   private lastLatitude: number | null = null;
   private lastLongitude: number | null = null;
+  private latestGpsPosition: GeolocationPosition | null = null;
+  private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private locationRequestInProgress = false;
+  private gpsAcquisitionInProgress = false;
+  private recoveryRequestInProgress = false;
   private onlineRequestInProgress = false;
   private offlineRequestInProgress = false;
   private availabilityGeneration = 0;
@@ -49,9 +57,12 @@ export class DeliveryGpsService {
         navigator.geolocation.clearWatch(this.watchId);
         this.watchId = null;
       }
+      this.stopHeartbeat();
+      this.latestGpsPosition = null;
     } else if (this.visibilityStopped && this.trackingEnabled) {
       this.visibilityStopped = false;
-      this.start();
+      const requestGeneration = this.availabilityGeneration;
+      void this.refreshAfterVisibility(requestGeneration);
     }
   };
 
@@ -102,7 +113,21 @@ export class DeliveryGpsService {
       latitude <= 90 &&
       Number.isFinite(longitude) &&
       longitude >= -180 &&
-      longitude <= 180
+      longitude <= 180 &&
+      Number.isFinite(position.coords.accuracy) &&
+      position.coords.accuracy >= 0 &&
+      Number.isFinite(position.timestamp)
+    );
+  }
+
+  private isFreshGpsFix(position: GeolocationPosition): boolean {
+    if (!this.isValidPosition(position)) return false;
+
+    const now = Date.now();
+    const age = now - position.timestamp;
+    return (
+      age <= this.GPS_FIX_MAX_AGE_MS &&
+      age >= -this.GPS_FIX_FUTURE_TOLERANCE_MS
     );
   }
 
@@ -112,12 +137,185 @@ export class DeliveryGpsService {
     this.accuracy.set(position.coords.accuracy);
   }
 
-  private markLocationReported(timestamp = Date.now()): void {
-    this.updatedAt.set(timestamp);
+  private markLocationReported(): void {
+    this.updatedAt.set(Date.now());
+  }
+
+  private setLatestGpsPosition(position: GeolocationPosition): void {
+    if (!this.isFreshGpsFix(position)) return;
+    this.latestGpsPosition = position;
+    this.setPosition(position);
+  }
+
+  private reportLocation(
+    position: GeolocationPosition,
+    requestGeneration: number
+  ): void {
+    if (
+      !this.trackingEnabled ||
+      this.destroyed ||
+      requestGeneration !== this.availabilityGeneration ||
+      this.locationRequestInProgress ||
+      !this.isFreshGpsFix(position)
+    ) {
+      return;
+    }
+
+    const { latitude, longitude, accuracy } = position.coords;
+    this.locationRequestInProgress = true;
+    this.status.set('requesting');
+    this.statusMessage.set('Sending your GPS location...');
+    this.lastSentAt = Date.now();
+
+    this.delivery.updateLocation({
+      latitude,
+      longitude,
+      accuracy,
+      timestamp: position.timestamp,
+    }).subscribe({
+      next: (response) => {
+        if (
+          !this.trackingEnabled ||
+          this.destroyed ||
+          requestGeneration !== this.availabilityGeneration
+        ) {
+          this.locationRequestInProgress = false;
+          return;
+        }
+        if (!response.success) {
+          const message = response.message || 'Unable to send location to the server.';
+          this.errorMessage.set(message);
+          this.status.set('error');
+          this.statusMessage.set(message);
+          this.locationRequestInProgress = false;
+          if (this.lastLocationUpdateFailure !== message) {
+            this.lastLocationUpdateFailure = message;
+            this.toast.error(message);
+          }
+          return;
+        }
+        this.markLocationReported();
+        this.lastLatitude = latitude;
+        this.lastLongitude = longitude;
+        this.status.set('tracking');
+        this.statusMessage.set('GPS tracking active.');
+        this.errorMessage.set('');
+        this.lastLocationUpdateFailure = '';
+        this.locationRequestInProgress = false;
+        if (this.watchId === null) {
+          this.start();
+        }
+      },
+      error: (error) => {
+        if (
+          !this.trackingEnabled ||
+          this.destroyed ||
+          requestGeneration !== this.availabilityGeneration
+        ) {
+          this.locationRequestInProgress = false;
+          return;
+        }
+        const message = error instanceof HttpErrorResponse && error.status === 401
+          ? 'Your session has expired. Please log in again.'
+          : this.toast.fromHttpError(error, 'Unable to send location to the server.');
+        this.errorMessage.set(message);
+        this.status.set('error');
+        this.statusMessage.set(message);
+        this.locationRequestInProgress = false;
+        if (this.lastLocationUpdateFailure !== message) {
+          this.lastLocationUpdateFailure = message;
+          if (error instanceof HttpErrorResponse && error.status === 401) {
+            this.toast.sessionExpired();
+          } else {
+            this.toast.error(message);
+          }
+        }
+      },
+    });
+  }
+
+  private startHeartbeat(): void {
+    if (
+      this.heartbeatTimer !== null ||
+      !this.trackingEnabled ||
+      this.destroyed
+    ) {
+      return;
+    }
+
+    this.heartbeatTimer = setInterval(() => {
+      void this.sendHeartbeat();
+    }, this.GPS_HEARTBEAT_INTERVAL_MS);
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatTimer !== null) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
+  }
+
+  private async sendHeartbeat(): Promise<void> {
+    if (
+      !this.trackingEnabled ||
+      this.destroyed ||
+      this.locationRequestInProgress ||
+      this.gpsAcquisitionInProgress
+    ) {
+      return;
+    }
+
+    const requestGeneration = this.availabilityGeneration;
+    this.gpsAcquisitionInProgress = true;
+    try {
+      const position = await this.getCurrentPosition();
+      if (
+        !this.trackingEnabled ||
+        this.destroyed ||
+        requestGeneration !== this.availabilityGeneration
+      ) {
+        return;
+      }
+      if (!this.isFreshGpsFix(position)) {
+        const message = 'The latest GPS fix is stale. Unable to confirm live location.';
+        this.errorMessage.set(message);
+        this.status.set('error');
+        this.statusMessage.set(message);
+        return;
+      }
+      this.setLatestGpsPosition(position);
+      this.reportLocation(position, requestGeneration);
+    } catch (error: unknown) {
+      if (
+        !this.trackingEnabled ||
+        this.destroyed ||
+        requestGeneration !== this.availabilityGeneration
+      ) {
+        return;
+      }
+      const message = error instanceof Error
+        ? error.message
+        : 'Unable to retrieve GPS coordinates.';
+      this.errorMessage.set(message);
+      this.status.set('error');
+      this.statusMessage.set(message);
+    } finally {
+      this.gpsAcquisitionInProgress = false;
+    }
+  }
+
+  private async refreshAfterVisibility(requestGeneration: number): Promise<void> {
+    if (!this.trackingEnabled || requestGeneration !== this.availabilityGeneration) {
+      return;
+    }
+
+    await this.synchronizeBackendAvailability(true);
   }
 
   start(): void {
     if (!this.trackingEnabled) return;
+
+    this.startHeartbeat();
 
     if (!navigator.geolocation) {
       this.status.set('unavailable');
@@ -142,13 +340,19 @@ export class DeliveryGpsService {
           this.notifyGpsFailure(message);
           return;
         }
+        if (!this.isFreshGpsFix(position)) {
+          const message = 'The latest GPS fix is stale.';
+          this.errorMessage.set(message);
+          this.status.set('error');
+          this.statusMessage.set(message);
+          return;
+        }
 
         this.lastGpsFailureMessage = '';
         this.staleWarningShown = false;
         this.errorMessage.set('');
-        const { latitude, longitude, accuracy } = position.coords;
-
-        this.setPosition(position);
+        this.setLatestGpsPosition(position);
+        const { latitude, longitude } = position.coords;
 
         const now = Date.now();
 
@@ -163,65 +367,7 @@ export class DeliveryGpsService {
           distanceChanged &&
           !this.locationRequestInProgress
         ) {
-          this.locationRequestInProgress = true;
-          this.status.set('requesting');
-          this.statusMessage.set('Sending your GPS location...');
-          this.lastSentAt = now;
-
-          this.delivery.updateLocation({
-            latitude,
-            longitude,
-            accuracy,
-            timestamp: position.timestamp,
-          }).subscribe({
-            next: (response) => {
-              if (!this.trackingEnabled || this.destroyed) {
-                this.locationRequestInProgress = false;
-                return;
-              }
-              if (!response.success) {
-                const message = response.message || 'Unable to send location to the server.';
-                this.errorMessage.set(message);
-                this.status.set('error');
-                this.statusMessage.set(message);
-                this.locationRequestInProgress = false;
-                if (this.lastLocationUpdateFailure !== message) {
-                  this.lastLocationUpdateFailure = message;
-                  this.toast.error(message);
-                }
-                return;
-              }
-              this.markLocationReported(position.timestamp);
-              this.lastLatitude = latitude;
-              this.lastLongitude = longitude;
-              this.status.set('tracking');
-              this.statusMessage.set('GPS tracking active.');
-              this.errorMessage.set('');
-              this.lastLocationUpdateFailure = '';
-              this.locationRequestInProgress = false;
-            },
-            error: (error) => {
-              if (!this.trackingEnabled || this.destroyed) {
-                this.locationRequestInProgress = false;
-                return;
-              }
-              const message = error instanceof HttpErrorResponse && error.status === 401
-                ? 'Your session has expired. Please log in again.'
-                : this.toast.fromHttpError(error, 'Unable to send location to the server.');
-              this.errorMessage.set(message);
-              this.status.set('error');
-              this.statusMessage.set(message);
-              this.locationRequestInProgress = false;
-              if (this.lastLocationUpdateFailure !== message) {
-                this.lastLocationUpdateFailure = message;
-                if (error instanceof HttpErrorResponse && error.status === 401) {
-                  this.toast.sessionExpired();
-                } else {
-                  this.toast.error(message);
-                }
-              }
-            },
-          });
+          this.reportLocation(position, this.availabilityGeneration);
         } else if (this.lastLocationUpdateFailure) {
           this.status.set('error');
           this.statusMessage.set(this.lastLocationUpdateFailure);
@@ -263,8 +409,112 @@ export class DeliveryGpsService {
     }
   }
 
+  async synchronizeBackendAvailability(isAvailable: boolean): Promise<boolean> {
+    if (
+      this.recoveryRequestInProgress ||
+      this.offlineRequestInProgress ||
+      this.onlineRequestInProgress
+    ) {
+      return false;
+    }
+
+    if (!isAvailable) {
+      this.availabilityGeneration += 1;
+      this.stop();
+      return true;
+    }
+
+    this.recoveryRequestInProgress = true;
+    const requestGeneration = ++this.availabilityGeneration;
+    this.trackingEnabled = true;
+    this.errorMessage.set('');
+    this.status.set('requesting');
+    this.statusMessage.set('Checking your GPS location...');
+
+    try {
+      const position = await this.getCurrentPosition();
+      if (
+        this.destroyed ||
+        !this.trackingEnabled ||
+        requestGeneration !== this.availabilityGeneration
+      ) {
+        return false;
+      }
+      if (!this.isFreshGpsFix(position)) {
+        throw new Error('A recent GPS location is required for live tracking.');
+      }
+
+      this.setLatestGpsPosition(position);
+      this.statusMessage.set('Saving your location...');
+      const response = await firstValueFrom(
+        this.delivery.updateLocation({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          timestamp: position.timestamp,
+        })
+      );
+
+      if (
+        this.destroyed ||
+        !this.trackingEnabled ||
+        requestGeneration !== this.availabilityGeneration
+      ) {
+        return false;
+      }
+      if (!response.success) {
+        const message = response.message || 'Unable to confirm live GPS tracking.';
+        this.errorMessage.set(message);
+        this.status.set('error');
+        this.statusMessage.set(message);
+        this.lastLocationUpdateFailure = message;
+        this.startHeartbeat();
+        this.startStaleLocationCheck();
+        return false;
+      }
+
+      this.lastLatitude = position.coords.latitude;
+      this.lastLongitude = position.coords.longitude;
+      this.lastSentAt = Date.now();
+      this.markLocationReported();
+      this.lastLocationUpdateFailure = '';
+      this.errorMessage.set('');
+      this.status.set('tracking');
+      this.statusMessage.set('Online. GPS tracking is active.');
+      this.startStaleLocationCheck();
+      this.start();
+      return true;
+    } catch (error: unknown) {
+      if (
+        this.destroyed ||
+        requestGeneration !== this.availabilityGeneration
+      ) {
+        return false;
+      }
+
+      const message = error instanceof HttpErrorResponse
+        ? this.toast.fromHttpError(error, 'Unable to confirm live GPS tracking.')
+        : error instanceof Error
+          ? error.message
+          : 'Unable to confirm live GPS tracking.';
+      this.errorMessage.set(message);
+      this.status.set('error');
+      this.statusMessage.set(message);
+      this.lastLocationUpdateFailure = message;
+      this.startHeartbeat();
+      this.startStaleLocationCheck();
+      return false;
+    } finally {
+      this.recoveryRequestInProgress = false;
+    }
+  }
+
   async goOnline(): Promise<boolean> {
-    if (this.onlineRequestInProgress || this.offlineRequestInProgress) {
+    if (
+      this.onlineRequestInProgress ||
+      this.offlineRequestInProgress ||
+      this.recoveryRequestInProgress
+    ) {
       return false;
     }
 
@@ -289,6 +539,9 @@ export class DeliveryGpsService {
 
       if (!this.isValidPosition(position)) {
         throw new Error('A valid GPS location is required before going online.');
+      }
+      if (!this.isFreshGpsFix(position)) {
+        throw new Error('A recent GPS location is required before going online.');
       }
 
       const latitude = position.coords.latitude;
@@ -335,7 +588,8 @@ export class DeliveryGpsService {
       this.lastLatitude = latitude;
       this.lastLongitude = longitude;
       this.lastSentAt = Date.now();
-      this.markLocationReported(position.timestamp);
+      this.markLocationReported();
+      this.setLatestGpsPosition(position);
       this.lastLocationUpdateFailure = '';
 
       this.trackingEnabled = true;
@@ -349,7 +603,9 @@ export class DeliveryGpsService {
     } catch (error: unknown) {
       const requestWasSuperseded =
         requestGeneration !== this.availabilityGeneration;
-      let reconciliationMessage = '';
+
+      if (requestWasSuperseded || this.destroyed) return false;
+
       if (
         availabilityRequestStarted &&
         (!(error instanceof HttpErrorResponse) ||
@@ -357,35 +613,29 @@ export class DeliveryGpsService {
           error.status >= 500)
       ) {
         try {
-          const offlineResponse = await firstValueFrom(
-            this.delivery.updateAvailability(false)
-          );
-          if (!offlineResponse.success) {
-            reconciliationMessage =
-              ` Unable to confirm offline status: ${offlineResponse.message || 'the server rejected the follow-up request.'}`;
+          const profile = await firstValueFrom(this.delivery.getProfile());
+          if (Number(profile.data?.is_available) === 1) {
+            this.onlineRequestInProgress = false;
+            return await this.synchronizeBackendAvailability(true);
           }
         } catch {
-          reconciliationMessage =
-            ' Unable to confirm offline status after the connection failed.';
+          // Preserve the original availability failure and keep tracking stopped.
         }
       }
 
-      if (requestWasSuperseded || this.destroyed) return false;
       this.stop();
 
       const locationErrorCode =
         typeof error === 'object' && error !== null && 'code' in error
           ? (error as { code?: unknown }).code
           : undefined;
-      const message = reconciliationMessage
-        ? `Unable to confirm Go Online.${reconciliationMessage}`
-        : locationErrorCode === 1
-          ? 'Location permission is required before going online.'
-          : error instanceof HttpErrorResponse
-            ? this.toast.fromHttpError(error, 'Unable to go online. Please try again.')
-            : error instanceof Error
-              ? error.message
-              : 'Unable to go online. Please check your GPS and try again.';
+      const message = locationErrorCode === 1
+        ? 'Location permission is required before going online.'
+        : error instanceof HttpErrorResponse
+          ? this.toast.fromHttpError(error, 'Unable to go online. Please try again.')
+          : error instanceof Error
+            ? error.message
+            : 'Unable to go online. Please check your GPS and try again.';
       this.errorMessage.set(message);
       this.status.set(
         locationErrorCode === 1 || message.toLowerCase().includes('permission')
@@ -484,6 +734,8 @@ export class DeliveryGpsService {
   stop(): void {
     this.trackingEnabled = false;
     this.visibilityStopped = false;
+    this.latestGpsPosition = null;
+    this.stopHeartbeat();
     if (this.staleLocationTimer !== null) {
       clearInterval(this.staleLocationTimer);
       this.staleLocationTimer = null;

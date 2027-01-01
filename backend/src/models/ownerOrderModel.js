@@ -226,7 +226,8 @@ export const updateOwnerOrderStatus = async (
             `SELECT
                 so.id,
                 so.order_status,
-                so.delivery_status
+                so.delivery_status,
+                so.delivery_boy_id
 
              FROM shop_orders so
 
@@ -255,6 +256,18 @@ export const updateOwnerOrderStatus = async (
             )
         ) {
             throw new Error("ORDER_ALREADY_FINAL");
+        }
+
+        const allowedTransitions = {
+            pending: ["confirmed", "cancelled"],
+            confirmed: ["processing", "cancelled"],
+            processing: ["ready_for_pickup", "cancelled"],
+            ready_for_pickup: []
+        };
+        if (!allowedTransitions[order.order_status]?.includes(status)) {
+            throw new Error(
+                `Cannot change order status from ${order.order_status} to ${status}`
+            );
         }
 
         // ======================================
@@ -320,15 +333,38 @@ export const updateOwnerOrderStatus = async (
         // ======================================
         const [result] = await connection.execute(
             `UPDATE shop_orders
-
-             SET order_status = ?
-
+             SET order_status = ?,
+                 delivery_status = CASE
+                    WHEN ? = 'cancelled'
+                     AND delivery_status IN ('assigned', 'accepted')
+                        THEN 'cancelled'
+                    ELSE delivery_status
+                 END,
+                 delivery_boy_id = CASE
+                    WHEN ? = 'cancelled'
+                     AND delivery_status IN ('assigned', 'accepted')
+                        THEN NULL
+                    ELSE delivery_boy_id
+                 END
              WHERE id = ?`,
-            [status, shopOrderId]
+            [status, status, status, shopOrderId]
         );
 
         if (result.affectedRows === 0) {
             throw new Error("ORDER_UPDATE_FAILED");
+        }
+
+        if (
+            status === "cancelled" &&
+            ["assigned", "accepted"].includes(order.delivery_status) &&
+            order.delivery_boy_id !== null
+        ) {
+            await connection.execute(
+                `UPDATE delivery_boy_profiles
+                 SET is_available = 1
+                 WHERE delivery_boy_id = ?`,
+                [order.delivery_boy_id]
+            );
         }
 
         if (status === "ready_for_pickup") {

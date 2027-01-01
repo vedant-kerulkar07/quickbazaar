@@ -17,6 +17,7 @@ export class ShopOwnerOrdersComponent implements OnInit {
 
   readonly isLoading = signal(true);
   readonly isDetailsLoading = signal(false);
+  readonly actionId = signal<number | null>(null);
 
   readonly error = signal('');
   readonly message = signal('');
@@ -126,6 +127,7 @@ export class ShopOwnerOrdersComponent implements OnInit {
   }
 
   updateStatus(order: Order, status: string): void {
+    if (this.actionId() !== null) return;
     const action = status === 'cancelled' ? 'Reject/cancel' : 'Update';
 
     if (!window.confirm(`${action} order ${order.shop_order_number}?`)) {
@@ -135,9 +137,11 @@ export class ShopOwnerOrdersComponent implements OnInit {
     this.error.set('');
     this.message.set('');
 
+    this.actionId.set(order.shop_order_id);
     this.owner.updateOrderStatus(order.shop_order_id, status).subscribe({
       next: ({ message }) => {
         this.message.set(message);
+        this.actionId.set(null);
         this.load(this.pagination().page);
 
         if (this.selectedOrder()?.shop_order_id === order.shop_order_id) {
@@ -146,6 +150,7 @@ export class ShopOwnerOrdersComponent implements OnInit {
       },
       error: (error) => {
         this.error.set(error.error?.message || 'Unable to update order.');
+        this.actionId.set(null);
       },
     });
   }

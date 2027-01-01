@@ -228,11 +228,24 @@ export const acceptDeliveryBoyOrder = async (
 
         const order = rows[0];
 
+        if (
+            ["cancelled", "completed"].includes(order.order_status)
+        ) {
+            throw new Error("ORDER_ALREADY_FINAL");
+        }
+
         if (Number(order.delivery_boy_id) !== Number(deliveryBoyId)) {
             throw new Error("ORDER_NOT_ASSIGNED_TO_YOU");
         }
 
         if (order.delivery_status !== "assigned") {
+            if (
+                order.delivery_status === "accepted" &&
+                order.order_status === "ready_for_pickup"
+            ) {
+                await connection.commit();
+                return true;
+            }
             throw new Error("ORDER_CANNOT_BE_ACCEPTED");
         }
 
@@ -300,8 +313,17 @@ export const markDeliveryOrderAsPickedUp = async (
 
         const order = rows[0];
 
+        if (["cancelled", "completed"].includes(order.order_status)) {
+            throw new Error("ORDER_ALREADY_FINAL");
+        }
+
         if (Number(order.delivery_boy_id) !== Number(deliveryBoyId)) {
             throw new Error("ORDER_NOT_ASSIGNED_TO_YOU");
+        }
+
+        if (order.delivery_status === "picked_up") {
+            await connection.commit();
+            return true;
         }
 
         if (order.delivery_status !== "accepted") {
@@ -364,7 +386,8 @@ export const markDeliveryOrderAsInTransit = async (
             `SELECT
                 id,
                 delivery_boy_id,
-                delivery_status
+                delivery_status,
+                order_status
              FROM shop_orders
              WHERE id = ?
              FOR UPDATE`,
@@ -377,11 +400,21 @@ export const markDeliveryOrderAsInTransit = async (
 
         const order = rows[0];
 
+        if (["cancelled", "completed"].includes(order.order_status)) {
+            throw new Error("ORDER_ALREADY_FINAL");
+        }
+
         if (Number(order.delivery_boy_id) !== Number(deliveryBoyId)) {
             throw new Error("ORDER_NOT_ASSIGNED_TO_YOU");
         }
 
         if (order.delivery_status !== "picked_up") {
+            if (
+                order.delivery_status === "in_transit"
+            ) {
+                await connection.commit();
+                return true;
+            }
             throw new Error("ORDER_NOT_PICKED_UP");
         }
 
@@ -438,7 +471,8 @@ export const markDeliveryOrderAsDelivered = async (
                 id,
                 delivery_boy_id,
                 delivery_status,
-                order_id
+                order_id,
+                order_status
              FROM shop_orders
              WHERE id = ?
              FOR UPDATE`,
@@ -451,11 +485,19 @@ export const markDeliveryOrderAsDelivered = async (
 
         const order = rows[0];
 
+        if (order.order_status === "cancelled") {
+            throw new Error("ORDER_ALREADY_FINAL");
+        }
+
         if (Number(order.delivery_boy_id) !== Number(deliveryBoyId)) {
             throw new Error("ORDER_NOT_ASSIGNED_TO_YOU");
         }
 
         if (order.delivery_status !== "in_transit") {
+            if (order.delivery_status === "delivered") {
+                await connection.commit();
+                return true;
+            }
             throw new Error("ORDER_NOT_IN_TRANSIT");
         }
 
@@ -575,6 +617,22 @@ export const markDeliveryOrderAsFailed = async (
 
         const order = rows[0];
 
+        if (order.delivery_status === "failed") {
+            const [history] = await connection.execute(
+                `SELECT id
+                 FROM delivery_assignment_history
+                 WHERE shop_order_id = ?
+                 AND delivery_boy_id = ?
+                 AND assignment_status = 'failed'
+                 LIMIT 1`,
+                [shopOrderId, deliveryBoyId]
+            );
+            if (history.length > 0) {
+                await connection.commit();
+                return false;
+            }
+        }
+
         // VERIFY DELIVERY BOY
         if (Number(order.delivery_boy_id) !== Number(deliveryBoyId)) {
             throw new Error("ORDER_NOT_ASSIGNED_TO_YOU");
@@ -669,11 +727,29 @@ export const rejectDeliveryBoyOrder = async (
         }
 
         const order = rows[0];
+        if (order.delivery_status !== "assigned") {
+            if (
+                order.delivery_status === "pending" &&
+                order.delivery_boy_id === null
+            ) {
+                const [history] = await connection.execute(
+                    `SELECT id
+                     FROM delivery_assignment_history
+                     WHERE shop_order_id = ?
+                     AND delivery_boy_id = ?
+                     AND assignment_status = 'rejected'
+                     LIMIT 1`,
+                    [shopOrderId, deliveryBoyId]
+                );
+                if (history.length > 0) {
+                    await connection.commit();
+                    return true;
+                }
+            }
+            throw new Error("ORDER_CANNOT_BE_REJECTED");
+        }
         if (Number(order.delivery_boy_id) !== Number(deliveryBoyId)) {
             throw new Error("ORDER_NOT_ASSIGNED_TO_YOU");
-        }
-        if (order.delivery_status !== "assigned") {
-            throw new Error("ORDER_CANNOT_BE_REJECTED");
         }
 
         const [result] = await connection.execute(

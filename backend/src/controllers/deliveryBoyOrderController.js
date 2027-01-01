@@ -126,7 +126,8 @@ export const acceptMyAssignedOrder = async (req, res) => {
             statusCode = 403;
         } else if (
             error.message === "ORDER_CANNOT_BE_ACCEPTED" ||
-            error.message === "ORDER_ACCEPT_FAILED"
+            error.message === "ORDER_ACCEPT_FAILED" ||
+            error.message === "ORDER_ALREADY_FINAL"
         ) {
             statusCode = 409;
         }

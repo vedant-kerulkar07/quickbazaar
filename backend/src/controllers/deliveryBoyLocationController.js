@@ -40,13 +40,30 @@ export const updateDeliveryBoyLocation = async (req, res) => {
             "INVALID_LONGITUDE",
             "INVALID_GPS_ACCURACY",
             "INVALID_GPS_TIMESTAMP",
+            "MISSING_GPS_TIMESTAMP",
+            "FUTURE_GPS_TIMESTAMP",
             "STALE_GPS_TIMESTAMP",
             "OUT_OF_ORDER_GPS_TIMESTAMP"
         ];
 
         if (validationErrors.includes(error.message)) {
+            let code = error.code;
+            if (!code) {
+                code = {
+                    INVALID_DELIVERY_BOY_ID: "INVALID_DELIVERY_BOY_ID",
+                    INVALID_LATITUDE: "GPS_INVALID_COORDINATES",
+                    INVALID_LONGITUDE: "GPS_INVALID_COORDINATES",
+                    INVALID_GPS_ACCURACY: "GPS_INVALID_ACCURACY",
+                    INVALID_GPS_TIMESTAMP: "GPS_TIMESTAMP_INVALID",
+                    MISSING_GPS_TIMESTAMP: "GPS_TIMESTAMP_MISSING",
+                    STALE_GPS_TIMESTAMP: "GPS_LOCATION_STALE",
+                    FUTURE_GPS_TIMESTAMP: "GPS_TIMESTAMP_FUTURE",
+                    OUT_OF_ORDER_GPS_TIMESTAMP: "GPS_UPDATE_OUT_OF_ORDER"
+                }[error.message] || "GPS_TIMESTAMP_INVALID";
+            }
             return res.status(400).json({
                 success: false,
+                code,
                 message: error.message
             });
         }
@@ -59,6 +76,7 @@ export const updateDeliveryBoyLocation = async (req, res) => {
         ) {
             return res.status(404).json({
                 success: false,
+                code: "DELIVERY_BOY_PROFILE_NOT_FOUND",
                 message: "Delivery boy profile not found"
             });
         }
@@ -71,6 +89,7 @@ export const updateDeliveryBoyLocation = async (req, res) => {
         ) {
             return res.status(403).json({
                 success: false,
+                code: "DELIVERY_BOY_INACTIVE",
                 message: "Your delivery boy account is not active"
             });
         }
@@ -78,6 +97,7 @@ export const updateDeliveryBoyLocation = async (req, res) => {
         if (error.message === "DELIVERY_BOY_OFFLINE") {
             return res.status(409).json({
                 success: false,
+                code: "DELIVERY_BOY_OFFLINE",
                 message: "Delivery Partner is offline"
             });
         }
@@ -87,6 +107,7 @@ export const updateDeliveryBoyLocation = async (req, res) => {
         // ======================================
         return res.status(500).json({
             success: false,
+            code: "GPS_UPDATE_FAILED",
             message: "Failed to update delivery boy location"
         });
     }
@@ -140,6 +161,7 @@ export const updateMyDeliveryAvailability = async (req, res) => {
     } catch (error) {
         return res.status(error.statusCode || 400).json({
             success: false,
+            code: error.code || "DELIVERY_BOY_AVAILABILITY_UPDATE_FAILED",
             message: error.message || "Unable to update availability"
         });
     }

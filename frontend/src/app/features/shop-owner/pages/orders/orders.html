@@ -281,14 +281,16 @@
                 <button
                   type="button"
                   (click)="updateStatus(order, 'confirmed')"
-                  class="min-h-10 rounded-xl bg-[#123B32] px-4 text-sm font-bold !text-white hover:bg-[#1B5143]"
+                  [disabled]="actionId() === order.shop_order_id"
+                  class="min-h-10 rounded-xl bg-[#123B32] px-4 text-sm font-bold !text-white hover:bg-[#1B5143] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Accept order
                 </button>
                 <button
                   type="button"
                   (click)="updateStatus(order, 'cancelled')"
-                  class="min-h-10 rounded-xl border border-red-200 px-4 text-sm font-bold text-red-700 hover:bg-red-50"
+                  [disabled]="actionId() === order.shop_order_id"
+                  class="min-h-10 rounded-xl border border-red-200 px-4 text-sm font-bold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Reject order
                 </button>
@@ -298,7 +300,8 @@
                 <button
                   type="button"
                   (click)="updateStatus(order, 'processing')"
-                  class="min-h-10 rounded-xl bg-[#123B32] px-4 text-sm font-bold !text-white hover:bg-[#1B5143]"
+                  [disabled]="actionId() === order.shop_order_id"
+                  class="min-h-10 rounded-xl bg-[#123B32] px-4 text-sm font-bold !text-white hover:bg-[#1B5143] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Start preparing
                 </button>
@@ -308,7 +311,8 @@
                 <button
                   type="button"
                   (click)="updateStatus(order, 'ready_for_pickup')"
-                  class="min-h-10 rounded-xl bg-[#123B32] px-4 text-sm font-bold !text-white hover:bg-[#1B5143]"
+                  [disabled]="actionId() === order.shop_order_id"
+                  class="min-h-10 rounded-xl bg-[#123B32] px-4 text-sm font-bold !text-white hover:bg-[#1B5143] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Mark ready for pickup
                 </button>

@@ -11,6 +11,7 @@ describe('DeliveryGpsService', () => {
   let clearWatchCalls: number[];
   let availabilityResponse: { success: boolean; message?: string };
   let deliveryService: {
+    getProfile: ReturnType<typeof vi.fn>;
     updateLocation: ReturnType<typeof vi.fn>;
     updateAvailability: ReturnType<typeof vi.fn>;
   };
@@ -24,6 +25,10 @@ describe('DeliveryGpsService', () => {
       value: true,
     });
     deliveryService = {
+      getProfile: vi.fn(() => of({
+        success: true,
+        data: { is_available: 0 },
+      })),
       updateLocation: vi.fn(() => of({ success: true })),
       updateAvailability: vi.fn(() => of(availabilityResponse)),
     };
@@ -62,7 +67,10 @@ describe('DeliveryGpsService', () => {
     service = TestBed.inject(DeliveryGpsService);
   });
 
-  afterEach(() => service.destroy());
+  afterEach(() => {
+    service.destroy();
+    vi.useRealTimers();
+  });
 
   it('does not create a watcher before going online', () => {
     service.start();
@@ -101,19 +109,18 @@ describe('DeliveryGpsService', () => {
     expect(service.errorMessage()).toBe('A current location is required.');
   });
 
-  it('sends an offline compensation after an ambiguous Go Online response', async () => {
+  it('does not send a compensating Go Offline after an ambiguous Go Online response', async () => {
     deliveryService.updateAvailability
-      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })))
-      .mockReturnValueOnce(of({ success: true }));
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })));
 
     expect(await service.goOnline()).toBe(false);
-    expect(deliveryService.updateAvailability).toHaveBeenNthCalledWith(1, true, {
+    expect(deliveryService.updateAvailability).toHaveBeenCalledWith(true, {
       latitude: 18.5204,
       longitude: 73.8567,
       accuracy: 20,
       timestamp: expect.any(Number),
     });
-    expect(deliveryService.updateAvailability).toHaveBeenNthCalledWith(2, false);
+    expect(deliveryService.updateAvailability).toHaveBeenCalledTimes(1);
     expect(service.status()).toBe('error');
   });
 
@@ -204,5 +211,196 @@ describe('DeliveryGpsService', () => {
 
     expect(service.hasFreshLocation()).toBe(false);
     expect(service.stale()).toBe(true);
+  });
+
+  it('reports stationary GPS fixes every 30 seconds', async () => {
+    vi.useFakeTimers();
+
+    expect(await service.goOnline()).toBe(true);
+    deliveryService.updateLocation.mockClear();
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(deliveryService.updateLocation).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(deliveryService.updateLocation).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops the stationary heartbeat when going offline', async () => {
+    vi.useFakeTimers();
+
+    expect(await service.goOnline()).toBe(true);
+    deliveryService.updateLocation.mockClear();
+    expect(await service.goOffline()).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(deliveryService.updateLocation).not.toHaveBeenCalled();
+  });
+
+  it('uses only one heartbeat timer across repeated starts', async () => {
+    vi.useFakeTimers();
+
+    expect(await service.goOnline()).toBe(true);
+    service.start();
+    service.start();
+    deliveryService.updateLocation.mockClear();
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(deliveryService.updateLocation).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries a later heartbeat after a location API failure', async () => {
+    vi.useFakeTimers();
+    deliveryService.updateLocation
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })))
+      .mockReturnValueOnce(of({ success: true }));
+
+    expect(await service.goOnline()).toBe(true);
+    deliveryService.updateLocation.mockClear();
+    deliveryService.updateLocation
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })))
+      .mockReturnValueOnce(of({ success: true }));
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(deliveryService.updateLocation).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(deliveryService.updateLocation).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not report a stale GPS fix and does not update successful report time', async () => {
+    vi.useFakeTimers();
+    let getCurrentPositionCalls = 0;
+
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        watchPosition: () => 1,
+        clearWatch: () => {},
+        getCurrentPosition: (
+          success: PositionCallback,
+          error: PositionErrorCallback
+        ) => {
+          getCurrentPositionCalls++;
+          if (getCurrentPositionCalls === 1) {
+            success({
+              coords: {
+                latitude: 18.5204,
+                longitude: 73.8567,
+                accuracy: 20,
+              },
+              timestamp: Date.now(),
+            } as GeolocationPosition);
+          } else {
+            error({
+              code: 3,
+              message: 'GPS timeout',
+              PERMISSION_DENIED: 1,
+              POSITION_UNAVAILABLE: 2,
+              TIMEOUT: 3,
+            } as GeolocationPositionError);
+          }
+        },
+      },
+    });
+
+    expect(await service.goOnline()).toBe(true);
+    const successfulReportTime = service.updatedAt();
+    deliveryService.updateLocation.mockClear();
+
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(deliveryService.updateLocation).not.toHaveBeenCalled();
+    expect(service.updatedAt()).toBe(successfulReportTime);
+  });
+
+  it('reports changed watch coordinates and does not create a duplicate concurrent heartbeat request', async () => {
+    vi.useFakeTimers();
+    let positionCallback: PositionCallback | undefined;
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        watchPosition: (success: PositionCallback) => {
+          positionCallback = success;
+          return 1;
+        },
+        clearWatch: () => {},
+        getCurrentPosition: (
+          success: PositionCallback
+        ) => success({
+          coords: {
+            latitude: 18.5204,
+            longitude: 73.8567,
+            accuracy: 20,
+          },
+          timestamp: Date.now(),
+        } as GeolocationPosition),
+      },
+    });
+
+    expect(await service.goOnline()).toBe(true);
+    deliveryService.updateLocation.mockClear();
+    await vi.advanceTimersByTimeAsync(5_001);
+
+    positionCallback?.({
+      coords: {
+        latitude: 18.5304,
+        longitude: 73.8667,
+        accuracy: 18,
+      },
+      timestamp: Date.now(),
+    } as GeolocationPosition);
+
+    expect(deliveryService.updateLocation).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the heartbeat timer when the service is destroyed', async () => {
+    vi.useFakeTimers();
+
+    expect(await service.goOnline()).toBe(true);
+    deliveryService.updateLocation.mockClear();
+    service.destroy();
+
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(deliveryService.updateLocation).not.toHaveBeenCalled();
+  });
+
+  it('synchronizes backend-online refresh through location reporting without calling Go Online', async () => {
+    deliveryService.updateAvailability.mockClear();
+    deliveryService.updateLocation.mockClear();
+
+    expect(await service.synchronizeBackendAvailability(true)).toBe(true);
+
+    expect(deliveryService.updateAvailability).not.toHaveBeenCalled();
+    expect(deliveryService.updateLocation).toHaveBeenCalledWith({
+      latitude: 18.5204,
+      longitude: 73.8567,
+      accuracy: 20,
+      timestamp: expect.any(Number),
+    });
+    expect(service.hasFreshLocation()).toBe(true);
+  });
+
+  it('initializes refresh while backend-offline without starting GPS', async () => {
+    expect(await service.synchronizeBackendAvailability(false)).toBe(true);
+
+    expect(service.status()).toBe('inactive');
+    expect(service.hasFreshLocation()).toBe(false);
+    expect(deliveryService.updateLocation).not.toHaveBeenCalled();
+  });
+
+  it('reconciles an ambiguous Go Online response with backend profile without compensating offline', async () => {
+    deliveryService.getProfile.mockReturnValueOnce(of({
+      success: true,
+      data: { is_available: 1 },
+    }));
+    deliveryService.updateAvailability
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    deliveryService.updateLocation.mockClear();
+
+    expect(await service.goOnline()).toBe(true);
+
+    expect(deliveryService.updateAvailability).toHaveBeenCalledTimes(1);
+    expect(deliveryService.updateLocation).toHaveBeenCalledTimes(1);
   });
 });

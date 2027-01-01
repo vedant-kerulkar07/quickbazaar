@@ -360,7 +360,9 @@ export const updateDeliveryBoyAvailabilityWithLocation = async (
             Number.isFinite(latestLocation) &&
             locationTimestamp.getTime() < latestLocation
         ) {
-            throw new Error("OUT_OF_ORDER_GPS_TIMESTAMP");
+            const error = new Error("OUT_OF_ORDER_GPS_TIMESTAMP");
+            error.code = "GPS_UPDATE_OUT_OF_ORDER";
+            throw error;
         }
 
         await connection.execute(
@@ -372,6 +374,18 @@ export const updateDeliveryBoyAvailabilityWithLocation = async (
              WHERE delivery_boy_id = ?`,
             [latitude, longitude, locationTimestamp, deliveryBoyId]
         );
+
+        const coordinateDelta =
+            Math.abs(Number(users[0].current_latitude) - latitude) +
+            Math.abs(Number(users[0].current_longitude) - longitude);
+        if (
+            users[0].current_latitude !== null &&
+            users[0].current_longitude !== null &&
+            coordinateDelta < 0.00001
+        ) {
+            await connection.commit();
+            return true;
+        }
 
         const [activeOrders] = await connection.execute(
             `SELECT id
@@ -446,7 +460,7 @@ export const updateDeliveryBoyLocation = async (
             throw new Error("DELIVERY_BOY_OFFLINE");
         }
 
-        // Throttle identical updates to one write every five seconds.
+        // Identical coordinates refresh the timestamp without duplicate history writes.
         const [latestLocations] = await connection.execute(
             `SELECT current_latitude, current_longitude, location_updated_at
              FROM delivery_boy_profiles
@@ -464,16 +478,19 @@ export const updateDeliveryBoyLocation = async (
                 ? locationTimestamp.getTime()
                 : Date.now();
             if (Number.isFinite(latestTime) && reportedTime < latestTime) {
-                throw new Error("OUT_OF_ORDER_GPS_TIMESTAMP");
+                const error = new Error("OUT_OF_ORDER_GPS_TIMESTAMP");
+                error.code = "GPS_UPDATE_OUT_OF_ORDER";
+                throw error;
             }
-            const elapsedMs = latest.location_updated_at
-                ? Date.now() - new Date(latest.location_updated_at).getTime()
-                : Number.POSITIVE_INFINITY;
             const coordinateDelta =
                 Math.abs(Number(latest.current_latitude) - latitude) +
                 Math.abs(Number(latest.current_longitude) - longitude);
 
-            if (elapsedMs >= 0 && elapsedMs < 5000 && coordinateDelta < 0.00001) {
+            if (
+                coordinateDelta < 0.00001 &&
+                latest.current_latitude !== null &&
+                latest.current_longitude !== null
+            ) {
                 await connection.execute(
                     `UPDATE delivery_boy_profiles
                      SET location_updated_at = COALESCE(?, CURRENT_TIMESTAMP)

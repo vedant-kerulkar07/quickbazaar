@@ -263,7 +263,8 @@ export const cancelCustomerOrder = async (
             `SELECT
                 id,
                 order_status,
-                delivery_status
+                delivery_status,
+                delivery_boy_id
              FROM shop_orders
              WHERE order_id = ?
              ORDER BY id
@@ -395,10 +396,34 @@ export const cancelCustomerOrder = async (
             // ======================================
             await connection.execute(
                 `UPDATE shop_orders
-                 SET order_status = 'cancelled'
+                 SET order_status = 'cancelled',
+                     delivery_status = CASE
+                        WHEN delivery_status IN ('assigned', 'accepted')
+                            THEN 'cancelled'
+                        ELSE delivery_status
+                     END,
+                     delivery_boy_id = CASE
+                        WHEN delivery_status IN ('assigned', 'accepted')
+                            THEN NULL
+                        ELSE delivery_boy_id
+                     END
                  WHERE id = ?`,
                 [shopOrder.id]
             );
+
+            if (
+                shopOrder.delivery_boy_id !== null &&
+                ["assigned", "accepted"].includes(
+                    shopOrder.delivery_status
+                )
+            ) {
+                await connection.execute(
+                    `UPDATE delivery_boy_profiles
+                     SET is_available = 1
+                     WHERE delivery_boy_id = ?`,
+                    [shopOrder.delivery_boy_id]
+                );
+            }
         }
 
         // ======================================

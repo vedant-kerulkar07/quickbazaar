@@ -68,6 +68,11 @@ const withPoolState = async (state, action, executePool = async () => [{ affecte
                 state.event_status = "published";
             } else if (sql.includes("SET event_status = 'completed'")) {
                 state.event_status = "completed";
+            } else if (sql.includes("SET event_status = 'failed'")) {
+                state.event_status = "failed";
+                state.next_attempt_delay = values[0];
+                state.last_error_code = values[1];
+                state.last_error_message = values[2];
             } else if (sql.includes("SET event_status = 'retrying'")) {
                 state.event_status = "retrying";
                 state.next_attempt_delay = values[0];
@@ -231,6 +236,55 @@ test("no available delivery partner schedules a bounded-backoff retry", async ()
             if (sql.includes("FROM shop_orders")) return [[{ id: 24 }], []];
             return [{ affectedRows: 1 }, []];
         });
+});
+
+test("no partner failure reaches a bounded terminal event before reconciliation reconsiders", async () => {
+    const state = createEvent({ attempt_count: 19 });
+
+    await withPoolState(state, async () => {
+        const result = await processOutboxEvent(state.event_id, {
+            assignDelivery: async () => null
+        });
+
+        assert.deepEqual(result, {
+            state: "failed",
+            reason: "attempt_limit_reached",
+            assigned: false
+        });
+        assert.equal(state.event_status, "failed");
+        assert.equal(
+            state.last_error_code,
+            "NO_AVAILABLE_DELIVERY_PARTNER"
+        );
+        assert.equal(state.next_attempt_delay, 900);
+    }, async (sql) => {
+        if (sql.includes("FROM shop_orders")) return [[{ id: 24 }], []];
+        return [{ affectedRows: 1 }, []];
+    });
+});
+
+test("technical delivery assignment failures reach the same bounded terminal state", async () => {
+    const state = createEvent({ attempt_count: 19 });
+
+    await withPoolState(state, async () => {
+        const result = await processOutboxEvent(state.event_id, {
+            assignDelivery: async () => {
+                throw new Error("database assignment failure");
+            }
+        });
+
+        assert.deepEqual(result, {
+            state: "failed",
+            reason: "attempt_limit_reached",
+            assigned: false
+        });
+        assert.equal(state.event_status, "failed");
+        assert.equal(
+            state.last_error_code,
+            "DELIVERY_ASSIGNMENT_PROCESSING_FAILED"
+        );
+        assert.equal(state.next_attempt_delay, 900);
+    });
 });
 
 test("individual delivery assignment errors are observable and retained for retry", async () => {

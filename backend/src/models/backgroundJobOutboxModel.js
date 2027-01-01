@@ -288,6 +288,34 @@ export const retryOutboxEvent = async (
     return result.affectedRows === 1;
 };
 
+export const failOutboxEvent = async (
+    eventId,
+    lockToken,
+    { errorCode, errorMessage, retryAfterSeconds }
+) => {
+    const [result] = await pool.execute(
+        `UPDATE background_job_outbox
+         SET event_status = 'failed',
+             next_attempt_at = DATE_ADD(CURRENT_TIMESTAMP, INTERVAL ? SECOND),
+             lock_token = NULL,
+             lease_until = NULL,
+             last_error_code = ?,
+             last_error_message = ?,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE event_id = ?
+           AND event_status = 'processing'
+           AND lock_token = ?`,
+        [
+            retryAfterSeconds,
+            errorCode,
+            errorMessage,
+            eventId,
+            lockToken
+        ]
+    );
+    return result.affectedRows === 1;
+};
+
 export const getDispatchableOutboxEventIds = async (limit) => {
     const [rows] = await pool.execute(
         `SELECT event_id
