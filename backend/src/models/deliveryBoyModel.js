@@ -365,7 +365,7 @@ export const updateDeliveryBoyAvailabilityWithLocation = async (
             throw error;
         }
 
-        await connection.execute(
+        const [availabilityUpdate] = await connection.execute(
             `UPDATE delivery_boy_profiles
              SET current_latitude = ?,
                  current_longitude = ?,
@@ -374,6 +374,25 @@ export const updateDeliveryBoyAvailabilityWithLocation = async (
              WHERE delivery_boy_id = ?`,
             [latitude, longitude, locationTimestamp, deliveryBoyId]
         );
+        if (availabilityUpdate.affectedRows === 0) {
+            throw new Error("DELIVERY_BOY_PROFILE_NOT_FOUND");
+        }
+
+        const [persistedAvailabilityLocations] = await connection.execute(
+            `SELECT current_latitude, current_longitude
+             FROM delivery_boy_profiles
+             WHERE delivery_boy_id = ?`,
+            [deliveryBoyId]
+        );
+        if (
+            persistedAvailabilityLocations.length !== 1 ||
+            !Number.isFinite(Number(persistedAvailabilityLocations[0].current_latitude)) ||
+            !Number.isFinite(Number(persistedAvailabilityLocations[0].current_longitude)) ||
+            Math.abs(Number(persistedAvailabilityLocations[0].current_latitude) - latitude) > 0.0000005 ||
+            Math.abs(Number(persistedAvailabilityLocations[0].current_longitude) - longitude) > 0.0000005
+        ) {
+            throw new Error("GPS_UPDATE_VERIFICATION_FAILED");
+        }
 
         const coordinateDelta =
             Math.abs(Number(users[0].current_latitude) - latitude) +
@@ -520,6 +539,24 @@ export const updateDeliveryBoyLocation = async (
 
         if (result.affectedRows === 0) {
             throw new Error("DELIVERY_BOY_PROFILE_NOT_FOUND");
+        }
+
+        const [persistedLocations] = await connection.execute(
+            `SELECT current_latitude, current_longitude
+             FROM delivery_boy_profiles
+             WHERE delivery_boy_id = ?`,
+            [deliveryBoyId]
+        );
+        if (
+            persistedLocations.length !== 1 ||
+            (
+                !Number.isFinite(Number(persistedLocations[0]?.current_latitude)) ||
+                !Number.isFinite(Number(persistedLocations[0]?.current_longitude)) ||
+                Math.abs(Number(persistedLocations[0]?.current_latitude) - latitude) > 0.0000005 ||
+                Math.abs(Number(persistedLocations[0]?.current_longitude) - longitude) > 0.0000005
+            )
+        ) {
+            throw new Error("GPS_UPDATE_VERIFICATION_FAILED");
         }
 
         // FIND CURRENT ACTIVE SHOP ORDER

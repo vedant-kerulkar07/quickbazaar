@@ -19,11 +19,21 @@ export const runAutomaticDeliveryAssignmentService = async () => {
 
     for (const order of orders) {
         try {
+            console.info("[QuickBazaar Assignment] assignment-location-source", {
+                shopOrderId: order.shop_order_id,
+                shopLatitude: order.shop_latitude,
+                shopLongitude: order.shop_longitude
+            });
             const assignment = await autoAssignDeliveryBoyToOrder(
                 order.shop_order_id
             );
 
             if (assignment) {
+                console.info("[QuickBazaar Assignment] delivery-boy-selected", {
+                    shopOrderId: order.shop_order_id,
+                    deliveryBoyId: assignment.delivery_boy_id,
+                    distanceKm: assignment.distance_km
+                });
                 results.assigned.push({
                     shop_order_id: order.shop_order_id,
                     delivery_boy_id: assignment.delivery_boy_id,

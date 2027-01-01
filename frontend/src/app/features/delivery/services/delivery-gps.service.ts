@@ -21,6 +21,7 @@ export class DeliveryGpsService {
   private readonly GPS_HEARTBEAT_INTERVAL_MS = 30_000;
   private readonly GPS_FIX_MAX_AGE_MS = 2 * 60 * 1000;
   private readonly GPS_FIX_FUTURE_TOLERANCE_MS = 30_000;
+  private readonly GPS_MAX_ACCEPTABLE_ACCURACY_METERS = 5000;
 
   private watchId: number | null = null;
   private lastSentAt = 0;
@@ -70,6 +71,28 @@ export class DeliveryGpsService {
     document.addEventListener('visibilitychange', this.visibilityHandler);
   }
 
+  private diagnostic(event: string, details: Record<string, unknown>): void {
+    console.info('[QuickBazaar GPS]', {
+      event,
+      platform: navigator.platform,
+      userAgent: navigator.userAgent,
+      secureContext: typeof window !== 'undefined' ? window.isSecureContext : null,
+      ...details,
+    });
+  }
+
+  private async logPermissionState(): Promise<void> {
+    if (!navigator.permissions?.query) return;
+    try {
+      const status = await navigator.permissions.query({ name: 'geolocation' });
+      this.diagnostic('permission-status', { permissionState: status.state });
+    } catch (error: unknown) {
+      this.diagnostic('permission-query-failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
   private getCurrentPosition(): Promise<GeolocationPosition> {
     return new Promise((resolve, reject) => {
       if (typeof window !== 'undefined' && !window.isSecureContext) {
@@ -96,8 +119,8 @@ export class DeliveryGpsService {
         },
         {
           enableHighAccuracy: true,
-          maximumAge: 5000,
-          timeout: 15000,
+          maximumAge: 0,
+          timeout: 20000,
         }
       );
     });
@@ -128,6 +151,14 @@ export class DeliveryGpsService {
     return (
       age <= this.GPS_FIX_MAX_AGE_MS &&
       age >= -this.GPS_FIX_FUTURE_TOLERANCE_MS
+    );
+  }
+
+  private isAcceptableAccuracy(position: GeolocationPosition): boolean {
+    return (
+      Number.isFinite(position.coords.accuracy) &&
+      position.coords.accuracy >= 0 &&
+      position.coords.accuracy <= this.GPS_MAX_ACCEPTABLE_ACCURACY_METERS
     );
   }
 
@@ -162,6 +193,13 @@ export class DeliveryGpsService {
     }
 
     const { latitude, longitude, accuracy } = position.coords;
+    this.diagnostic('location-api-request', {
+      latitude,
+      longitude,
+      accuracy,
+      timestamp: position.timestamp,
+      positionTimestampIso: new Date(position.timestamp).toISOString(),
+    });
     this.locationRequestInProgress = true;
     this.status.set('requesting');
     this.statusMessage.set('Sending your GPS location...');
@@ -195,6 +233,13 @@ export class DeliveryGpsService {
           return;
         }
         this.markLocationReported();
+        this.diagnostic('location-api-response', {
+          success: response.success,
+          latitude,
+          longitude,
+          accuracy,
+          timestamp: position.timestamp,
+        });
         this.lastLatitude = latitude;
         this.lastLongitude = longitude;
         this.status.set('tracking');
@@ -269,6 +314,14 @@ export class DeliveryGpsService {
     this.gpsAcquisitionInProgress = true;
     try {
       const position = await this.getCurrentPosition();
+      this.diagnostic('gps-heartbeat-callback', {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: position.coords.accuracy,
+        timestamp: position.timestamp,
+        timestampIso: new Date(position.timestamp).toISOString(),
+        ageMs: Date.now() - position.timestamp,
+      });
       if (
         !this.trackingEnabled ||
         this.destroyed ||
@@ -281,6 +334,19 @@ export class DeliveryGpsService {
         this.errorMessage.set(message);
         this.status.set('error');
         this.statusMessage.set(message);
+        void this.goOffline();
+        return;
+      }
+      if (!this.isAcceptableAccuracy(position)) {
+        const message = `The reported GPS accuracy is too poor (${position.coords.accuracy} metres).`;
+        this.errorMessage.set(message);
+        this.status.set('error');
+        this.statusMessage.set(message);
+        void this.goOffline();
+        this.diagnostic('gps-accuracy-rejected', {
+          accuracy: position.coords.accuracy,
+          maxAccuracy: this.GPS_MAX_ACCEPTABLE_ACCURACY_METERS,
+        });
         return;
       }
       this.setLatestGpsPosition(position);
@@ -314,6 +380,7 @@ export class DeliveryGpsService {
 
   start(): void {
     if (!this.trackingEnabled) return;
+    void this.logPermissionState();
 
     this.startHeartbeat();
 
@@ -334,6 +401,14 @@ export class DeliveryGpsService {
     this.watchId = navigator.geolocation.watchPosition(
       (position) => {
         if (!this.trackingEnabled || this.destroyed) return;
+        this.diagnostic('gps-watch-callback', {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          timestamp: position.timestamp,
+          timestampIso: new Date(position.timestamp).toISOString(),
+          ageMs: Date.now() - position.timestamp,
+        });
         if (!this.isValidPosition(position)) {
           const message = 'The browser reported an invalid GPS location.';
           this.errorMessage.set(message);
@@ -345,6 +420,19 @@ export class DeliveryGpsService {
           this.errorMessage.set(message);
           this.status.set('error');
           this.statusMessage.set(message);
+          void this.goOffline();
+          return;
+        }
+        if (!this.isAcceptableAccuracy(position)) {
+          const message = `The reported GPS accuracy is too poor (${position.coords.accuracy} metres).`;
+          this.errorMessage.set(message);
+          this.status.set('error');
+          this.statusMessage.set(message);
+          void this.goOffline();
+          this.diagnostic('gps-accuracy-rejected', {
+            accuracy: position.coords.accuracy,
+            maxAccuracy: this.GPS_MAX_ACCEPTABLE_ACCURACY_METERS,
+          });
           return;
         }
 
@@ -381,6 +469,7 @@ export class DeliveryGpsService {
         if (error.code === error.PERMISSION_DENIED) {
           this.status.set('denied');
           this.statusMessage.set('Location permission was denied.');
+          void this.goOffline();
         } else if (error.code === error.TIMEOUT) {
           this.status.set('error');
           this.statusMessage.set('GPS location timed out.');
@@ -399,8 +488,8 @@ export class DeliveryGpsService {
       },
       {
         enableHighAccuracy: true,
-        maximumAge: 5000,
-        timeout: 15000,
+        maximumAge: 0,
+        timeout: 20000,
       }
     );
     if (this.watchId !== null) {
@@ -442,6 +531,11 @@ export class DeliveryGpsService {
       }
       if (!this.isFreshGpsFix(position)) {
         throw new Error('A recent GPS location is required for live tracking.');
+      }
+      if (!this.isAcceptableAccuracy(position)) {
+        throw new Error(
+          `The reported GPS accuracy is too poor (${position.coords.accuracy} metres).`
+        );
       }
 
       this.setLatestGpsPosition(position);
@@ -542,6 +636,11 @@ export class DeliveryGpsService {
       }
       if (!this.isFreshGpsFix(position)) {
         throw new Error('A recent GPS location is required before going online.');
+      }
+      if (!this.isAcceptableAccuracy(position)) {
+        throw new Error(
+          `The reported GPS accuracy is too poor (${position.coords.accuracy} metres).`
+        );
       }
 
       const latitude = position.coords.latitude;

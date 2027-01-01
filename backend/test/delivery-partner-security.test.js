@@ -3,6 +3,7 @@ import test from "node:test";
 
 import pool from "../src/config/database.js";
 import {
+    normalizeDeliveryBoyLocation,
     updateDeliveryBoyLocationService
 } from "../src/services/deliveryBoyLocationService.js";
 import {
@@ -43,6 +44,15 @@ test("GPS updates reject invalid accuracy and stale timestamps", async () => {
             deliveryBoyId: 1,
             latitude: 18,
             longitude: 73,
+            timestamp: Date.now()
+        }),
+        (error) => error.code === "GPS_ACCURACY_MISSING"
+    );
+    await assert.rejects(
+        updateDeliveryBoyLocationService({
+            deliveryBoyId: 1,
+            latitude: 18,
+            longitude: 73,
             accuracy: -1
         }),
         /INVALID_GPS_ACCURACY/
@@ -52,6 +62,17 @@ test("GPS updates reject invalid accuracy and stale timestamps", async () => {
             deliveryBoyId: 1,
             latitude: 18,
             longitude: 73,
+            accuracy: 50000,
+            timestamp: Date.now()
+        }),
+        (error) => error.code === "GPS_ACCURACY_TOO_POOR"
+    );
+    await assert.rejects(
+        updateDeliveryBoyLocationService({
+            deliveryBoyId: 1,
+            latitude: 18,
+            longitude: 73,
+            accuracy: 12,
             timestamp: "2020-01-01T00:00:00Z"
         }),
         /STALE_GPS_TIMESTAMP/
@@ -61,9 +82,29 @@ test("GPS updates reject invalid accuracy and stale timestamps", async () => {
             deliveryBoyId: 1,
             latitude: 19.092952,
             longitude: 74.7493451,
+            accuracy: 12,
             timestamp: Date.now() - 3 * 60 * 1000
         }),
         /STALE_GPS_TIMESTAMP/
+    );
+});
+
+test("GPS accuracy accepts the 5000 metre boundary and rejects 5001 metres", () => {
+    const timestamp = Date.now();
+    assert.doesNotThrow(() => normalizeDeliveryBoyLocation({
+        latitude: 19.092952,
+        longitude: 74.7493451,
+        accuracy: 5000,
+        timestamp
+    }));
+    assert.throws(
+        () => normalizeDeliveryBoyLocation({
+            latitude: 19.092952,
+            longitude: 74.7493451,
+            accuracy: 5001,
+            timestamp
+        }),
+        (error) => error.code === "GPS_ACCURACY_TOO_POOR"
     );
 });
 
@@ -77,6 +118,26 @@ test("Ahilyanagar GPS fixes persist latitude, longitude and the fix timestamp wi
         rollback: async () => {},
         release: () => {},
         execute: async (sql, values) => {
+            if (
+                sql.includes("AS delivery_boy_id") &&
+                sql.includes("dp.current_latitude")
+            ) {
+                return [[{
+                    delivery_boy_id: 7,
+                    current_latitude: 19.092952,
+                    current_longitude: 74.7493451,
+                    location_updated_at: new Date(fixTime)
+                }], []];
+            }
+            if (
+                sql.includes("SELECT current_latitude, current_longitude") &&
+                !sql.includes("FOR UPDATE")
+            ) {
+                return [[{
+                    current_latitude: 19.092952,
+                    current_longitude: 74.7493451
+                }], []];
+            }
             if (sql.includes("SELECT u.id, dp.is_available")) {
                 return [[{ id: 7, is_available: 1 }], []];
             }
@@ -154,7 +215,8 @@ test("missing and future GPS timestamps return precise errors", async () => {
         updateDeliveryBoyLocationService({
             deliveryBoyId: 1,
             latitude: 18,
-            longitude: 73
+            longitude: 73,
+            accuracy: 12
         }),
         (error) => error.code === "GPS_TIMESTAMP_MISSING"
     );
@@ -163,6 +225,7 @@ test("missing and future GPS timestamps return precise errors", async () => {
             deliveryBoyId: 1,
             latitude: 18,
             longitude: 73,
+            accuracy: 12,
             timestamp: Date.now() + 60_000
         }),
         (error) => error.code === "GPS_TIMESTAMP_FUTURE"
@@ -179,6 +242,17 @@ test("stationary heartbeat refreshes location without inserting history", async 
         release: () => {},
         execute: async (sql, values) => {
             statements.push({ sql, values });
+            if (
+                sql.includes("AS delivery_boy_id") &&
+                sql.includes("dp.current_latitude")
+            ) {
+                return [[{
+                    delivery_boy_id: 7,
+                    current_latitude: 19.092952,
+                    current_longitude: 74.7493451,
+                    location_updated_at: new Date(Date.now())
+                }], []];
+            }
             if (sql.includes("SELECT u.id, dp.is_available")) {
                 return [[{ id: 7, is_available: 1 }], []];
             }
@@ -242,6 +316,7 @@ test("out-of-order GPS timestamps are rejected with a machine-readable code", as
                 deliveryBoyId: 7,
                 latitude: 19.092952,
                 longitude: 74.7493451,
+                accuracy: 12,
                 timestamp: Date.now() - 1000
             }),
             (error) => error.code === "GPS_UPDATE_OUT_OF_ORDER"

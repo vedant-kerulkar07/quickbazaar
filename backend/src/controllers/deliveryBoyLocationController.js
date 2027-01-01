@@ -11,12 +11,26 @@ import {
 // ======================================
 export const updateDeliveryBoyLocation = async (req, res) => {
     try {
+        console.info("[QuickBazaar GPS] location-update-request", {
+            deliveryBoyId: req.user.user_id,
+            latitude: req.body.latitude,
+            longitude: req.body.longitude,
+            accuracy: req.body.accuracy,
+            timestamp: req.body.timestamp
+        });
         const result = await updateDeliveryBoyLocationService({
             deliveryBoyId: req.user.user_id,
             latitude: req.body.latitude,
             longitude: req.body.longitude,
             accuracy: req.body.accuracy,
             timestamp: req.body.timestamp
+        });
+        console.info("[QuickBazaar GPS] location-update-persisted", {
+            deliveryBoyId: result.delivery_boy_id,
+            latitude: result.latitude,
+            longitude: result.longitude,
+            accuracy: result.accuracy,
+            timestamp: result.timestamp
         });
 
         return res.status(200).json({
@@ -38,12 +52,14 @@ export const updateDeliveryBoyLocation = async (req, res) => {
             "INVALID_DELIVERY_BOY_ID",
             "INVALID_LATITUDE",
             "INVALID_LONGITUDE",
+            "MISSING_GPS_ACCURACY",
             "INVALID_GPS_ACCURACY",
             "INVALID_GPS_TIMESTAMP",
             "MISSING_GPS_TIMESTAMP",
             "FUTURE_GPS_TIMESTAMP",
             "STALE_GPS_TIMESTAMP",
-            "OUT_OF_ORDER_GPS_TIMESTAMP"
+            "OUT_OF_ORDER_GPS_TIMESTAMP",
+            "GPS_ACCURACY_TOO_POOR"
         ];
 
         if (validationErrors.includes(error.message)) {
@@ -53,12 +69,14 @@ export const updateDeliveryBoyLocation = async (req, res) => {
                     INVALID_DELIVERY_BOY_ID: "INVALID_DELIVERY_BOY_ID",
                     INVALID_LATITUDE: "GPS_INVALID_COORDINATES",
                     INVALID_LONGITUDE: "GPS_INVALID_COORDINATES",
+                    MISSING_GPS_ACCURACY: "GPS_ACCURACY_MISSING",
                     INVALID_GPS_ACCURACY: "GPS_INVALID_ACCURACY",
                     INVALID_GPS_TIMESTAMP: "GPS_TIMESTAMP_INVALID",
                     MISSING_GPS_TIMESTAMP: "GPS_TIMESTAMP_MISSING",
                     STALE_GPS_TIMESTAMP: "GPS_LOCATION_STALE",
                     FUTURE_GPS_TIMESTAMP: "GPS_TIMESTAMP_FUTURE",
-                    OUT_OF_ORDER_GPS_TIMESTAMP: "GPS_UPDATE_OUT_OF_ORDER"
+                    OUT_OF_ORDER_GPS_TIMESTAMP: "GPS_UPDATE_OUT_OF_ORDER",
+                    GPS_ACCURACY_TOO_POOR: "GPS_ACCURACY_TOO_POOR"
                 }[error.message] || "GPS_TIMESTAMP_INVALID";
             }
             return res.status(400).json({
@@ -78,6 +96,14 @@ export const updateDeliveryBoyLocation = async (req, res) => {
                 success: false,
                 code: "DELIVERY_BOY_PROFILE_NOT_FOUND",
                 message: "Delivery boy profile not found"
+            });
+        }
+
+        if (error.message === "GPS_UPDATE_VERIFICATION_FAILED") {
+            return res.status(500).json({
+                success: false,
+                code: "GPS_UPDATE_VERIFICATION_FAILED",
+                message: "Persisted GPS location could not be verified"
             });
         }
 

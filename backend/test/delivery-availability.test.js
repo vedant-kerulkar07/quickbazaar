@@ -54,6 +54,15 @@ const withAvailabilityMocks = async (action, { activeOrders = [] } = {}) => {
                 return [[{ delivery_boy_id: 7 }], []];
             }
             if (sql.includes("FROM shop_orders")) return [activeOrders, []];
+            if (
+                sql.includes("SELECT current_latitude, current_longitude") &&
+                sql.includes("FROM delivery_boy_profiles")
+            ) {
+                return [[{
+                    current_latitude: 19.092952,
+                    current_longitude: 74.7493451
+                }], []];
+            }
             return [{ affectedRows: 1 }, []];
         }
     });

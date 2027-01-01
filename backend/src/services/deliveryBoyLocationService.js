@@ -10,6 +10,7 @@ export const normalizeDeliveryBoyLocation = ({
     timestamp
 }) => {
     let locationTimestamp = null;
+    const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = 5000;
 
     if (
         latitude === undefined ||
@@ -39,13 +40,22 @@ export const normalizeDeliveryBoyLocation = ({
         throw error;
     }
 
-    if (accuracy !== undefined && accuracy !== null && accuracy !== "") {
-        const parsedAccuracy = Number(accuracy);
-        if (!Number.isFinite(parsedAccuracy) || parsedAccuracy < 0) {
-            const error = new Error("INVALID_GPS_ACCURACY");
-            error.code = "GPS_INVALID_ACCURACY";
-            throw error;
-        }
+    if (accuracy === undefined || accuracy === null || accuracy === "") {
+        const error = new Error("MISSING_GPS_ACCURACY");
+        error.code = "GPS_ACCURACY_MISSING";
+        throw error;
+    }
+
+    const parsedAccuracy = Number(accuracy);
+    if (!Number.isFinite(parsedAccuracy) || parsedAccuracy < 0) {
+        const error = new Error("INVALID_GPS_ACCURACY");
+        error.code = "GPS_INVALID_ACCURACY";
+        throw error;
+    }
+    if (parsedAccuracy > MAX_ACCEPTABLE_GPS_ACCURACY_METERS) {
+        const error = new Error("GPS_ACCURACY_TOO_POOR");
+        error.code = "GPS_ACCURACY_TOO_POOR";
+        throw error;
     }
 
     if (timestamp === undefined || timestamp === null || timestamp === "") {

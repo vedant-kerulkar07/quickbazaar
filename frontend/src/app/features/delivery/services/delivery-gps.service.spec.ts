@@ -169,6 +169,115 @@ describe('DeliveryGpsService', () => {
     expect(service.longitude()).toBe(74.7493451);
   });
 
+  it('rejects an unusably coarse 50000 metre GPS fix before going online', async () => {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        watchPosition: () => 1,
+        clearWatch: () => {},
+        getCurrentPosition: (success: PositionCallback) => success({
+          coords: {
+            latitude: 18.5044,
+            longitude: 73.9136,
+            accuracy: 50000,
+          },
+          timestamp: Date.now(),
+        } as GeolocationPosition),
+      },
+    });
+
+    expect(await service.goOnline()).toBe(false);
+    expect(deliveryService.updateAvailability).not.toHaveBeenCalled();
+    expect(service.status()).toBe('error');
+    expect(service.errorMessage()).toContain('too poor');
+  });
+
+  it('accepts a GPS fix at the 5000 metre accuracy boundary', async () => {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        watchPosition: () => 1,
+        clearWatch: () => {},
+        getCurrentPosition: (success: PositionCallback) => success({
+          coords: {
+            latitude: 19.092952,
+            longitude: 74.7493451,
+            accuracy: 5000,
+          },
+          timestamp: Date.now(),
+        } as GeolocationPosition),
+      },
+    });
+
+    expect(await service.goOnline()).toBe(true);
+    expect(deliveryService.updateAvailability).toHaveBeenCalledWith(true, {
+      latitude: 19.092952,
+      longitude: 74.7493451,
+      accuracy: 5000,
+      timestamp: expect.any(Number),
+    });
+  });
+
+  it('invalidates backend availability when a watch fix becomes unusably coarse', async () => {
+    let positionCallback: PositionCallback | undefined;
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        watchPosition: (success: PositionCallback) => {
+          positionCallback = success;
+          return 1;
+        },
+        clearWatch: () => {},
+        getCurrentPosition: (success: PositionCallback) => success({
+          coords: {
+            latitude: 19.092952,
+            longitude: 74.7493451,
+            accuracy: 20,
+          },
+          timestamp: Date.now(),
+        } as GeolocationPosition),
+      },
+    });
+
+    expect(await service.goOnline()).toBe(true);
+    positionCallback?.({
+      coords: {
+        latitude: 19.092952,
+        longitude: 74.7493451,
+        accuracy: 50000,
+      },
+      timestamp: Date.now(),
+    } as GeolocationPosition);
+    await Promise.resolve();
+
+    expect(deliveryService.updateAvailability).toHaveBeenCalledWith(false);
+    expect(service.status()).toBe('inactive');
+  });
+
+  it('handles permission denial without attempting a location API update', async () => {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        watchPosition: () => 1,
+        clearWatch: () => {},
+        getCurrentPosition: (
+          _success: PositionCallback,
+          error: PositionErrorCallback
+        ) => error({
+          code: 1,
+          message: 'Permission denied',
+          PERMISSION_DENIED: 1,
+          POSITION_UNAVAILABLE: 2,
+          TIMEOUT: 3,
+        } as GeolocationPositionError),
+      },
+    });
+
+    expect(await service.goOnline()).toBe(false);
+    expect(deliveryService.updateAvailability).not.toHaveBeenCalled();
+    expect(service.status()).toBe('denied');
+  });
+
   it('does not send an online request if offline is requested while GPS is pending', async () => {
     let providePosition: PositionCallback | undefined;
     Object.defineProperty(navigator, 'geolocation', {
